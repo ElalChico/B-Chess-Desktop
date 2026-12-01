@@ -905,7 +905,7 @@ body.full-board .side-rail { display: none !important; }
 }
 .cat-vector { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 20px rgba(0,0,0,.5)); }
 .cat-eyes { transform-origin: 110px 104px; animation: cat-blink 4.6s ease-in-out infinite; }
-.cat-tail { transform-origin: 164px 172px; animation: cat-tail-swish 2.6s ease-in-out infinite; }
+.cat-tail { transform-origin: 150px 180px; animation: cat-tail-swish 2.6s ease-in-out infinite; }
 .cat-ear-l { transform-origin: 66px 80px; animation: cat-ear-l 3.4s ease-in-out infinite; }
 .cat-ear-r { transform-origin: 154px 80px; animation: cat-ear-r 3.4s ease-in-out infinite; }
 .conn-anim.static-red .conn-cat-sprite {
