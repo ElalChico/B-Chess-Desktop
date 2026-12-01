@@ -7,24 +7,76 @@
 window.BCHESS_UPDATE = (function () {
   'use strict';
 
-  var CURRENT_VERSION = '2.2.24';
+  // Bridge efectivo: primero BCHESS_DESKTOP, fallback a BCHESS_LAN (compatibilidad)
+  function deskBridge() {
+    return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
+  }
+
+  var CURRENT_VERSION = '2.2.57'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+  var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
+  var ASSET_PREFIX = 'B-Chess-Desktop-';
+  var ASSET_SUFFIX = '-Setup.exe';
 
-  // Notas de la versión v2.2.24 (editar en cada release)
+  // Registro global: se refleja en TODAS las consolas visibles (actualización,
+  // ajustes) para que el usuario siempre pueda copiar el historial completo.
+  var LOG_BUFFER = [];
+  var LOG_LIMIT = 400;
+  // Filtro por defecto: el usuario pidió "deben ser solo errores inocentes".
+  var diagLevel = 'errors'; // 'errors' | 'all'
+  var updateState = null; // { state, version } del update screen visible
+
+  // Versión real instalada (IPC síncrono definido en preload.js).
+  // Fallback: CURRENT_VERSION de este archivo.
+  function installedVersion() {
+    var d = deskBridge();
+    var v = d && d.version ? String(d.version).replace(/^v/, '').trim() : '';
+    return v || CURRENT_VERSION;
+  }
+
+  // Notas de la versión v2.2.57 (editar en cada release)
   var RELEASE_NOTES = [
-    { type: 'feat', text: 'Premove infinito encima de la misma pieza: e7-e5-e4-e3-e2-promos, tantas veces como quieras, incluso en cadena (verificado con chess.js clone simulando cada premove como tu turno).' },
-    { type: 'feat', text: 'Enroque como premove: durante el turno rival, arrastrar el rey a su casilla de enroque (por ejemplo a g1/c1 como blancas, o g8/c8 como negras) encola un premove de enroque que mueve rey y torre.' },
-    { type: 'feat', text: 'Visual de premove: clone de chess.js aplica toda la cola respetándola en orden (soporta castling y promociones reales) y muestra piezas ghost (55% opacidad) en destino.' },
-    { type: 'fix', text: 'Tu cola de premoves se visualiza con exactitud: destino movido ahora translúcido igual que chess.com, y pasa correctamente el tablero completo (incl. enroque).' },
-    { type: 'feat', text: 'Fixes v2.2.23: premoves rechazados injustamente tras turno local (flipFenTurn forzaba el turno equivocado). Ahora premoveLegal siempre clona el FEN con turno local.' }
-  ];
-
-  var RELEASE_WARNINGS = [
-    'El auto-update requiere que el instalador se ejecute desde la carpeta de programas (no desde un .exe copiado al escritorio).',
-    'La actualización se descarga e instala al cerrar la app; si la actualización falla, revisa el mensaje de error en pantalla.',
-    'Los datos de la app (partidas, avances, perfil) se conservan porque no se borra AppData/AppData/Roaming/B-Chess-Desktop.',
-    'Notas futuras: si quieres ver las nuevas versiones con antelación, v2.3.x incluirá gráficos del perfil y partidas en vivo mejoradas.'
+    { type: 'fix', text: 'Toast de actualización: al detectar nueva versión, sale una notificación flotante (facebook-style) abajo a la derecha; clic lleva a la pantalla de actualización.' },
+    { type: 'fix', text: 'Tars de partidas: el tablerito ya no está tapado; badge y footer ahora son franjas estáticas (arriba y abajo del board).' },
+    { type: 'fix', text: 'Tars de partidas: el botón de favoritos es un alfiler, más grande (28px).' },
+    { type: 'fix', text: 'Ajustes: tarjeta de Notas de versión (card-release) mantiene barra de desplazamiento.' },
+    { type: 'fix', text: 'Diagnóstico: consola muestra solo errores inocentes por defecto (URLs y rutas sanitizadas).' },
+    { type: 'fix', text: 'Diagnóstico: toggle "Solo errores" en la consola, por pantalla y en Ajustes.' },
+    { type: 'fix', text: 'Ajustes: sin barras de desplazamiento en controles; la pantalla entera hace scroll.' },
+    { type: 'fix', text: 'Ajustes: el label "Vista previa" y la lista de temas ahora quedan arriba/a la derecha del tablero.' },
+    { type: 'fix', text: 'Ajustes: fuente normal de la tarjeta de Privacidad (sin cursiva).' },
+    { type: 'fix', text: 'Tarjetas de partidas: badge de derrota más grande, franja negra al lado a lado del tablerito y rojo potente.' },
+    { type: 'fix', text: 'Tarjetas de partidas: datos del footer en una franja negra; tableros de derrotas en tono gris apagado.' },
+    { type: 'fix', text: 'Perfil: card del perfil con estilo hero e avatares más grandes y hermosos.' },
+    { type: 'feat', text: 'Favoritos en tars de partidas: estrella que marca partidas favoritas con notas opcionales.' },
+    { type: 'feat', text: 'Favoritos: boton "Guardar en favoritos" al revisar una partida guardada por PGN.' },
+    { type: 'fix', text: 'Tars de partidas: badge "Derrota" en franja negra para contraste con su marco rojo.' },
+    { type: 'fix', text: 'Ajustes: en la vista previa la lista de temas del tablero queda a la derecha del tablero.' },
+    { type: 'fix', text: 'Volumen: indicador visible al lado del slider; aplicación real al moverlo.' },
+    { type: 'fix', text: 'Barra lateral: el boton de Ajustes queda en la parte inferior del rail.' },
+    { type: 'fix', text: 'Descripciones de gráficos: fuentes diferentes y colores por gráfico.' },
+    { type: 'fix', text: 'Avatar del perfil: las fotos ahora se ven en la pantalla de perfil (override HUD solucionado).' },
+    { type: 'fix', text: 'Pantalla del juego: botones del panel (status) no se cortan ni se empujan hacia la derecha con textos largos.' },
+    { type: 'fix', text: 'Pantalla de actualización: al descargar, el botón de reinstalar se mantiene visible ("Reinicia para instalar") y "Más tarde" no cierra la pantalla.' },
+    { type: 'fix', text: 'Pantalla de actualización: el panel de Novedades ya queda debajo del botón de descargar e instalar.' },
+    { type: 'fix', text: 'Acerca de: avatar mas grande y eliminado el handle de Facebook/handle mencionado.' },
+    { type: 'feat', text: 'Ajustes: mueve Notas de versión, Acerca de, Actualización y Consola de diagnóstico a una base con tarjetas coloreadas debajo de los controles.' },
+    { type: 'feat', text: 'Diagnóstico: consola global que captura errores de la interfaz y del proceso principal.' },
+    { type: 'feat', text: 'Diagnostico: botones para copiar y descargar el log completo en un archivo de texto.' },
+    { type: 'feat', text: 'Actualizaciones: boton "Buscar actualizacion" siempre visible con animacion de busqueda.' },
+    { type: 'fix', text: 'Actualizaciones: corregido el error de arranque que impedia detectar versiones nuevas.' },
+    { type: 'fix', text: 'Actualizaciones: aviso al iniciar la app y boton para descargar e instalar.' },
+    { type: 'fix', text: 'Actualizaciones: progreso de descarga, reinicio automatico y consola de diagnostico funcional.' },
+    { type: 'fix', text: 'Actualizaciones: deteccion y descarga usan una sola fuente para evitar fallos al instalar.' },
+    { type: 'fix', text: 'Foto de perfil: recorte redondo y guardado visible en perfil y barra superior.' },
+    { type: 'fix', text: 'Ajustes: vista previa del tablero al lado derecho de los controles.' },
+    { type: 'fix', text: 'Partida vs IA: diseno con flexbox y botones compactos.' },
+    { type: 'fix', text: 'Interfaz sin emojis, con animaciones sobrias y estilo profesional.' },
+    { type: 'feat', text: 'Sistema de Torneos con emparejamientos automaticos y control de relojes.' },
+    { type: 'feat', text: 'Rating Glicko-2 propio con RD y volatilidad, visible en el perfil.' },
+    { type: 'feat', text: 'Pestana Favoritos en el historial, con notas opcionales y estilo diferenciado.' },
+    { type: 'feat', text: 'Compatibilidad P2P Desktop con el APK mediante Firebase y WebRTC.' }
   ];
 
   function registerSW() {
@@ -46,15 +98,125 @@ window.BCHESS_UPDATE = (function () {
   }
 
   function checkForUpdate() {
+    updateConsole('info', 'Verificando actualizaciones en GitHub...');
+    updateConsole('debug', 'URL: ' + CHECK_URL);
+    updateConsole('debug', 'Versión actual (installedVersion): ' + installedVersion());
+    updateConsole('debug', 'Versión actual (CURRENT_VERSION fallback): ' + CURRENT_VERSION);
     return fetch(CHECK_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { 
+        updateConsole('debug', 'Respuesta HTTP: ' + r.status + ' ' + r.statusText);
+        return r.ok ? r.json() : null; 
+      })
       .then(function (data) {
-        if (!data || !data.tag_name) return null;
+        if (!data || !data.tag_name) {
+          updateConsole('warn', 'No se encontró tag_name en la respuesta');
+          updateConsole('debug', 'Respuesta completa: ' + JSON.stringify(data).substring(0, 200));
+          return null;
+        }
         var latest = String(data.tag_name).replace(/^v/, '');
-        var available = compareSemver(latest, CURRENT_VERSION) > 0;
+        var current = installedVersion();
+        var available = compareSemver(latest, current) > 0;
+        updateConsole('info', 'Versión disponible (GitHub): ' + latest);
+        updateConsole('info', 'Versión instalada: ' + current);
+        updateConsole('info', '¿Actualización disponible? ' + (available ? 'SÍ' : 'NO'));
+        updateConsole('debug', 'URL del release: ' + (data.html_url || 'N/A'));
+        updateConsole('debug', 'Prerelease: ' + data.prerelease + ', Draft: ' + data.draft);
+        if (data.body) {
+          updateConsole('debug', 'Release notes: ' + data.body.substring(0, 100) + '...');
+        }
         return { latest: latest, available: available, url: data.html_url, notes: (data.body || '').trim() };
       })
-      .catch(function () { return null; });
+      .catch(function (e) { 
+        updateConsole('error', 'Error al verificar: ' + (e && e.message ? e.message : e));
+        return null; 
+      });
+  }
+
+  // ===== APK-style check: usar releases API completa para encontrar asset exacto =====
+  function checkForUpdateAPKStyle() {
+    updateConsole('info', 'Verificando actualizaciones (estilo APK)...');
+    updateConsole('debug', 'URL: ' + RELEASES_API_URL);
+    return fetch(RELEASES_API_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
+      .then(function (r) {
+        updateConsole('debug', 'Respuesta HTTP: ' + r.status + ' ' + r.statusText);
+        return r.ok ? r.json() : null;
+      })
+      .then(function (releases) {
+        if (!releases || !Array.isArray(releases) || releases.length === 0) {
+          updateConsole('warn', 'No se encontraron releases');
+          return null;
+        }
+        var current = installedVersion();
+        updateConsole('debug', 'Versión instalada: ' + current);
+        
+        var bestMatch = null;
+        var bestVersion = null;
+        
+        for (var i = 0; i < releases.length; i++) {
+          var release = releases[i];
+          if (!release || !release.tag_name) continue;
+          
+          var tagVersion = String(release.tag_name).replace(/^v/, '');
+          var isNewer = compareSemver(tagVersion, current) > 0;
+          
+          updateConsole('debug', 'Release ' + (i+1) + ': ' + tagVersion + ' (newer: ' + isNewer + ') prerelease: ' + release.prerelease + ' draft: ' + release.draft);
+          
+          if (!isNewer) continue;
+          if (release.draft) {
+            updateConsole('debug', 'Saltando release draft: ' + tagVersion);
+            continue;
+          }
+          
+          // Buscar asset del instalador
+          var assets = release.assets || [];
+          var assetUrl = null;
+          var assetSize = 0;
+          
+          for (var j = 0; j < assets.length; j++) {
+            var asset = assets[j];
+            var name = asset.name || '';
+            // Buscar: B-Chess-Desktop-2.2.39-Setup.exe
+            if (name.startsWith(ASSET_PREFIX) && name.endsWith(ASSET_SUFFIX)) {
+              // Usar la API oficial de assets para evitar 302
+              assetUrl = 'https://api.github.com/repos/' + REPO + '/releases/assets/' + asset.id;
+              assetSize = asset.size || 0;
+              updateConsole('info', 'Asset encontrado: ' + name + ' (' + formatBytes(assetSize) + ')');
+              break;
+            }
+          }
+          
+          if (assetUrl) {
+            // Comparar con el mejor encontrado hasta ahora
+            if (!bestMatch || compareSemver(tagVersion, bestVersion) > 0) {
+              bestMatch = {
+                latest: tagVersion,
+                available: true,
+                url: release.html_url,
+                notes: (release.body || '').trim(),
+                assetUrl: assetUrl,
+                assetSize: assetSize,
+                releaseName: release.name || 'Release ' + tagVersion
+              };
+              bestVersion = tagVersion;
+            }
+          } else {
+            updateConsole('warn', 'Release ' + tagVersion + ' no tiene asset del instalador');
+          }
+        }
+        
+        if (bestMatch) {
+          updateConsole('info', 'Actualización disponible: ' + bestMatch.latest);
+          updateConsole('info', 'Asset URL: ' + bestMatch.assetUrl);
+          return bestMatch;
+        }
+        
+        updateConsole('info', 'No hay actualizaciones disponibles');
+        return { latest: current, available: false };
+      })
+      .catch(function (e) {
+        updateConsole('error', 'Error estilo APK: ' + (e && e.message ? e.message : e));
+        return null;
+      });
   }
 
   function applyUpdateNow() {
@@ -66,22 +228,13 @@ window.BCHESS_UPDATE = (function () {
   }
 
   function renderReleaseNotes() {
-    var host = document.getElementById('update-notes-list');
-    if (!host) return;
+    var hosts = document.querySelectorAll('.update-notes-list');
+    if (!hosts.length) return;
     var html = RELEASE_NOTES.map(function (n) {
       var prefix = n.type === 'fix' ? '<strong>Corrección</strong>' : (n.type === 'exp' ? '<strong>Experimental</strong>' : '<strong>Nuevo</strong>');
       return '<div class="update-note-item">' + prefix + ' — ' + escapeHtml(n.text) + '</div>';
     }).join('');
-    host.innerHTML = html;
-  }
-
-  function renderWarnings() {
-    var host = document.getElementById('update-warnings-list');
-    if (!host) return;
-    var html = RELEASE_WARNINGS.map(function (w) {
-      return '<div class="update-note-item">' + escapeHtml(w) + '</div>';
-    }).join('');
-    host.innerHTML = html;
+    Array.prototype.forEach.call(hosts, function (host) { host.innerHTML = html; });
   }
 
   function escapeHtml(str) {
@@ -91,15 +244,21 @@ window.BCHESS_UPDATE = (function () {
   }
 
   function setProgress(pct, transferred, total) {
-    var bar = document.getElementById('update-progress-bar');
-    var pctEl = document.getElementById('update-progress-percent');
-    var bytesEl = document.getElementById('update-progress-bytes');
-    var statusEl = document.getElementById('update-progress-status');
     var p = Math.max(0, Math.min(100, Number(pct) || 0));
-    if (bar) bar.style.width = p + '%';
-    if (pctEl) pctEl.textContent = Math.round(p) + '%';
-    if (bytesEl) bytesEl.textContent = formatBytes(transferred || 0) + ' / ' + formatBytes(total || 0);
-    if (statusEl) statusEl.textContent = p >= 100 ? 'Instalando…' : 'Descargando desde GitHub…';
+    var pairs = [
+      ['update-progress-bar', 'update-progress-percent', 'update-progress-bytes', 'update-progress-status'],
+      ['settings-progress-bar', 'settings-progress-percent', 'settings-progress-bytes', 'settings-progress-status']
+    ];
+    pairs.forEach(function (ids) {
+      var bar = document.getElementById(ids[0]);
+      var pctEl = document.getElementById(ids[1]);
+      var bytesEl = document.getElementById(ids[2]);
+      var statusEl = document.getElementById(ids[3]);
+      if (bar) bar.style.width = p + '%';
+      if (pctEl) pctEl.textContent = Math.round(p) + '%';
+      if (bytesEl) bytesEl.textContent = formatBytes(transferred || 0) + ' / ' + formatBytes(total || 0);
+      if (statusEl) statusEl.textContent = p >= 100 ? 'Instalando…' : 'Descargando desde GitHub…';
+    });
   }
 
   function formatBytes(bytes) {
@@ -112,11 +271,12 @@ window.BCHESS_UPDATE = (function () {
 
   function showUpdateScreen(opts) {
     opts = opts || {};
+    updateState = opts;
     var ver = opts.version || CURRENT_VERSION;
+    var currentVer = installedVersion();
     renderReleaseNotes();
-    renderWarnings();
     var cur = document.getElementById('update-current-version');
-    if (cur) cur.textContent = 'v' + CURRENT_VERSION;
+    if (cur) cur.textContent = 'v' + currentVer;
     var latest = document.getElementById('update-latest-version');
     if (latest) latest.textContent = 'v' + ver;
     var link = document.getElementById('link-release-notes');
@@ -139,7 +299,7 @@ window.BCHESS_UPDATE = (function () {
       if (primary) {
         primary.classList.remove('hidden');
         var label = primary.querySelector('.update-btn-label');
-        if (label) label.textContent = 'Reiniciar ahora';
+        if (label) label.textContent = 'Reinicia para instalar';
       }
       setProgress(100, 0, 0);
       if (statusElVisible()) statusText('Descarga completada. Reinicia para actualizar.');
@@ -171,19 +331,26 @@ window.BCHESS_UPDATE = (function () {
   function wireButtons() {
     var later = document.getElementById('btn-update-later');
     if (later) later.addEventListener('click', function () {
+      // Al descargar, no navegar: el botón de reinstalar debe quedarse visible.
+      if (updateState && updateState.state === 'downloaded') {
+        if (later) later.classList.add('hidden');
+        statusText('La actualización está descargada. Usa el botón de reiniciar para instalarla.');
+        return;
+      }
       if (typeof window.__setScreen === 'function') window.__setScreen('home');
+      else if (typeof window.setScreen === 'function') window.setScreen('home');
     });
     var primary = document.getElementById('btn-update-primary');
     if (primary) primary.addEventListener('click', function () {
       var label = primary.querySelector('.update-btn-label');
-      var text = label ? label.textContent : '';
-      var desk = window.BCHESS_DESKTOP;
-      if (desk && desk.isElectron && typeof desk.quitAndInstall === 'function' && (text === 'Reiniciar ahora')) {
-        desk.quitAndInstall();
+      var text = label ? label.textContent.trim() : '';
+      var desk = deskBridge();
+      // Estado "Reiniciar ahora" → mostrar "Instalando..." antes de cerrar
+      if (desk && desk.isElectron && typeof desk.quitAndInstall === 'function' && (text === 'Reinicia ahora' || text === 'Reinicia para instalar')) {
+        startInstalling(label);
       } else if (desk && desk.isElectron && typeof desk.downloadUpdate === 'function') {
         doDownloadFlow();
       } else {
-        // En navegador: abrir release
         window.location.href = 'https://github.com/ElalChico/B-Chess-Desktop/releases/latest';
       }
     });
@@ -196,31 +363,101 @@ window.BCHESS_UPDATE = (function () {
   }
 
   function doDownloadFlow() {
-    var desk = window.BCHESS_DESKTOP;
+    updateConsole('info', 'Iniciando flujo de descarga...');
+    var desk = deskBridge();
     showUpdateScreen({ state: 'downloading', version: desk && desk.version ? (String(desk.version).replace(/^v/, '') || CURRENT_VERSION) : CURRENT_VERSION });
-    if (desk && typeof desk.downloadUpdate === 'function') desk.downloadUpdate();
+    var settingsProgress = document.getElementById('settings-progress-wrap');
+    if (settingsProgress) settingsProgress.style.display = 'block';
+    setProgress(0, 0, 0);
+    if (desk && typeof desk.downloadUpdate === 'function') {
+      updateConsole('download', 'Llamando desk.downloadUpdate()...');
+      try {
+        var p = desk.downloadUpdate();
+        if (p && typeof p.then === 'function') {
+          p.then(function (res) {
+            if (res && res.ok === false && !res.already) {
+              updateConsole('error', 'No se pudo descargar: ' + (res.message || 'error desconocido'));
+              showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: res.message || 'No se pudo descargar la actualización.' });
+            } else if (res && res.already) {
+              updateConsole('info', 'La descarga ya estaba en curso');
+            }
+          }).catch(function (err) {
+            updateConsole('error', 'Error de descarga: ' + (err && err.message ? err.message : err));
+            showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: (err && err.message) || 'No se pudo descargar la actualización.' });
+          });
+        }
+      } catch (e) {
+        updateConsole('error', 'Error al iniciar descarga: ' + (e && e.message ? e.message : e));
+        showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: (e && e.message) || 'No se pudo iniciar la descarga.' });
+      }
+    } else {
+      updateConsole('warn', 'No hay bridge de Electron - descarga no disponible');
+    }
+  }
+
+  // Estado "Instalando…": spinner, barra llena animada e instrucciones antes de cerrar la app
+  function startInstalling(label) {
+    var desk = deskBridge();
+    var primary = document.getElementById('btn-update-primary');
+    var later = document.getElementById('btn-update-later');
+    var bar = document.getElementById('update-progress-bar');
+    var pctEl = document.getElementById('update-progress-percent');
+    var bytesEl = document.getElementById('update-progress-bytes');
+    var statusEl = document.getElementById('update-progress-status');
+    if (later) later.classList.add('hidden');
+    if (primary) {
+      primary.classList.add('installing');
+      primary.setAttribute('aria-disabled', 'true');
+      var labelEl = primary.querySelector('.update-btn-label');
+      if (labelEl) labelEl.innerHTML = '<span class="spinner"></span>Instalando…';
+    }
+    if (bar) { bar.classList.add('installing'); bar.style.width = '100%'; }
+    if (pctEl) pctEl.textContent = '100%';
+    if (bytesEl) bytesEl.textContent = '';
+    if (statusEl) statusEl.textContent = 'Instalando la actualización. La app se cerrará y volverá a abrir sola.';
+    setTimeout(function () {
+      try { if (desk && typeof desk.quitAndInstall === 'function') desk.quitAndInstall(); } catch (e) {}
+    }, 2600);
   }
 
   // ---------- Electron: recibir eventos del main process ----------
   function wireElectronUpdater() {
     var desk = window.BCHESS_DESKTOP;
-    if (!desk || !desk.isElectron) return false;
+    if (!desk || !desk.isElectron) {
+      updateConsole('info', 'No es Electron - usando verificación web');
+      return false;
+    }
+    updateConsole('info', 'Iniciando wireElectronUpdater (Electron detectado)');
+    updateConsole('debug', 'Versión instalada: ' + (desk.version || 'N/A'));
 
     desk.onUpdateAvailable && desk.onUpdateAvailable(function (info) {
       var ver = (info && info.version) || CURRENT_VERSION;
-      showUpdateScreen({ state: 'initial', version: ver });
-      if (typeof desk.downloadUpdate === 'function') desk.downloadUpdate();
+      updateConsole('download', 'Actualización disponible: v' + ver);
+      updateConsole('info', 'Toast visible abajo a la derecha; clic para instalar.');
+      showUpdateAvailableToast(ver, installedVersion());
+      updateSettingsStatus({ available: true, latest: ver });
+      setCheckBusy(false, 'Versión v' + ver + ' disponible', 'ok');
     });
     desk.onUpdateProgress && desk.onUpdateProgress(function (p) {
       var pct = Number(p && p.percent) || 0;
+      updateConsole('download', 'Progreso: ' + Math.round(pct) + '% (' + (p.transferred || 0) + ' / ' + (p.total || 0) + ' bytes, ' + (p.bytesPerSecond || 0) + ' B/s)');
       setProgress(pct, Number(p && p.transferred) || 0, Number(p && p.total) || 0);
     });
     desk.onUpdateDownloaded && desk.onUpdateDownloaded(function (info) {
+      updateConsole('install', 'Actualización descargada: ' + (info && info.version || 'N/A'));
       var ver = (info && info.version) || CURRENT_VERSION;
       showUpdateScreen({ state: 'downloaded', version: ver });
     });
     desk.onUpdateError && desk.onUpdateError(function (err) {
+      updateConsole('error', 'Error de actualización: ' + ((err && err.message) || 'error desconocido'));
       showUpdateScreen({ state: 'error', version: (err && err.version) || CURRENT_VERSION, message: (err && err.message) || 'error desconocido' });
+      setCheckBusy(false, 'Error de actualización', 'error');
+    });
+    // También escuchar update-not-available
+    desk.onUpdateNotAvailable && desk.onUpdateNotAvailable(function (info) {
+      updateConsole('info', 'No hay actualización disponible (versión actual: ' + (info && info.version || 'N/A') + ')');
+      updateSettingsStatus({ available: false });
+      setCheckBusy(false, 'Sin novedades');
     });
     return true;
   }
@@ -229,7 +466,7 @@ window.BCHESS_UPDATE = (function () {
   function wireBrowserAutoCheck() {
     if (typeof window.BCHESS_DESKTOP !== 'undefined' && window.BCHESS_DESKTOP.isElectron) return;
     var t = setTimeout(function () {
-      checkForUpdate().then(function (info) {
+      checkForUpdateAPKStyle().then(function (info) {
         if (info && info.available) showUpdateScreen({ state: 'initial', version: info.latest });
       });
     }, 1500);
@@ -239,26 +476,543 @@ window.BCHESS_UPDATE = (function () {
   function wireBadge() {
     var badge = document.getElementById('version-badge');
     if (!badge) return;
+    var v = installedVersion();
+    badge.textContent = 'B-Chess Desktop v' + v;
     badge.classList.add('is-clickable');
     badge.title = 'Ver actualizaciones';
     badge.addEventListener('click', function () {
       window.BCHESS_UPDATE.showUpdateScreen && window.BCHESS_UPDATE.showUpdateScreen({ state: 'initial' });
     });
+    // Si hay update disponible, mostrar notificación en el pie (lado izquierdo)
+    var desk = deskBridge();
+    if (desk && typeof desk.onUpdateAvailable === 'function') {
+      desk.onUpdateAvailable(function (info) {
+        var latest = String((info && info.version) || '?').replace(/^v/, '');
+        if (latest && latest !== installedVersion()) {
+          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
+          badge.classList.add('update-available');
+          badge.title = 'Descargar v' + latest;
+          // Mostrar notificación en el pie (lado izquierdo)
+          var noticeCard = document.getElementById('update-notice-card');
+          var noticeCurrent = document.getElementById('update-notice-current');
+          var noticeLatest = document.getElementById('update-notice-latest');
+          if (noticeCard) noticeCard.classList.remove('hidden');
+          if (noticeCurrent) noticeCurrent.textContent = 'v' + installedVersion();
+          if (noticeLatest) noticeLatest.textContent = 'v' + latest;
+          showUpdateAvailableToast(latest, installedVersion());
+        } else {
+          var noticeCard = document.getElementById('update-notice-card');
+          if (noticeCard) noticeCard.classList.add('hidden');
+        }
+      });
+    }
+    // En Electron la única fuente de verdad es electron-updater (eventos del main
+    // process). La consulta directa a la API de GitHub se usa solo en el navegador:
+    // si las dos fuentes se mezclan, el renderer puede anunciar una versión que
+    // electron-updater no tiene cacheada y el botón de descarga falla.
+    if (!desk || !desk.isElectron) {
+      checkForUpdateAPKStyle().then(function (info) {
+        if (info && info.available) {
+          var latest = info.latest;
+          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
+          badge.classList.add('update-available');
+          badge.title = 'Descargar v' + latest;
+          var noticeCard = document.getElementById('update-notice-card');
+          var noticeCurrent = document.getElementById('update-notice-current');
+          var noticeLatest = document.getElementById('update-notice-latest');
+          if (noticeCard) noticeCard.classList.remove('hidden');
+          if (noticeCurrent) noticeCurrent.textContent = 'v' + installedVersion();
+          if (noticeLatest) noticeLatest.textContent = 'v' + latest;
+          showUpdateAvailableToast(latest, installedVersion());
+        }
+      });
+    }
+  }
+
+  // ---------- Chequeo desde Configurciones (llamado desde renderer) ----------
+  // Retorna la promesa con info de actualización para que el renderer pueda mostrarla
+  function checkForUpdateFromSettings() {
+    var desk = deskBridge();
+    if (desk && desk.isElectron && typeof desk.checkForUpdates === 'function') {
+      // El resultado llega por los eventos update-available / update-not-available.
+      return desk.checkForUpdates().then(function () { return null; });
+    }
+    return checkForUpdateAPKStyle();
+  }
+
+  // Estado visual del botón "Buscar actualización": spinner real, brillo
+  // animado y texto de estado. Se limpia con el evento que llega del main.
+  var checkTimeout = null;
+  function setCheckBusy(busy, message, kind) {
+    var btn = document.getElementById('btn-check-updates');
+    var status = document.getElementById('update-check-status');
+    if (btn) {
+      btn.classList.toggle('busy', !!busy);
+      btn.disabled = !!busy;
+      var label = btn.querySelector('.check-label');
+      if (label) label.textContent = busy ? 'Buscando…' : 'Buscar actualización';
+    }
+    if (status) {
+      status.className = 'update-check-status' + (busy ? ' busy' : (kind ? ' ' + kind : ''));
+      status.textContent = message || (busy ? 'Consultando GitHub' : '');
+    }
+    if (checkTimeout) { clearTimeout(checkTimeout); checkTimeout = null; }
+    if (busy) {
+      checkTimeout = setTimeout(function () {
+        setCheckBusy(false, 'La búsqueda tardó demasiado. Revisa tu conexión.', 'error');
+        updateConsole('warn', 'La búsqueda de actualizaciones superó el tiempo de espera');
+      }, 20000);
+    }
+  }
+
+  // Mostrar estado en la sección de Configurciones
+  function updateSettingsStatus(info) {
+    var curEl = document.getElementById('update-current-v');
+    var latestEl = document.getElementById('update-latest-v');
+    var actionsWrap = document.getElementById('update-actions-wrap');
+    var progressWrap = document.getElementById('settings-progress-wrap');
+    var statusMsg = document.getElementById('update-status-msg');
+    
+    if (!curEl || !latestEl) return;
+    
+    // Mostrar versión actual
+    curEl.textContent = 'v' + installedVersion();
+    
+    if (info && info.available) {
+      latestEl.textContent = 'v' + info.latest;
+      // Mostrar acciones de actualización
+      if (actionsWrap) actionsWrap.style.display = 'block';
+      if (statusMsg) statusMsg.textContent = 'Actualización disponible v' + info.latest + ' - Haz clic en "Descargar e instalar"';
+      // Ocultar progreso si estaba mostrando
+      if (progressWrap) progressWrap.style.display = 'none';
+      // Mostrar notificación en el pie (lado izquierdo)
+      var noticeCard = document.getElementById('update-notice-card');
+      var noticeCurrent = document.getElementById('update-notice-current');
+      var noticeLatest = document.getElementById('update-notice-latest');
+      if (noticeCard) noticeCard.classList.remove('hidden');
+      if (noticeCurrent) noticeCurrent.textContent = 'v' + installedVersion();
+      if (noticeLatest) noticeLatest.textContent = 'v' + info.latest;
+    } else if (info && !info.available) {
+      var curVer = installedVersion();
+      latestEl.textContent = 'v' + curVer + ' (última)';
+      if (actionsWrap) actionsWrap.style.display = 'none';
+      if (statusMsg) statusMsg.textContent = 'Ya tienes la última versión v' + curVer;
+      var noticeCard = document.getElementById('update-notice-card');
+      if (noticeCard) noticeCard.classList.add('hidden');
+    } else {
+      // Error o aún comprobando
+      latestEl.textContent = 'Checking…';
+      if (actionsWrap) actionsWrap.style.display = 'none';
+      if (statusMsg) statusMsg.textContent = 'No se pudo verificar la actualización. Revisa tu conexión.';
+      if (progressWrap) progressWrap.style.display = 'none';
+    }
+  }
+
+  // Aplicar el estado a la UI de settings
+  function applySettingsUpdateState(info) {
+    updateSettingsStatus(info);
+  }
+
+  // Wire settings update buttons
+  function wireSettingsUpdateButtons() {
+    var btnCheck = document.getElementById('btn-check-updates');
+    var btnUpdateNow = document.getElementById('btn-update-now');
+    var btnUpdateLater = document.getElementById('btn-update-later-settings');
+    
+    if (!btnCheck) return;
+    
+    btnCheck.addEventListener('click', function () {
+      setCheckBusy(true);
+      updateConsole('info', 'Búsqueda manual de actualizaciones iniciada');
+      var latestEl = document.getElementById('update-latest-v');
+      if (latestEl) latestEl.textContent = 'Buscando…';
+      var statusMsg = document.getElementById('update-status-msg');
+      if (statusMsg) statusMsg.textContent = 'Consultando el servidor de actualizaciones…';
+
+      window.BCHESS_UPDATE.checkForUpdateFromSettings().then(function (info) {
+        if (!info) return; // En Electron el resultado llega por eventos
+        updateSettingsStatus(info);
+        setCheckBusy(false, info.available ? ('Versión v' + info.latest + ' disponible') : 'Sin novedades', info.available ? 'ok' : '');
+      }).catch(function (err) {
+        setCheckBusy(false, 'No se pudo consultar', 'error');
+        updateConsole('error', 'Error al buscar actualizaciones: ' + (err && err.message ? err.message : err));
+        if (statusMsg) statusMsg.textContent = 'Error al verificar actualización. Revisa el diagnóstico.';
+      });
+    });
+    
+    if (btnUpdateNow) {
+      btnUpdateNow.addEventListener('click', function () {
+        // Trigger the Electron download flow
+        var desk = window.BCHESS_UPDATE.deskBridge();
+        if (desk && desk.isElectron && typeof desk.downloadUpdate === 'function') {
+          window.BCHESS_UPDATE.doDownloadFlow();
+        } else {
+          // Fallback: abrir releases en navegador
+          window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest', '_blank');
+        }
+      });
+    }
+    
+    if (btnUpdateLater) {
+      btnUpdateLater.addEventListener('click', function () {
+        if (typeof window.__setScreen === 'function') window.__setScreen('settings');
+        else if (typeof window.setScreen === 'function') window.setScreen('settings');
+      });
+    }
+    
+    // Botones del notice card (pie, lado izquierdo)
+    var btnNoticeDownload = document.getElementById('btn-notice-download');
+    var btnNoticeNotes = document.getElementById('btn-notice-notes');
+    var btnNoticeLater = document.getElementById('btn-notice-later');
+    
+    if (btnNoticeDownload) {
+      btnNoticeDownload.addEventListener('click', function () {
+        var desk = window.BCHESS_UPDATE.deskBridge();
+        if (desk && desk.isElectron && typeof desk.downloadUpdate === 'function') {
+          window.BCHESS_UPDATE.doDownloadFlow();
+        } else {
+          window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest', '_blank');
+        }
+      });
+    }
+    if (btnNoticeNotes) {
+      btnNoticeNotes.addEventListener('click', function () {
+        window.open('https://github.com/ElalChico/B-Chess-Desktop/releases', '_blank');
+      });
+    }
+    if (btnNoticeLater) {
+      btnNoticeLater.addEventListener('click', function () {
+        var noticeCard = document.getElementById('update-notice-card');
+        if (noticeCard) noticeCard.classList.add('hidden');
+      });
+    }
+    
+    // Botón notas de versión en settings
+    var btnReleaseNotes = document.getElementById('btn-release-notes');
+    if (btnReleaseNotes) {
+      btnReleaseNotes.addEventListener('click', function () {
+        window.open('https://github.com/ElalChico/B-Chess-Desktop/releases', '_blank');
+      });
+    }
+    
+    // Botones de la consola
+    var btnConsoleClear = document.getElementById('btn-console-clear');
+    var btnConsoleCopy = document.getElementById('btn-console-copy');
+    var btnConsoleToggle = document.getElementById('btn-console-toggle');
+    
+    if (btnConsoleClear) {
+      btnConsoleClear.addEventListener('click', function() {
+        clearConsole();
+      });
+    }
+    if (btnConsoleCopy) {
+      btnConsoleCopy.addEventListener('click', function() {
+        copyConsole();
+      });
+    }
+    if (btnConsoleToggle) {
+      btnConsoleToggle.addEventListener('click', function() {
+        var consoleWrap = document.getElementById('update-console-wrap');
+        if (consoleWrap) consoleWrap.classList.add('hidden');
+      });
+    }
+    var btnConsoleDownload = document.getElementById('btn-console-download');
+    if (btnConsoleDownload) btnConsoleDownload.addEventListener('click', downloadConsole);
+
+    var diagClear = document.getElementById('btn-diagnostics-clear');
+    var diagCopy = document.getElementById('btn-diagnostics-copy');
+    var diagDownload = document.getElementById('btn-diagnostics-download');
+    if (diagClear) diagClear.addEventListener('click', clearConsole);
+    if (diagCopy) diagCopy.addEventListener('click', copyConsole);
+    if (diagDownload) diagDownload.addEventListener('click', downloadConsole);
+
+    // Wire toggle de nivel (solo errores por defecto)
+    ['btn-diag-level-update', 'btn-diag-level-settings'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener('click', function () {
+        setDiagLevel(diagLevel === 'errors' ? 'all' : 'errors');
+      });
+    });
+    setDiagLevel(diagLevel);
+
+    // Inicializar consola
+    updateConsole('info', 'Consola de diagnóstico inicializada');
+    updateConsole('info', 'Versión actual: v' + installedVersion());
+    updateConsole('info', 'URL de releases: https://github.com/ElalChico/B-Chess-Desktop/releases');
+    updateConsole('debug', 'Bridge disponible: ' + (!!deskBridge()));
+    if (deskBridge()) {
+      updateConsole('debug', 'Es Electron: ' + (!!deskBridge().isElectron));
+    }
+  }
+
+  // ===== Console Logging para diagnóstico =====
+  function consoleEntryHtml(entry) {
+    var div = document.createElement('div');
+    div.className = 'update-console-line';
+    var time = document.createElement('span');
+    time.className = 'update-console-time';
+    time.textContent = entry.time;
+    var level = document.createElement('span');
+    level.className = 'update-console-level ' + entry.level;
+    level.textContent = entry.level.toUpperCase();
+    var msg = document.createElement('span');
+    msg.className = 'update-console-msg';
+    msg.textContent = entry.msg;
+    div.appendChild(time);
+    div.appendChild(level);
+    div.appendChild(msg);
+    return div;
+  }
+
+  // Sanitiza una línea de log: quita credenciales, rutas y urls largas.
+  function sanitizeLine(str) {
+    var s = String(str == null ? '' : str);
+    s = s.replace(/(?:[A-Za-z]:\\[^\s'"\)\]\}]+|\/Users\/[^\s'"\)\]\}]+|file:\/\/[^\s'"\)\]\}]+)/g, '[ruta]');
+    s = s.replace(/https?:\/\/[^\s'"\)\]\}]+/g, '[url]');
+    s = s.replace(/[A-Za-z0-9_\-]{22,}/g, '[token]');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s.slice(0, 140) || '[log]';
+  }
+
+  function renderConsole() {
+    var nodes = document.querySelectorAll('.update-console');
+    if (!nodes.length) return;
+    Array.prototype.forEach.call(nodes, function (node) {
+      var atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
+      var frag = document.createDocumentFragment();
+      LOG_BUFFER.forEach(function (entry) {
+        if (diagLevel === 'errors' && entry.level !== 'error') return;
+        frag.appendChild(consoleEntryHtml(entry));
+      });
+      node.innerHTML = '';
+      node.appendChild(frag);
+      if (atBottom) node.scrollTop = node.scrollHeight;
+    });
+  }
+
+  function updateConsole(level, msg) {
+    var now = new Date();
+    var entry = {
+      time: now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      level: String(level || 'info'),
+      msg: sanitizeLine(msg)
+    };
+    LOG_BUFFER.push(entry);
+    if (LOG_BUFFER.length > LOG_LIMIT) LOG_BUFFER.splice(0, LOG_BUFFER.length - LOG_LIMIT);
+    var nodes = document.querySelectorAll('.update-console');
+    Array.prototype.forEach.call(nodes, function (node) {
+      if (diagLevel === 'errors' && entry.level !== 'error') return;
+      var atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
+      node.appendChild(consoleEntryHtml(entry));
+      while (node.childElementCount > LOG_LIMIT) node.removeChild(node.firstChild);
+      if (atBottom) node.scrollTop = node.scrollHeight;
+    });
+    console.log('[' + entry.level.toUpperCase() + ']', entry.msg);
+  }
+
+  // Alterna el filtro de la consola: 'errors' (solo errores) | 'all' (todo)
+  function setDiagLevel(mode) {
+    diagLevel = mode === 'all' ? 'all' : 'errors';
+    renderConsole();
+    var btns = document.querySelectorAll('.diag-level-btn');
+    Array.prototype.forEach.call(btns, function (b) {
+      if (b) {
+        b.classList.toggle('active', diagLevel === 'errors');
+        var label = b.querySelector('.diag-level-label');
+        if (label) label.textContent = diagLevel === 'errors' ? 'Solo errores' : 'Mostrar todo';
+      }
+    });
+  }
+
+
+  function getLogText() {
+    return LOG_BUFFER.map(function (e) { return e.time + ' [' + e.level.toUpperCase() + '] ' + e.msg; }).join('\n');
+  }
+
+  // El log del proceso principal (electron-main.js) se escribe en main.log.
+  // Lo incluimos en el informe para que el usuario pueda enviar un solo archivo.
+  function buildFullLog() {
+    var base = getLogText();
+    var desk = deskBridge();
+    if (!(desk && desk.isElectron && typeof desk.getMainLog === 'function')) {
+      return Promise.resolve(base);
+    }
+    return desk.getMainLog().then(function (mainLog) {
+      if (!mainLog) return base;
+      return base + '\n\n===== LOG PRINCIPAL (main.log) =====\n' + mainLog;
+    }).catch(function () { return base; });
+  }
+
+  function clearConsole() {
+    LOG_BUFFER.length = 0;
+    renderConsole();
+    updateConsole('info', 'Registro limpiado');
+  }
+
+  function copyConsole() {
+    buildFullLog().then(function (text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          updateConsole('info', 'Log copiado al portapapeles');
+          showGlobalToast('Log copiado al portapapeles');
+        }).catch(function () { fallbackCopy(text); });
+      } else {
+        fallbackCopy(text);
+      }
+    });
+  }
+
+  function downloadConsole() {
+    buildFullLog().then(function (text) {
+      try {
+        var stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'bchess-diagnostico-' + stamp + '.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        updateConsole('info', 'Log descargado como archivo de texto');
+      } catch (e) {
+        updateConsole('error', 'No se pudo descargar el log: ' + (e && e.message ? e.message : e));
+      }
+    });
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      updateConsole('info', 'Log copiado al portapapeles (fallback)');
+    } catch (e) {
+      updateConsole('error', 'No se pudo copiar: ' + e.message);
+    }
+    document.body.removeChild(ta);
+  }
+  
+  // Toast flotante de "actualización disponible" — ícono pequeño, dos líneas.
+  function showUpdateAvailableToast(latest, current) {
+    var el = document.getElementById('update-available-toast');
+    if (!el) return;
+    var versionEl = el.querySelector('.toast-version');
+    if (versionEl) versionEl.textContent = 'Nueva versión disponible: v' + String(latest).replace(/^v/, '');
+    el.classList.remove('hidden');
+    var handle = function (e) {
+      var close = e.target.closest('.toast-close');
+      if (close) {
+        e.preventDefault();
+        hideUpdateAvailableToast();
+        return;
+      }
+      e.preventDefault();
+      if (typeof window.setScreen === 'function') window.setScreen('update');
+      else if (window.__setScreen) window.__setScreen('update');
+    };
+    el._toastHandler = handle;
+    el.addEventListener('click', handle);
+  }
+  function hideUpdateAvailableToast() {
+    var el = document.getElementById('update-available-toast');
+    if (el) el.classList.add('hidden');
+  }
+
+  // Toast global flotante (para avisos post-actualización)
+  function showGlobalToast(msg) {
+    var t = document.getElementById('update-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'update-toast';
+      t.className = 'update-toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showGlobalToast._t);
+    showGlobalToast._t = setTimeout(function () { t.classList.remove('show'); }, 3800);
+  }
+
+  // Versión vista en el arranque anterior: si cambió, acabamos de actualizar → avisar
+  function notifyIfUpdated() {
+    try {
+      var key = 'bchess-last-seen-version';
+      var seen = localStorage.getItem(key);
+      var cur = installedVersion();
+      if (seen && seen !== cur) {
+        showGlobalToast('B-Chess Desktop actualizado a v' + cur);
+      }
+      localStorage.setItem(key, cur);
+    } catch (e) {}
+  }
+
+  // ===== Captura global de errores (cualquier pantalla de la app) =====
+  function wireGlobalErrorCapture() {
+    window.addEventListener('error', function (e) {
+      if (!e) return;
+      var where = e.filename ? (' en ' + e.filename + ':' + (e.lineno || 0)) : '';
+      updateConsole('error', 'Error de JavaScript: ' + (e.message || 'desconocido') + where);
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var reason = e && e.reason;
+      var msg = reason && reason.message ? reason.message : (reason ? String(reason) : 'promesa rechazada');
+      updateConsole('error', 'Promesa sin manejar: ' + msg);
+    });
+    var nativeError = console.error;
+    console.error = function () {
+      var args = Array.prototype.slice.call(arguments).map(function (a) {
+        if (a instanceof Error) return a.message;
+        if (typeof a === 'object') { try { return JSON.stringify(a); } catch (e) { return String(a); } }
+        return String(a);
+      });
+      updateConsole('error', args.join(' '));
+      nativeError.apply(console, arguments);
+    };
+    var desk = deskBridge();
+    if (desk && desk.isElectron && typeof desk.onAppError === 'function') {
+      desk.onAppError(function (info) {
+        updateConsole('error', 'Error del proceso principal: ' + ((info && info.message) || 'desconocido'));
+      });
+    }
   }
 
   registerSW();
+  function boot() {
+    renderReleaseNotes(); wireButtons(); wireElectronUpdater(); wireBrowserAutoCheck(); wireBadge(); wireSettingsUpdateButtons(); wireGlobalErrorCapture();
+    notifyIfUpdated();
+    // Pedir una revisión desde el renderer garantiza que los listeners ya estén
+    // registrados cuando llegue update-available (el main también revisa solo).
+    var desk = deskBridge();
+    if (desk && desk.isElectron && typeof desk.checkForUpdates === 'function') {
+      setTimeout(function () {
+        try { desk.checkForUpdates(); } catch (e) {}
+      }, 800);
+    }
+  }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      renderReleaseNotes(); renderWarnings(); wireButtons(); wireElectronUpdater(); wireBrowserAutoCheck(); wireBadge();
-    });
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    renderReleaseNotes(); renderWarnings(); wireButtons(); wireElectronUpdater(); wireBrowserAutoCheck(); wireBadge();
+    boot();
   }
 
   return {
     CURRENT_VERSION: CURRENT_VERSION,
     checkForUpdate: checkForUpdate,
     applyUpdateNow: applyUpdateNow,
-    showUpdateScreen: showUpdateScreen
+    showUpdateScreen: showUpdateScreen,
+    deskBridge: deskBridge,
+    doDownloadFlow: doDownloadFlow,
+    checkForUpdateFromSettings: checkForUpdateFromSettings,
+    setCheckBusy: setCheckBusy,
+    getLogText: getLogText,
+    copyConsole: copyConsole,
+    downloadConsole: downloadConsole,
+    setDiagLevel: setDiagLevel
   };
 })();

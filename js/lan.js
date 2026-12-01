@@ -13,8 +13,14 @@
     connected: false,
     code: null,
     name: 'Jugador',
-    remoteName: 'Rival'
+    remoteName: 'Rival',
+    shouldReconnect: false,
+    reconnectAttempts: 0,
+    reconnectTimer: null,
+    lastJoin: null // { hostIP, port }
   };
+  const MAX_RECONNECT = 5;
+  const RECONNECT_DELAY = 1500;
 
   const handlers = {
     onCreated: null,
@@ -35,6 +41,33 @@
 
   function emitState(s) {
     stateListeners.forEach(function (cb) { try { cb(s); } catch (e) {} });
+  }
+
+  function clearReconnectTimer() {
+    if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+  }
+
+  // Reintento TCP del invitado: 5 × 1.5 s; el host no puede reabrir el socket solo.
+  function scheduleReconnect() {
+    if (!state.shouldReconnect || state.reconnectTimer) return;
+    if (state.reconnectAttempts >= MAX_RECONNECT) {
+      emitState({ state: 'failed', reason: 'No se pudo reconectar por LAN' });
+      handlers.onError && handlers.onError('No se pudo reconectar por LAN. Vuelve a crear/unirte a la sala.');
+      return;
+    }
+    state.reconnectAttempts++;
+    emitState({ state: 'connecting', reason: 'Reconectando LAN… (' + state.reconnectAttempts + '/' + MAX_RECONNECT + ')' });
+    state.reconnectTimer = setTimeout(function () {
+      state.reconnectTimer = null;
+      if (!state.shouldReconnect || !state.lastJoin || state.isHost) return;
+      var hostIP = state.lastJoin.hostIP, port = state.lastJoin.port;
+      window.BCHESS_LAN.connect(hostIP, port).then(function () {
+        state.connected = true;
+        state.reconnectAttempts = 0;
+        emitState({ state: 'connected', code: state.code, host: false });
+        handlers.onConnected && handlers.onConnected();
+      }).catch(function () { scheduleReconnect(); });
+    }, RECONNECT_DELAY);
   }
 
   // ================= API público (mirror BCHESS_NET) =================
@@ -109,6 +142,10 @@
 
     window.BCHESS_LAN.connect(hostIP, port).then(function (result) {
       state.connected = true;
+      state.shouldReconnect = true;
+      state.reconnectAttempts = 0;
+      state.lastJoin = { hostIP: hostIP, port: port };
+      clearReconnectTimer();
       emitState({ state: 'connected', code: state.code, host: false });
       _handlers.onConnected && _handlers.onConnected();
     }).catch(function (err) {
@@ -127,6 +164,9 @@
   }
 
   function cleanup(removeRoom) {
+    state.shouldReconnect = false;
+    state.reconnectAttempts = 0;
+    clearReconnectTimer();
     state.connected = false;
     state.isHost = false;
     state.code = null;
@@ -135,6 +175,7 @@
     }
     emitState({ state: 'idle' });
   }
+  function markIntentional() { state.shouldReconnect = false; clearReconnectTimer(); } // desconexión manual: cortar reintento
 
   // ================= Wire up preload IPC → renderer =================
   if (isElectron() && window.BCHESS_LAN) {
@@ -151,7 +192,7 @@
         if (payload.state === 'host_ready') emitState({ state: 'connecting', code: state.code, host: true, port: payload.port });
         else if (payload.state === 'host_stopped') emitState({ state: 'idle' });
         else if (payload.state === 'guest_connected') { state.connected = true; emitState({ state: 'connected', code: state.code, host: state.isHost }); if (handlers.onConnected) handlers.onConnected(); }
-        else if (payload.state === 'guest_disconnected' || payload.state === 'client_disconnected') { state.connected = false; emitState({ state: 'disconnected' }); if (handlers.onDisconnected) handlers.onDisconnected('El rival desconectó'); }
+        else if (payload.state === 'guest_disconnected' || payload.state === 'client_disconnected') { state.connected = false; emitState({ state: 'disconnected' }); if (handlers.onDisconnected) handlers.onDisconnected('El rival desconectó'); scheduleReconnect(); }
         else if (payload.state === 'client_connected') { state.connected = true; emitState({ state: 'connected', code: state.code, host: false }); if (handlers.onConnected) handlers.onConnected(); }
         else if (payload.state === 'host_error' || payload.state === 'guest_error') emitState({ state: 'error', reason: payload.error });
       });
@@ -168,6 +209,7 @@
     joinRoom: joinRoom,
     sendLine: sendLine,
     cleanup: cleanup,
+    markIntentional: markIntentional,
     onState: onState,
     onMessage: onMessage,
     isElectron: isElectron

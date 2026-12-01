@@ -10,6 +10,9 @@ window.BCHESS_PROFILE = (function () {
   var PROFILE_KEY = 'bchess-v2-profile';
   var MAX_GAMES = 50;
 
+  // Alfiler de favoritos de las tarjetas de partidas (SVG, sin emojis)
+  var FAV_STAR_SVG = '<svg viewBox="0 0 24 24" class="fav-star" aria-hidden="true"><path d="M12 21.5s6.6-6.1 6.6-11.1a6.6 6.6 0 1 0-13.2 0C5.4 15.4 12 21.5 12 21.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+
   function escapeHtml(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -86,7 +89,10 @@ window.BCHESS_PROFILE = (function () {
   }
 
   function renderAvatar(el, profile) {
-    if (!el) return;
+    if (!el) {
+      console.warn('[profile] renderAvatar: element not found');
+      return;
+    }
     if (profile.avatar) {
       el.textContent = '';
       el.style.backgroundImage = 'url("' + profile.avatar + '")';
@@ -108,6 +114,10 @@ window.BCHESS_PROFILE = (function () {
       if (!Array.isArray(games)) return [];
       return games.map(normalizeRecord);
     } catch (e) { return []; }
+  }
+
+  function getFavoriteGames() {
+    return getGames().filter(function (g) { return g.favorite === true; });
   }
 
   function normalizeRecord(g) {
@@ -143,13 +153,84 @@ window.BCHESS_PROFILE = (function () {
     return winner === localColor ? 'win' : 'loss';
   }
 
+  function saveGames(games) {
+    try { localStorage.setItem(GAMES_KEY, JSON.stringify(games.slice(0, MAX_GAMES))); } catch (e) {}
+  }
+
   function saveGame(record) {
     try {
       var games = getGames();
       games.unshift(record);
-      localStorage.setItem(GAMES_KEY, JSON.stringify(games.slice(0, MAX_GAMES)));
+      saveGames(games);
     } catch (e) {}
   }
+
+  function applyFavorite(gameId, favorite, note) {
+    var games = getGames();
+    var game = games.find(function (g) { return g.id === gameId; });
+    if (!game) return;
+    game.favorite = !!favorite;
+    game.favoriteNote = favorite ? (note || '') : '';
+    saveGames(games);
+    var favBtn = document.getElementById('profile-tab-favorites');
+    if (favBtn && favBtn.classList.contains('active')) renderFavoritesGrid();
+    renderGrid(document.getElementById('profile-games-grid'), document.getElementById('profile-empty'), filters.profile);
+    var historyGrid = document.getElementById('history-grid');
+    if (historyGrid) renderGrid(historyGrid, document.getElementById('history-empty'), 'all');
+    if (window.showToast) window.showToast(favorite ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+  }
+
+  function toggleFavorite(gameId) {
+    var games = getGames();
+    var game = games.find(function (g) { return g.id === gameId; });
+    if (!game) return;
+    if (game.favorite) { applyFavorite(gameId, false, ''); return; }
+
+    var modal = document.getElementById('fav-note-modal');
+    var input = document.getElementById('fav-note-input');
+    if (!modal || !input) { applyFavorite(gameId, true, ''); return; }
+    input.value = game.favoriteNote || '';
+    modal.dataset.gameId = gameId;
+    modal.classList.add('show');
+    try { input.focus(); } catch (e) {}
+
+    if (!modal.dataset.bound) {
+      modal.dataset.bound = '1';
+      var cancel = document.getElementById('fav-note-cancel');
+      var save = document.getElementById('fav-note-save');
+      if (cancel) cancel.addEventListener('click', function () { modal.classList.remove('show'); });
+      if (save) save.addEventListener('click', function () {
+        applyFavorite(modal.dataset.gameId, true, input.value.trim());
+        modal.classList.remove('show');
+      });
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) modal.classList.remove('show');
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); if (save) save.click(); }
+        if (e.key === 'Escape') modal.classList.remove('show');
+      });
+    }
+  }
+
+  function renderFavoritesGrid() {
+    var favGrid = document.getElementById('profile-favorites-grid');
+    var favEmpty = document.getElementById('favorites-empty');
+    if (!favGrid || !favEmpty) return;
+    var favs = getFavoriteGames();
+    if (favs.length === 0) {
+      favGrid.innerHTML = '';
+      favEmpty.classList.remove('hidden');
+      favGrid.classList.add('hidden');
+      return;
+    }
+    favEmpty.classList.add('hidden');
+    favGrid.classList.remove('hidden');
+    renderGrid(favGrid, favEmpty, function (g) { return g.favorite === true; });
+  }
+
+  function getCurrentSavedGame() { return currentSavedGame; }
+  function setCurrentSavedGame(rec) { currentSavedGame = rec || null; }
 
   function computeStats(games) {
     var stats = {
@@ -250,9 +331,13 @@ window.BCHESS_PROFILE = (function () {
   }
 
   function opponentName(record, profile) {
-    // El rival es quien no soy yo.
-    var myColor = myColorOf(record);
-    return myColor === 'w' ? record.black : record.white;
+    // El rival es quien no soy yo (por nombre, con fallback al color jugado).
+    var me = String(profile && (profile.handle || profile.name) || 'jugador').toLowerCase();
+    var w = record.white || 'Blancas';
+    var b = record.black || 'Negras';
+    if (String(w).toLowerCase() === me) return b;
+    if (String(b).toLowerCase() === me) return w;
+    return myColorOf(record) === 'w' ? b : w;
   }
 
   function myColorOf(record) {
@@ -265,28 +350,76 @@ window.BCHESS_PROFILE = (function () {
 
   function buildGameCard(record, viewMode) {
     var profile = getProfile();
-    var card = document.createElement('button');
+    var card = document.createElement('div');
     card.className = 'game-card ' + record.myResult + (viewMode === 'list' ? ' list-row' : '') + ' view-' + viewMode;
-    card.type = 'button';
-
-    var thumb = buildThumb(record.finalFen, record.result);
-
-    var footer = document.createElement('div');
-    footer.className = 'game-card-footer';
-    var modeLabel = record.mode === 'online' ? 'En línea' : 'vs IA';
-    footer.innerHTML =
-      '<span class="game-card-mode">' + modeLabel + '</span>' +
-      '<span class="game-card-opp">' + escapeHtml(opponentName(record, profile)) + '</span>' +
-      '<span class="game-card-date">' + escapeHtml(formatDate(record.date)) + '</span>';
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
 
     var badge = document.createElement('div');
     badge.className = 'game-card-badge ' + record.myResult;
     badge.textContent = resultLabel(record);
 
-    card.appendChild(thumb);
-    card.appendChild(badge);
-    card.appendChild(footer);
+    var fav = document.createElement('button');
+    fav.type = 'button';
+    fav.className = 'game-card-fav' + (record.favorite === true ? ' active' : '');
+    fav.title = record.favorite ? 'Quitar de favoritos' : 'Guardar en favoritos';
+    fav.setAttribute('aria-pressed', record.favorite === true ? 'true' : 'false');
+    fav.innerHTML = FAV_STAR_SVG;
+    fav.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleFavorite(record.id);
+      renderGrid(document.getElementById('profile-games-grid'), document.getElementById('profile-empty'), filters.profile);
+      if (document.getElementById('history-grid')) renderGrid(document.getElementById('history-grid'), document.getElementById('history-empty'), 'all');
+      var favBtn = document.getElementById('profile-tab-favorites');
+      if (favBtn && favBtn.classList.contains('active')) renderFavoritesGrid();
+    });
+
+    if (viewMode === 'list') {
+      // Fila compacta tipo lista del explorador: una línea con resultado, lado,
+      // jugadores (ganador verde / perdedor rojo), modo y fecha.
+      var myColor = myColorOf(record);
+      var winnerColor = record.result === '1-0' ? 'w' : (record.result === '0-1' ? 'b' : null);
+      var nameSpan = function (name, color) {
+        var cls = 'lrow-name';
+        if (winnerColor) cls += (color === winnerColor) ? ' lrow-winner' : ' lrow-loser';
+        return '<span class="' + cls + '">' + escapeHtml(name) + '</span>';
+      };
+      var row = document.createElement('span');
+      row.className = 'lrow-main';
+      row.innerHTML =
+        '<span class="lrow-side" title="' + (myColor === 'w' ? 'Jugaste con blancas' : 'Jugaste con negras') + '">' + (myColor === 'w' ? '♔' : '♚') + '</span>' +
+        '<span class="lrow-line">' +
+          nameSpan(record.white || 'Blancas', 'w') +
+          '<span class="lrow-vs">vs</span>' +
+          nameSpan(record.black || 'Negras', 'b') +
+        '</span>' +
+        '<span class="lrow-mode">' + (record.mode === 'online' ? 'En línea' : 'vs IA') + '</span>' +
+        '<span class="game-card-date">' + escapeHtml(formatDate(record.date)) + '</span>';
+      row.appendChild(fav);
+
+      card.appendChild(badge);
+      card.appendChild(row);
+    } else {
+      var thumb = buildThumb(record.finalFen, record.result);
+
+      var footer = document.createElement('div');
+      footer.className = 'game-card-footer';
+      var modeLabel = record.mode === 'online' ? 'En línea' : 'vs IA';
+      footer.innerHTML =
+        '<span class="game-card-mode">' + modeLabel + '</span>' +
+        '<span class="game-card-opp">vs ' + escapeHtml(opponentName(record, profile)) + '</span>' +
+        '<span class="game-card-date">' + escapeHtml(formatDate(record.date)) + '</span>';
+      footer.appendChild(fav);
+
+      card.appendChild(badge);
+      card.appendChild(thumb);
+      card.appendChild(footer);
+    }
+
     card.addEventListener('click', function () { openSavedGame(record); });
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSavedGame(record); }
+    });
     return card;
   }
 
@@ -294,8 +427,10 @@ window.BCHESS_PROFILE = (function () {
     if (!container || !emptyEl) return;
     var games = getGames();
     var filtered = games.filter(function (g) {
+      if (filter && typeof filter === 'function') return filter(g);
       if (filter === 'ai') return g.mode !== 'online';
       if (filter === 'online') return g.mode === 'online';
+      if (filter === 'favorites') return g.favorite === true;
       return true;
     });
     container.innerHTML = '';
@@ -333,6 +468,11 @@ window.BCHESS_PROFILE = (function () {
           var g = document.getElementById(id);
           if (g) g.className = 'games-grid view-' + viewMode;
         });
+        // Re-renderizar las tarjetas: la fila de lista se construye distinto (buildGameCard)
+        renderGrid(document.getElementById('profile-games-grid'), document.getElementById('profile-empty'), filters.profile);
+        if (document.getElementById('history-grid')) renderGrid(document.getElementById('history-grid'), document.getElementById('history-empty'), 'all');
+        var favTab = document.getElementById('profile-tab-favorites');
+        if (favTab && favTab.classList.contains('active')) renderFavoritesGrid();
       });
     });
   }
@@ -373,46 +513,75 @@ window.BCHESS_PROFILE = (function () {
       table.id = 'stats-summary-table';
       el.insertBefore(table, el.firstChild);
     }
+    // Indicadores con clases propias: estilo sobrio, sin colores inline
+    var wrCls = stats.winRate >= 60 ? 'good' : (stats.winRate >= 40 ? 'mid' : 'bad');
+    var series = function (s) {
+      return '<span class="stat-series">' +
+        '<span class="stat-pill win">' + s.wins + 'V</span>' +
+        '<span class="stat-pill draw">' + s.draws + 'T</span>' +
+        '<span class="stat-pill loss">' + s.losses + 'D</span>' +
+        '<span class="stat-total">' + s.total + '</span></span>';
+    };
+    var streak = function (n) {
+      if (n > 0) return '<span class="stat-indicator good">+' + n + '</span>';
+      if (n < 0) return '<span class="stat-indicator bad">' + n + '</span>';
+      return '<span class="stat-indicator">0</span>';
+    };
     var rows = [
-      ['Win rate', stats.winRate + '%'],
-      ['vs IA', stats.ai.wins + 'V · ' + stats.ai.draws + 'T · ' + stats.ai.losses + 'D (' + stats.ai.total + ')'],
-      ['En línea', stats.online.wins + 'V · ' + stats.online.draws + 'T · ' + stats.online.losses + 'D (' + stats.online.total + ')'],
-      ['Mejor racha', stats.bestStreak > 0 ? '+' + stats.bestStreak : '0'],
-      ['Racha actual', (stats.currentStreak > 0 ? '+' : '') + stats.currentStreak],
-      ['Movimientos totales', String(stats.totalMoves)],
-      ['Media por partida', stats.total ? Math.round(stats.totalMoves / stats.total) : 0]
+      ['% Victorias', '<span class="stat-indicator ' + wrCls + '">' + stats.winRate + '%</span>'],
+      ['vs IA', series(stats.ai)],
+      ['En línea', series(stats.online)],
+      ['Mejor racha', streak(stats.bestStreak)],
+      ['Racha actual', streak(stats.currentStreak)],
+      ['Movimientos totales', '<span class="stat-indicator">' + stats.totalMoves + '</span>'],
+      ['Media por partida', '<span class="stat-indicator">' + (stats.total ? Math.round(stats.totalMoves / stats.total) : 0) + '</span>']
     ];
     table.innerHTML = '<table class="stats-table"><tbody>' +
-      rows.map(function (r) { return '<tr><th>' + escapeHtml(r[0]) + '</th><td>' + escapeHtml(r[1]) + '</td></tr>'; }).join('') +
+      rows.map(function (r) { return '<tr><th scope="row">' + escapeHtml(r[0]) + '</th><td>' + r[1] + '</td></tr>'; }).join('') +
       '</tbody></table>';
   }
 
   function setProfileTab(which) {
     var gamesBtn = document.getElementById('profile-tab-games');
+    var favBtn = document.getElementById('profile-tab-favorites');
     var statsBtn = document.getElementById('profile-tab-stats');
     var filtersEl = document.getElementById('profile-filters');
     var grid = document.getElementById('profile-games-grid');
     var empty = document.getElementById('profile-empty');
+    var favGrid = document.getElementById('profile-favorites-grid');
+    var favEmpty = document.getElementById('favorites-empty');
     var statsPanel = document.getElementById('profile-stats-panel');
     if (gamesBtn) gamesBtn.classList.toggle('active', which === 'games');
+    if (favBtn) favBtn.classList.toggle('active', which === 'favorites');
     if (statsBtn) statsBtn.classList.toggle('active', which === 'stats');
     if (filtersEl) filtersEl.classList.toggle('hidden', which !== 'games');
     if (grid) grid.classList.toggle('hidden', which !== 'games');
-    if (statsPanel) statsPanel.classList.toggle('hidden', which !== 'stats');
+    if (favGrid) favGrid.classList.toggle('hidden', which !== 'favorites');
     if (empty) empty.classList.toggle('hidden', !(which === 'games' && getGames().length === 0));
+    var favEmptyEl = document.getElementById('favorites-empty');
+    if (favEmptyEl) favEmptyEl.classList.toggle('hidden', !(which === 'favorites' && getFavoriteGames().length === 0));
+    if (statsPanel) statsPanel.classList.toggle('hidden', which !== 'stats');
     if (which === 'stats' && window.BCHESS_STATS) {
       window.BCHESS_STATS.render(getGames(), getProfile());
+    }
+    if (which === 'favorites') {
+      renderFavoritesGrid();
     }
     // El rail de navegación refleja la pestaña visible (Perfil vs Estadísticas)
     try { if (window.__updateRailActive) window.__updateRailActive(); } catch (e) {}
   }
 
   function refreshProfile() {
+    // Siempre mostrar la pestaña "Partidas" al abrir el perfil
+    setProfileTab('games');
     var profile = getProfile();
     var games = getGames();
     var stats = computeStats(games);
 
     var avatar = document.getElementById('profile-avatar');
+    if (!avatar) {
+      console.warn('[profile] refreshProfile: profile-avatar element not found');
+    }
     renderAvatar(avatar, profile);
 
     var handle = document.getElementById('profile-handle');
@@ -424,11 +593,46 @@ window.BCHESS_PROFILE = (function () {
     renderStatsPanel(stats);
     renderGrid(document.getElementById('profile-games-grid'), document.getElementById('profile-empty'), filters.profile);
 
+    // Mostrar rating Glicko-2
+    renderProfileRating(profile.handle);
+
     // Avatar y usuario de la barra superior
     var topAvatar = document.getElementById('top-avatar');
     renderAvatar(topAvatar, profile);
     var topHandle = document.getElementById('top-profile-handle');
-    if (topHandle) topHandle.textContent = profile.handle || profile.name || 'Elal_Chico';
+    if (topHandle) topHandle.textContent = profile.name || profile.handle || 'Jugador';
+  }
+
+  function renderProfileRating(handle) {
+    var userId = 'local_' + handle;
+    var ratingEl = document.getElementById('profile-rating-value');
+    var rdEl = document.getElementById('profile-rating-rd');
+    var gamesEl = document.getElementById('profile-rating-games');
+    if (!ratingEl || !rdEl || !gamesEl) return;
+
+    var games = getGames();
+    var stats = computeStats(games);
+
+    if (window.BCHESS_RATING && window.BCHESS_RATING.hasPlayer(userId)) {
+      var info = window.BCHESS_RATING.getPlayerInfo(userId);
+      if (info) {
+        ratingEl.textContent = info.displayRating;
+        var isProv = info.rd > 100;
+        rdEl.textContent = isProv ? '(provisional ±' + info.rd + ')' : '(estable ±' + info.rd + ')';
+        rdEl.style.color = isProv ? 'var(--warn)' : 'var(--ok-strong)';
+        gamesEl.textContent = stats.total + ' partidas';
+      } else {
+        ratingEl.textContent = '—';
+        rdEl.textContent = '(sin partidas)';
+        rdEl.style.color = 'var(--muted)';
+        gamesEl.textContent = '';
+      }
+    } else {
+      ratingEl.textContent = '—';
+      rdEl.textContent = '(sin rating)';
+      rdEl.style.color = 'var(--muted)';
+      gamesEl.textContent = '';
+    }
   }
 
   function refreshHistory() {
@@ -783,14 +987,164 @@ window.BCHESS_PROFILE = (function () {
   }
 
   // ================= Wiring =================
+  // ===== Importar historial (B-Chess / GM-3000 / GM-2000 / PGN) =====
+  function normalizeImportedRecord(r) {
+    if (!r || typeof r !== 'object') return null;
+    var white = r.white || r.whitePlayer || r.playerWhite || r.blancas || (r.players && r.players.w) || 'Blancas';
+    var black = r.black || r.blackPlayer || r.playerBlack || r.negras || (r.players && r.players.b) || 'Negras';
+    var result = String(r.result || r.resultado || (r.winner === 'w' ? '1-0' : (r.winner === 'b' ? '0-1' : '1/2-1/2')) || '1/2-1/2');
+    if (/^(1-0|w|white|blancas)$/i.test(result)) result = '1-0';
+    else if (/^(0-1|b|black|negras)$/i.test(result)) result = '0-1';
+    else result = '1/2-1/2';
+    var winner = result === '1-0' ? 'w' : (result === '0-1' ? 'b' : null);
+    var localColor = r.localColor || r.myColor || (winner ? (winner === 'w' ? 'b' : 'w') : 'w');
+    if (localColor !== 'w' && localColor !== 'b') localColor = 'w';
+    var myResult = r.myResult || (winner ? (localColor === winner ? 'win' : 'loss') : 'draw');
+    return {
+      id: r.id || ('imp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)),
+      white: String(white), black: String(black), result: result,
+      localColor: localColor, myResult: myResult,
+      mode: r.mode === 'online' ? 'online' : 'ai',
+      date: r.date || r.fecha || r.playedAt || new Date().toISOString(),
+      finalFen: r.finalFen || r.fen || null,
+      pgn: r.pgn || null,
+      favorite: r.favorite === true,
+      favoriteNote: r.favoriteNote || ''
+    };
+  }
+
+  function parseImportedHistory(text) {
+    var raw = String(text == null ? '' : text).trim();
+    if (!raw) return [];
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) {
+      var a = raw.indexOf('['), b = raw.lastIndexOf(']');
+      if (a >= 0 && b > a) { try { data = JSON.parse(raw.slice(a, b + 1)); } catch (e2) {} }
+      if (data == null) {
+        var c = raw.indexOf('{'), d = raw.lastIndexOf('}');
+        if (c >= 0 && d > c) { try { data = JSON.parse(raw.slice(c, d + 1)); } catch (e3) {} }
+      }
+    }
+    var list = [];
+    if (Array.isArray(data)) list = data;
+    else if (data && typeof data === 'object') {
+      var keys = ['games', 'history', 'partidas', 'GAMES', 'History', 'chess_tournamentGameLogV1', 'chess_pgnLibrary', 'gm2000-stats', 'records', 'list'];
+      keys.forEach(function (k) {
+        var v = data[k];
+        if (Array.isArray(v)) list = list.concat(v);
+        else if (v && typeof v === 'object' && Array.isArray(v.games)) list = list.concat(v.games);
+      });
+      if (!list.length && (data.white || data.black || data.fen || data.result)) list = [data];
+    }
+    if (!list.length && /(\[Event|\[White|\d+\.\s*[NQRBPK])/.test(raw)) {
+      raw.split(/\s*(?=\[Event)/).forEach(function (chunk) {
+        if (!chunk.trim()) return;
+        var g = function (name) {
+          var m = chunk.match(new RegExp('\\[' + name + '\\s+"([^"]+)"\\]'));
+          return m ? m[1] : null;
+        };
+        list.push({
+          white: g('White') || g('Player1') || 'Blancas',
+          black: g('Black') || g('Player2') || 'Negras',
+          result: g('Result') || '1/2-1/2',
+          date: g('Date') || new Date().toISOString(),
+          pgn: chunk.trim(), mode: 'ai'
+        });
+      });
+    }
+    return list.map(normalizeImportedRecord).filter(Boolean);
+  }
+
+  function importedDedupe(records) {
+    var existing = getGames();
+    var seen = {};
+    existing.forEach(function (g) {
+      seen[(g.white || '') + '|' + (g.black || '') + '|' + (g.result || '') + '|' + (g.date || '')] = true;
+      if (g.id) seen['id:' + g.id] = true;
+    });
+    var fresh = [];
+    records.forEach(function (r) {
+      var key = r.white + '|' + r.black + '|' + r.result + '|' + r.date;
+      if (seen[key] || seen['id:' + r.id]) return;
+      seen[key] = true; seen['id:' + r.id] = true;
+      fresh.push(r);
+    });
+    return fresh;
+  }
+
+  var importState = { records: [], fresh: [] };
+  function refreshImportPreview() {
+    var prev = document.getElementById('import-preview');
+    var confirm = document.getElementById('import-confirm');
+    if (!prev || !confirm) return;
+    prev.textContent = importState.records.length
+      ? importState.records.length + ' partidas detectadas · ' + importState.fresh.length + ' nuevas (' + (importState.records.length - importState.fresh.length) + ' duplicadas)'
+      : 'No se detectaron partidas en ese contenido.';
+    confirm.disabled = importState.fresh.length === 0;
+    confirm.textContent = 'Importar ' + importState.fresh.length + ' partidas';
+  }
+  function setImportSource(text) {
+    importState.records = parseImportedHistory(text);
+    importState.fresh = importedDedupe(importState.records);
+    refreshImportPreview();
+  }
+  function openImportModal() {
+    var modal = document.getElementById('import-history-modal');
+    if (!modal) return;
+    if (!modal.dataset.bound) {
+      modal.dataset.bound = '1';
+      var tabs = document.getElementById('import-tabs');
+      if (tabs) tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-mode]'); if (!b) return;
+        Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (x) { x.classList.toggle('selected', x === b); });
+        ['file', 'ours', 'paste'].forEach(function (m) {
+          var pane = document.getElementById('import-pane-' + m);
+          if (pane) pane.classList.toggle('hidden', m !== b.dataset.mode);
+        });
+        setImportSource(b.dataset.mode === 'ours' ? (document.getElementById('import-ours') || {}).value || ''
+          : (b.dataset.mode === 'paste' ? (document.getElementById('import-paste') || {}).value || '' : ''));
+      });
+      var file = document.getElementById('import-file');
+      if (file) file.addEventListener('change', function () {
+        var f = file.files && file.files[0]; if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () { setImportSource(String(reader.result || '')); };
+        reader.readAsText(f);
+      });
+      ['import-ours', 'import-paste'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', function () { setImportSource(el.value); });
+      });
+      var cancel = document.getElementById('import-cancel');
+      if (cancel) cancel.addEventListener('click', function () { modal.classList.remove('show'); });
+      var confirm = document.getElementById('import-confirm');
+      if (confirm) confirm.addEventListener('click', function () {
+        if (!importState.fresh.length) return;
+        var games = getGames();
+        importState.fresh.forEach(function (r) { games.unshift(r); });
+        saveGames(games);
+        modal.classList.remove('show');
+        renderGrid(document.getElementById('profile-games-grid'), document.getElementById('profile-empty'), filters.profile);
+        if (document.getElementById('history-grid')) renderGrid(document.getElementById('history-grid'), document.getElementById('history-empty'), 'all');
+        refreshProfile();
+        if (window.showToast) window.showToast(importState.fresh.length + ' partidas importadas');
+      });
+    }
+    importState.records = []; importState.fresh = [];
+    refreshImportPreview();
+    modal.classList.add('show');
+  }
+
   function init() {
     bindFilterGroup('profile-filters', 'profile', refreshProfile);
     bindFilterGroup('history-filters', 'history', refreshHistory);
     bindViewToggle();
 
     var tabGames = document.getElementById('profile-tab-games');
+    var tabFav = document.getElementById('profile-tab-favorites');
     var tabStats = document.getElementById('profile-tab-stats');
     if (tabGames) tabGames.addEventListener('click', function () { setProfileTab('games'); });
+    if (tabFav) tabFav.addEventListener('click', function () { setProfileTab('favorites'); });
     if (tabStats) tabStats.addEventListener('click', function () { setProfileTab('stats'); });
 
     // Editar perfil
@@ -805,6 +1159,9 @@ window.BCHESS_PROFILE = (function () {
       document.getElementById('edit-handle').value = p.handle;
       document.getElementById('edit-bio').value = p.bio || '';
       pendingAvatar = undefined;
+      if (!avatarPreview) {
+        console.warn('[profile] openEdit: edit-avatar-preview element not found');
+      }
       renderAvatar(avatarPreview, p);
       editModal.classList.add('show');
     }
@@ -936,13 +1293,17 @@ window.BCHESS_PROFILE = (function () {
     });
 
     // Cerrar modales al pulsar fuera
-    ['saved-game-modal', 'profile-edit-modal', 'rail-modal', 'avatar-cropper-modal', 'opponent-profile-modal'].forEach(function (id) {
+    ['saved-game-modal', 'profile-edit-modal', 'rail-modal', 'avatar-cropper-modal', 'opponent-profile-modal', 'fav-note-modal', 'import-history-modal'].forEach(function (id) {
       var modal = document.getElementById(id);
       if (!modal) return;
       modal.addEventListener('click', function (e) {
         if (e.target === modal) modal.classList.remove('show');
       });
     });
+
+    // Botón de importar historial
+    var importBtn = document.getElementById('btn-import-history');
+    if (importBtn) importBtn.addEventListener('click', openImportModal);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -962,6 +1323,11 @@ window.BCHESS_PROFILE = (function () {
     closeSavedGame: closeSavedGame,
     openOpponentProfile: openOpponentProfile,
     openOpponentProfileRemote: openOpponentProfileRemote,
-    downloadPgn: downloadPgn
+    downloadPgn: downloadPgn,
+    toggleFavorite: toggleFavorite,
+    setCurrentSavedGame: setCurrentSavedGame,
+    renderFavoritesGrid: renderFavoritesGrid,
+    getFavoriteGames: getFavoriteGames,
+    getCurrentSavedGame: getCurrentSavedGame
   };
 })();

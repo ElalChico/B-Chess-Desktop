@@ -127,7 +127,7 @@ window.BCHESS_STATS = (function () {
       ['En línea', on, C.online]
     ];
     chips.innerHTML = items.map(function (it) {
-      return '<span class="summary-chip" style="border-color:' + it[2] + '55"><i style="background:' + it[2] + '"></i>' + it[0] + ': <b>' + it[1] + '</b></span>';
+      return '<span class="summary-chip" style="border-color:' + it[2] + '55"><span class="summary-dot" style="background:' + it[2] + '"></span>' + it[0] + ': <b>' + it[1] + '</b></span>';
     }).join('');
   }
 

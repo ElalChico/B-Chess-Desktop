@@ -1,0 +1,213 @@
+/* ============================================================
+   TOURNAMENT STYLES
+   ============================================================ */
+
+.stat-card {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 16px;
+  text-align: center;
+}
+.stat-card b { font-size: 22px; color: var(--text); }
+.stat-card span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+/* Player row */
+.player-row {
+  transition: background .15s;
+}
+.player-row:hover { background: var(--panel-3); }
+
+/* Game row */
+.game-row {
+  transition: background .15s;
+}
+.game-row:hover { background: var(--panel-3); }
+
+/* Standings table */
+.standings-table-container {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.standings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.standings-table th,
+.standings-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.standings-table th {
+  background: var(--panel-3);
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.standings-table tr:hover td {
+  background: var(--panel-3);
+}
+.standings-table td:first-child { font-weight: 800; color: var(--accent); }
+.standings-table td:nth-child(2) { font-weight: 600; }
+.standings-table td:nth-child(4) { font-weight: 800; color: var(--accent-strong); }
+
+/* Countdown */
+#tour-countdown {
+  animation: pulse 1s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* Stat card inline */
+.stat { color: var(--text); }
+.stat.rating { color: var(--accent); font-weight: 700; }
+.stat.score { color: var(--ok-strong); font-weight: 800; }
+
+/* Tournament lobby specific */
+#tour-invite-code {
+  background: var(--panel-3);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+/* Game row buttons */
+.game-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Countdown number */
+#tour-countdown-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Player row in tournament */
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border-radius: 8px;
+  margin: 4px 0;
+}
+.player-row span:first-child {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.player-row span:nth-child(2) {
+  flex: 1;
+  font-weight: 600;
+}
+.player-row .stat {
+  font-size: 12px;
+  padding: 2px 8px;
+  background: var(--panel-3);
+  border-radius: 4px;
+}
+
+/* Tournament status badges */
+.tour-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.tour-status.created { background: var(--panel-3); color: var(--muted); }
+.tour-status.running { background: var(--ok-bg); color: var(--ok-strong); }
+.tour-status.paused { background: var(--warn-bg); color: var(--warn); }
+.tour-status.finished { background: var(--panel-3); color: var(--accent-strong); }
+
+/* Round badge */
+.round-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--panel-3);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+/* Toast for tournament */
+.toast.tournament {
+  border-left: 4px solid var(--accent);
+}
+
+/* Game row in round */
+.game-row {
+  border: 1px solid var(--line);
+}
+.game-row:last-child { border-bottom: none; }
+
+/* Pairing colors */
+.pairing-white { color: var(--text); }
+.pairing-black { color: var(--muted); }
+.pairing-bye { color: var(--warn); font-style: normal; }
+
+/* Standings highlight */
+.standings-table tr.champion td {
+  background: linear-gradient(90deg, var(--ok-bg), transparent);
+}
+.standings-table tr.runner-up td {
+  background: linear-gradient(90deg, rgba(255,184,108,.1), transparent);
+}
+.standings-table tr.third-place td {
+  background: linear-gradient(90deg, rgba(200,160,100,.1), transparent);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .standings-table-container { margin: 0 -16px; padding: 0 16px; }
+  .standings-table { min-width: 600px; }
+  .game-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .game-row > div:first-child { text-align: center; }
+  .game-row > div:last-child { justify-content: center; }
+}
+
+/* Animation for round start */
+@keyframes roundStart {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.round-entering {
+  animation: roundStart 0.3s ease-out;
+}
+
+/* Tournament card in lobby */
+.tour-card {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 8px 0;
+}
+.tour-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.tour-card-title { font-weight: 800; font-size: 16px; }
+.tour-card-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tour-card-meta span { display: flex; align-items: center; gap: 4px; }
+.tour-card-actions { display: flex; gap: 8px; margin-top: 12px; }

@@ -133,6 +133,7 @@
     applyingRemote: false,
     onlineConnected: false,
     connState: 'idle',
+    connecting: false,
     rematchCount: 0,
     currentScreen: 'home',
     // Para reproducción automática y guardado de tiempos
@@ -153,11 +154,135 @@
     roomRounds: 3,
     tournament: null,        // {games, timeMs, incrementMs, played, localWins, remoteWins, draws, active, finished}
     clockSyncTs: 0,          // último envío CLOCK (anfitrión)
-    lastLowtimeSec: 99       // para beeps de bajo tiempo
+    lastLowtimeSec: 99,      // para beeps de bajo tiempo
+    // === Sistema pausa + reanudación ante corte de comunicación ===
+    intentionalDisconnect: false, // true SOLO en desconexión manual (nunca reanuda)
+    paused: false,
+    pendingReconnect: false,
+    resumable: false,
+    disconnectedSide: null   // 'remote' mientras esperamos al rival
   };
+
+  var SNAPSHOT_KEY = 'bchess_saved_game';
 
   var $ = function (sel) { return document.querySelector(sel); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+  // ============================================================
+  // Sistema pausa + reanudación (corte de comunicación)
+  // - Desconexión ACCIDENTAL: guarda snapshot, congela reloj, espera reconexión
+  // - Desconexión MANUAL (intentionalDisconnect): destruye el snapshot, NUNCA reanuda
+  // ============================================================
+  function clearSavedGame() {
+    try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
+    S.resumable = false;
+    S.pendingReconnect = false;
+    S.paused = false;
+    S.disconnectedSide = null;
+  }
+
+  function saveGameStateLocally() {
+    if (!S.game || !S.hasBoard || S.gameOver) return false; // guardas: sin partida viva, no persistas
+    try {
+      var snap = {
+        saved: true,
+        fen: S.game.fen(),
+        whiteMs: S.clocks.w,
+        blackMs: S.clocks.b,
+        whiteToMove: S.game.turn() === 'w',
+        localColor: S.localColor,
+        isHost: !!BCHESS_NET.isHost(),
+        timeMs: S.timeMs,
+        incrementMs: S.incrementMs,
+        mode: S.mode,
+        hostColor: S.onlineLastHostColor || 'w',
+        ts: Date.now()
+      };
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function resetForNewSession() {
+    clearSavedGame();
+    S.hasBoard = false;
+    S.game = null;
+    S.fens = [];
+    S.gameOver = false;
+    S.onlineConnected = false;
+    S.remoteProfile = null;
+    hideOnlineRemoteCard();
+    setScreen('online');
+  }
+
+  // Se llama desde el transporte cuando se cae la conexión.
+  // Decisión en UN solo sitio: la red solo dice "se cayó", nunca "reanuda" ni "destruye".
+  function pauseGameOnDisconnect(reason) {
+    if (S.intentionalDisconnect) {
+      // El usuario tocó "Salir/Desconectar": destruir todo, jamás reanudar
+      resetForNewSession();
+      return;
+    }
+    if (!S.hasBoard || !S.game || S.gameOver) {
+      // Partida no empezó o ya terminó: solo aviso, sin snapshot
+      showToast('Se perdió la conexión');
+      S.onlineConnected = false;
+      return;
+    }
+    // Accidental con partida viva: SNAPSHOT antes que cualquier otra cosa y congelar reloj
+    saveGameStateLocally();
+    stopClock();
+    S.premoveQueue = [];
+    S.gameOver = false;
+    S.onlineConnected = false;
+    S.paused = true;
+    S.pendingReconnect = true;
+    S.resumable = true;
+    S.disconnectedSide = 'remote';
+    hideOnlineRemoteCard();
+    updateStatusLine();
+    showToast('Rival desconectado · reintentando conexión…');
+  }
+
+  // Reconstruye el estado exacto del snapshot. Devuelve true si reanudó.
+  function resumeSavedGame() {
+    if (!S.resumable) return false;
+    var snap = null;
+    try {
+      var raw = localStorage.getItem(SNAPSHOT_KEY);
+      if (raw) snap = JSON.parse(raw);
+    } catch (e) {}
+    if (!snap || !snap.saved || !snap.fen) { clearSavedGame(); return false; }
+    try {
+      S.game = new Chess();
+      if (!S.game.load(snap.fen)) throw new Error('FEN inválido');
+      S.fens = [S.game.fen()];
+      S.viewPly = 0;
+      S.hasBoard = true;
+      S.gameOver = false;
+      S.localColor = snap.localColor || 'w';
+      S.orientation = S.localColor;
+      S.timeMs = snap.timeMs || 0;
+      S.incrementMs = snap.incrementMs || 0;
+      S.clocks = { w: snap.whiteMs || 0, b: snap.blackMs || 0 };
+      S.onlineLastHostColor = snap.hostColor || 'w';
+      S.paused = false;
+      S.pendingReconnect = false;
+      S.resumable = false;
+      S.disconnectedSide = null;
+      clearSavedGame();
+      if (S.mode === 'online') startClock();
+      renderBoard();
+      updateClockDisplay();
+      updateStatusLine();
+      updateMoveList();
+      showToast('¡Partida reanudada! Continúa donde la dejaste.');
+      return true;
+    } catch (e) {
+      clearSavedGame();
+      return false;
+    }
+  }
 
   function showToast(msg) {
     var t = $('#toast');
@@ -179,7 +304,12 @@
       // Restaurar transporte elegido
       applyTransport(S.transport || 'p2p');
     }
+    if (name === 'game') updateBackConfigBtn();
+    if (name === 'setup') syncSetupClockChips();
     updateRailActive();
+    // Ocultar botón "Mi perfil" cuando estamos en la pantalla de perfil
+    var topProfileBtn = $('#btn-top-profile');
+    if (topProfileBtn) topProfileBtn.style.display = (name === 'profile') ? 'none' : 'flex';
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
@@ -323,11 +453,11 @@
       case 'ai': setScreen('setup'); break;
       case 'online': setScreen('online'); break;
       case 'board': if (S.hasBoard) setScreen('game'); break;
-      case 'profile': BCHESS_PROFILE.refreshProfile(); setScreen('profile'); break;
+      case 'profile': setScreen('profile'); BCHESS_PROFILE.refreshProfile(); break;
       case 'history': BCHESS_PROFILE.refreshHistory(); setScreen('history'); break;
       case 'stats':
-        BCHESS_PROFILE.refreshProfile();
         setScreen('profile');
+        BCHESS_PROFILE.refreshProfile();
         var statsTab = document.getElementById('profile-tab-stats');
         if (statsTab) statsTab.click();
         break;
@@ -348,9 +478,10 @@
       var disabled = (id === 'board' && !S.hasBoard) ? ' disabled' : '';
       var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexión"></span>' : '';
       var liveDot = id === 'board' ? '<span class="rail-live-dot hidden" title="Partida en curso"></span>' : '';
+      if (id === 'settings') html += '<div class="rail-spacer"></div>';
       html += '<button class="rail-btn' + active + disabled + '" data-rail="' + id + '" title="' + item.label + '" aria-label="' + item.label + '"' + (disabled ? ' disabled' : '') + '>' + antenna + liveDot + railIcon(item) + '<span class="rail-tip">' + item.label + '</span></button>';
     });
-    html += '<div class="rail-spacer"></div>';
+    if (config.indexOf('settings') === -1) html += '<div class="rail-spacer"></div>';
     rail.innerHTML = html;
     updateRailAntenna();
   }
@@ -399,10 +530,21 @@
       else if (S.connState === 'connecting' || S.connState === 'failed') modeSub.textContent = 'Conexión…';
       else modeSub.textContent = 'Desconectado';
     }
+    // Toggle connected class on conn-mode buttons for green styling
+    var modeBtn = document.getElementById(transport === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
+    if (modeBtn) modeBtn.classList.toggle('connected', isConnected);
+    var otherModeBtn = document.getElementById(other === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
+    if (otherModeBtn) otherModeBtn.classList.toggle('connected', transportStates[other] === 'connected');
     // El otro transporte queda "apagado" salvo que tenga su propio estado guardado
     var other = transport === 'lan' ? 'p2p' : 'lan';
     var otherSub = document.getElementById(other === 'lan' ? 'conn-lan-state' : 'conn-p2p-state');
     if (otherSub) otherSub.textContent = transportStates[other] === 'connected' ? 'Conectado' : (transportStates[other] === 'connecting' ? 'Conexión…' : 'Desconectado');
+
+    // Toggle connected class on conn-mode buttons for green styling
+    var modeBtn = document.getElementById(transport === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
+    if (modeBtn) modeBtn.classList.toggle('connected', S.connState === 'connected');
+    var otherModeBtn = document.getElementById(other === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
+    if (otherModeBtn) otherModeBtn.classList.toggle('connected', transportStates[other] === 'connected');
 
     if (S.connState === 'connected') {
       showConnAnim('success', 'Conexión establecida', 'Sincronizando perfiles…');
@@ -410,7 +552,75 @@
       showConnAnim('static-red', 'Conexión fallida', 'Revisa la red, el código o que la sala no haya expirado (12 h)');
     } else if (S.connState === 'disconnected' && prev === 'connected') {
       showConnAnim('static-red', 'Conexión perdida', 'El rival se desconectó');
+    } else if (S.connState === 'connecting') {
+      showConnAnim('connecting', 'Conectando…', 'Estableciendo enlace P2P');
     }
+  }
+
+  // Manejar código corto del host: generar QR y mostrar UI
+  function handleHostShortCode(fullCode, shortCode) {
+    S.onlineCode = fullCode;
+    S.shortCode = shortCode;
+    
+    // Mostrar sección QR en pantalla de crear sala
+    var qrSection = $('#create-qr-section');
+    if (qrSection) qrSection.classList.remove('hidden');
+    
+    // Generar QR code
+    var qrDiv = $('#create-qr-code');
+    if (qrDiv && window.QRCode) {
+      qrDiv.innerHTML = '';
+      try {
+        new QRCode(qrDiv, {
+          text: shortCode,
+          width: 164,
+          height: 164,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        console.warn('QRCode generation failed:', e);
+      }
+    }
+    
+    // Llenar códigos
+    var shortEl = $('#create-short-code');
+    if (shortEl) shortEl.textContent = shortCode;
+    
+    var fullEl = $('#create-full-code');
+    if (fullEl) fullEl.textContent = fullCode;
+    
+    // Copiar código corto
+    var copyShort = $('#btn-copy-short');
+    if (copyShort) {
+      copyShort.onclick = function() {
+        navigator.clipboard.writeText(shortCode).then(function() {
+          if (window.showToast) window.showToast('Código corto copiado');
+        });
+      };
+    }
+    
+    // Copiar código completo
+    var copyFull = $('#btn-copy-full');
+    if (copyFull) {
+      copyFull.onclick = function() {
+        navigator.clipboard.writeText(fullCode).then(function() {
+          if (window.showToast) window.showToast('Código completo copiado');
+        });
+      };
+    }
+    
+    // Ocultar status de "Creando sala…"
+    var st = $('#create-status');
+    if (st) { st.textContent = 'Sala creada. Comparte el código corto o el QR.'; st.className = 'online-status ok'; }
+  }
+
+  function closeConnAnim() {
+    var host = document.getElementById('conn-anim');
+    if (!host) return;
+    host.className = 'conn-anim';
+    host.setAttribute('aria-hidden', 'true');
   }
 
   function showConnAnim(kind, label, sub) {
@@ -420,27 +630,36 @@
     var labelEl = host.querySelector('.conn-anim-label');
     var subEl = host.querySelector('.conn-anim-sub');
     var isFail = kind === 'static-red';
+    var isConnecting = kind === 'connecting';
     if (cat) {
-      cat.classList.remove('success', 'static-red');
-      cat.classList.add(isFail ? 'static-red' : 'success');
+      cat.classList.remove('success', 'static-red', 'connecting');
+      if (isFail) cat.classList.add('static-red');
+      else if (isConnecting) cat.classList.add('connecting');
+      else cat.classList.add('success');
     }
     if (labelEl) labelEl.textContent = label;
     if (subEl) subEl.textContent = sub || '';
     host.className = 'conn-anim show ' + kind;
     host.setAttribute('aria-hidden', 'false');
-    clearTimeout(showConnAnim._t);
-    showConnAnim._t = setTimeout(function () {
-      host.className = 'conn-anim';
-      host.setAttribute('aria-hidden', 'true');
-    }, isFail ? 2600 : 3200);
-    if (!host.dataset.clickBound) {
-      host.dataset.clickBound = '1';
-      host.addEventListener('click', function () {
-        clearTimeout(showConnAnim._t);
-        host.className = 'conn-anim';
-        host.setAttribute('aria-hidden', 'true');
-      });
-    }
+    // Sin auto-ocultado: permanece hasta que el usuario lo cierra
+    bindConnAnimClose();
+  }
+
+  // El overlay se cierra siempre: botón × y clic en la tarjeta (ligado al cargar,
+  // no dentro de showConnAnim, para que funcione aunque se muestre por otra vía)
+  function bindConnAnimClose() {
+    var host = document.getElementById('conn-anim');
+    if (!host || host.dataset.clickBound) return;
+    host.dataset.clickBound = '1';
+    host.addEventListener('click', function (e) {
+      if (e.target.closest('#btn-close-conn-anim')) return; // lo cierra su propio handler
+      closeConnAnim();
+    });
+    var closeBtn = host.querySelector('#btn-close-conn-anim');
+    if (closeBtn) closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeConnAnim();
+    });
   }
 
   // ================= Bienvenida del Inicio =================
@@ -666,6 +885,7 @@
 
   function endGame(winner, reason, fromRemote) {
     if (S.gameOver) return;
+    clearSavedGame(); // fin de partida: nunca dejar un snapshot "zombi" reanudable
     S.gameOver = true;
     if (S.aiMoveTimer) { clearTimeout(S.aiMoveTimer); S.aiMoveTimer = null; }
     S.aiThinking = false;
@@ -772,6 +992,11 @@
       return;
     }
     if (S.gameOver) { el.textContent = 'Partida terminada'; el.classList.remove('yours'); return; }
+    if (S.pendingReconnect) {
+      el.textContent = 'Rival desconectado · esperando rival…';
+      el.classList.remove('yours');
+      return;
+    }
     if (!isFullHistoryInView()) {
       el.textContent = 'Revisando jugada ' + S.viewPly + '/' + (S.fens.length - 1);
       el.classList.remove('yours');
@@ -960,9 +1185,20 @@
     var opts = $('#promotion-options');
     opts.innerHTML = '';
     var pieces = ['q', 'r', 'b', 'n'];
+    var isWhite = color === 'w';
     pieces.forEach(function (type) {
       var btn = document.createElement('button');
+      btn.dataset.color = color;
+      btn.dataset.type = type;
       btn.innerHTML = '<img src="' + pieceUrl(color, type) + '" alt="' + type + '">';
+      // Estilo adaptado al color de la pieza
+      if (isWhite) {
+        btn.style.background = 'linear-gradient(180deg, var(--panel-3) 0%, var(--panel-2) 100%)';
+        btn.style.boxShadow = '0 0 0 1px var(--line-2), inset 0 0 0 1px rgba(255,255,255,0.05)';
+      } else {
+        btn.style.background = 'linear-gradient(180deg, #f5f0e8 0%, #e8e0d0 100%)';
+        btn.style.boxShadow = '0 0 0 1px var(--line-2), inset 0 0 0 1px rgba(0,0,0,0.1)';
+      }
       btn.addEventListener('click', function () {
         modal.classList.remove('show');
         var p = S.pendingPromotion;
@@ -1047,7 +1283,12 @@
     }
 
     refreshEndModalForOnline();
-    $('#end-modal').classList.add('show');
+    // Retardo breve: deja asimilar el final de la partida antes de tapar el tablero
+    if (S.endModalTimer) { clearTimeout(S.endModalTimer); }
+    S.endModalTimer = setTimeout(function () {
+      S.endModalTimer = null;
+      $('#end-modal').classList.add('show');
+    }, 700);
     updateStatusLine();
   }
 
@@ -1107,9 +1348,19 @@
     if (el) { el.textContent = 'Revisando partida'; el.classList.remove('yours'); }
     $('#game-actions-live').classList.add('hidden');
     $('#game-actions-review').classList.remove('hidden');
+    if (!BCHESS_PROFILE.getCurrentSavedGame()) {
+      try {
+        var recs = BCHESS_PROFILE.getGames();
+        if (recs.length) BCHESS_PROFILE.setCurrentSavedGame(recs[0]);
+      } catch (e) {}
+    }
+    window.updateFavReviewState && window.updateFavReviewState();
   }
 
-  function hideEndModal() { $('#end-modal').classList.remove('show'); }
+  function hideEndModal() {
+    if (S.endModalTimer) { clearTimeout(S.endModalTimer); S.endModalTimer = null; }
+    $('#end-modal').classList.remove('show');
+  }
 
   function newGameFromCurrent(mode) {
     hideEndModal();
@@ -1256,6 +1507,7 @@
     if (!ensureNoLiveGame()) return;
     if (S.aiMoveTimer) { clearTimeout(S.aiMoveTimer); S.aiMoveTimer = null; }
     S.mode = 'ai';
+    updateBackConfigBtn();
     S.onlineConnected = false;
     var color = S.settings.colorAI;
     if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
@@ -1273,7 +1525,39 @@
     return out;
   }
 
+  // Single connection guard
+  function setConnectingState(connecting) {
+    S.connecting = connecting;
+    // Update button states
+    var createConfirm = $('#btn-create-confirm');
+    var createCancel = $('#btn-create-cancel');
+    var joinConfirm = $('#btn-join-confirm');
+    var joinCancel = $('#btn-join-cancel');
+    var createTile = $('#btn-create-room');
+    var joinTile = $('#btn-join-room');
+    
+    if (createConfirm) createConfirm.disabled = connecting;
+    if (joinConfirm) joinConfirm.disabled = connecting;
+    if (createTile) createTile.disabled = connecting;
+    if (joinTile) joinTile.disabled = connecting;
+    
+    if (connecting) {
+      if (createCancel) createCancel.classList.remove('hidden');
+      if (joinCancel) joinCancel.classList.remove('hidden');
+    } else {
+      if (createCancel) createCancel.classList.add('hidden');
+      if (joinCancel) joinCancel.classList.add('hidden');
+    }
+  }
+
   function connectNet(isHost, code) {
+    // Single connection guard
+    if (S.connecting) {
+      console.warn('[app] connectNet called but already connecting');
+      return;
+    }
+    setConnectingState(true);
+    
     var name = S.settings.name || 'Jugador';
     BCHESS_NET.setName(name);
     var handlers = {
@@ -1291,7 +1575,11 @@
         setScreen('lobby');
       },
       onConnected: function () {
+        setConnectingState(false);
+        S.intentionalDisconnect = false;
         S.onlineConnected = true;
+        // Reanudación exacta: cualquier transporte que vuelva a conectar rehidrata el snapshot
+        if (S.resumable) resumeSavedGame();
         BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'HELLO', name: name, isHost: BCHESS_NET.isHost(), color: S.settings.colorOnline === 'b' ? 'black' : 'white' }));
         // El host envía la configuración (LOBBY) — como el APK
         if (BCHESS_NET.isHost()) {
@@ -1307,18 +1595,11 @@
       },
       onMessage: handleNetMessage,
       onDisconnected: function (reason) {
-        S.onlineConnected = false;
-        stopClock();
-        hideOnlineRemoteCard();
-        if (S.game && !S.gameOver) {
-          S.gameOver = true;
-          showEndModal('Rival desconectado', reason || 'La conexión se cerró.', S.localColor);
-        } else {
-          showLobbyError(reason || 'Rival desconectado.');
-          setScreen('online');
-        }
+        setConnectingState(false);
+        pauseGameOnDisconnect(reason);
       },
       onError: function (msg) {
+        setConnectingState(false);
         hideOnlineRemoteCard();
         showLobbyError(msg, isHost ? 'create-status' : 'join-status');
         // Volver a la pantalla de origen (crear/unir) para reintentar
@@ -1671,10 +1952,21 @@
       case 'MOVE':
         if (!S.game) return;
         S.applyingRemote = true;
-        var from = (msg.uci || '').substring(0, 2), to = (msg.uci || '').substring(2, 4), promotion = (msg.uci || '').charAt(4) || undefined;
+        var from = (msg.uci || '').substring(0, 2), to = (msg.uci || '').substring(2, 4);
+        // Aceptar la promoción del UCI (e7e8n) y del campo promotion del APK ("N")
+        var promoRaw = (msg.uci || '').charAt(4) || (msg.promotion || '');
+        promoRaw = String(promoRaw || '').toLowerCase();
+        var promotion = (promoRaw === 'q' || promoRaw === 'r' || promoRaw === 'b' || promoRaw === 'n') ? promoRaw : undefined;
         var result = S.game.move({ from: from, to: to, promotion: promotion });
         S.applyingRemote = false;
         if (result) afterMove(result, true);
+        else { // Fallback: si no hay uci, usar from/to del mensaje
+          S.applyingRemote = true;
+          var from2 = algebraicFromSquare(msg.from), to2 = algebraicFromSquare(msg.to);
+          var result2 = (from2 && to2) ? S.game.move({ from: from2, to: to2, promotion: promotion }) : null;
+          S.applyingRemote = false;
+          if (result2) afterMove(result2, true);
+        }
         break;
 
       case 'DRAW_OFFER':
@@ -1718,6 +2010,7 @@
 
   function startOnlineGameFromHost(msg) {
     S.mode = 'online';
+    updateBackConfigBtn();
     var hostColor = msg.hostColor === 'black' ? 'b' : 'w';
     S.onlineLastHostColor = hostColor;
     S.localColor = BCHESS_NET.isHost() ? hostColor : (hostColor === 'w' ? 'b' : 'w');
@@ -1782,6 +2075,7 @@
 
   // Volver a la sala conservando la conexión P2P (sin cerrarla)
   function backToRoom() {
+    clearSavedGame(); // volver a la salaDescarta cualquier partida reanudable
     stopClock();
     stopAutoPlay();
     S.hasBoard = false;
@@ -1926,6 +2220,7 @@
     $('#toggle-sound').classList.toggle('on', S.settings.sound);
     $('#toggle-sound').setAttribute('aria-checked', S.settings.sound ? 'true' : 'false');
     $('#volume').value = S.settings.volume;
+    setVolumeLevel();
     renderSetupDifficulty();
 
     var premoveToggle = $('#toggle-premove');
@@ -2054,6 +2349,41 @@
     }
     if (minInput) minInput.addEventListener('input', applyCustom);
     if (incInput) incInput.addEventListener('input', applyCustom);
+  }
+
+  // Chips visuales de reloj (setup vs IA): el <select> oculto sigue siendo la fuente de verdad
+  function syncSetupClockChips() {
+    var sel = $('#clock-ai');
+    var wrap = $('#clock-chips-ai');
+    if (!sel || !wrap) return;
+    var val = sel.value;
+    var matched = false;
+    $$('#clock-chips-ai .clock-chip').forEach(function (c) {
+      var on = c.dataset.clock === val;
+      c.classList.toggle('selected', on);
+      if (on) matched = true;
+    });
+    if (!matched) {
+      // Valor no representado (p. ej. custom guardado): marcar "Personalizado"
+      $$('#clock-chips-ai .clock-chip').forEach(function (c) {
+        c.classList.toggle('selected', c.dataset.clock === 'custom');
+      });
+    }
+  }
+
+  function initSetupClockChips() {
+    var sel = $('#clock-ai');
+    var wrap = $('#clock-chips-ai');
+    if (!sel || !wrap || wrap.dataset.bound) return;
+    wrap.dataset.bound = '1';
+    wrap.addEventListener('click', function (e) {
+      var btn = e.target.closest('.clock-chip');
+      if (!btn) return;
+      sel.value = btn.dataset.clock;
+      sel.dispatchEvent(new Event('change'));
+      syncSetupClockChips();
+    });
+    sel.addEventListener('change', syncSetupClockChips);
   }
 
   function syncSeg(sel, value) {
@@ -2201,6 +2531,7 @@
     }
 
     S.mode = record.mode === 'online' ? 'online' : 'ai';
+    updateBackConfigBtn();
     S.game = replay;
     S.fens = fens;
     S.viewPly = fens.length - 1;
@@ -2247,6 +2578,7 @@
     // Mostrar acciones de revisión, ocultar en vivo
     $('#game-actions-live').classList.add('hidden');
     $('#game-actions-review').classList.remove('hidden');
+    window.updateFavReviewState && window.updateFavReviewState();
   };
 
   // ================= Playback automático =================
@@ -2320,7 +2652,25 @@
     });
   }
 
-  function init() {
+  // Versión global (scope del IIFE): la usan startAIGame, setScreen y el arranque.
+  function updateBackConfigBtn() {
+    var btn = document.getElementById('btn-back-config');
+    if (!btn) return;
+    var isAI = S.mode === 'ai';
+    var isOnline = S.mode === 'online';
+    if (isAI || isOnline) {
+      btn.classList.remove('hidden');
+      btn.title = isAI ? 'Configurar IA' : 'Volver a la sala';
+      btn.setAttribute('aria-label', btn.title);
+      var lbl = btn.querySelector('.back-config-label');
+      if (lbl) lbl.textContent = btn.title;
+    } else {
+      btn.classList.add('hidden');
+    }
+  }
+
+  // Envolver en try/catch: si un elemento falta en el HTML no debe impedir que la app arranque
+  function _init() {
     loadSettings();
     try {
       var savedProfile = BCHESS_PROFILE.getProfile();
@@ -2339,9 +2689,8 @@
     S.currentScreen = 'home';
     $('#btn-play-ai').addEventListener('click', function () { renderSetupDifficulty(); setScreen('setup'); });
     $('#btn-play-online').addEventListener('click', function () { setScreen('online'); });
-    $('#btn-settings-footer').addEventListener('click', function () { renderSettingsUI(); setScreen('settings'); });
     var topProfile = $('#btn-top-profile');
-    if (topProfile) topProfile.addEventListener('click', function () { BCHESS_PROFILE.refreshProfile(); setScreen('profile'); });
+    if (topProfile) topProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
     // Mostrar presentación solo una vez
     var showWelcome = $('#btn-show-welcome');
     if (showWelcome) {
@@ -2358,7 +2707,7 @@
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
     $('#btn-settings-back').addEventListener('click', function () { setScreen('home'); });
 
-    $('#btn-lobby-back').addEventListener('click', function () { BCHESS_NET.cleanup(true); setScreen('online'); });
+    $('#btn-lobby-back').addEventListener('click', function () { S.intentionalDisconnect = true; clearSavedGame(); BCHESS_NET.markIntentional && BCHESS_NET.markIntentional(); BCHESS_NET.cleanup(true); setConnectingState(false); setScreen('online'); });
 
     // Pantalla completa durante la partida
     var btnFullscreenGame = $('#btn-fullscreen-game');
@@ -2407,6 +2756,24 @@
       var isCollapsed = !!(gameWrap && gameWrap.classList.contains('panel-collapsed'));
       setPanelCollapsed(!isCollapsed);
     });
+
+    // Botón "Volver a configuración" contextual según modo de juego
+    var backConfigBtn = $('#btn-back-config');
+    if (backConfigBtn) backConfigBtn.addEventListener('click', function () {
+      if (S.mode === 'ai') {
+        hideEndModal();
+        // La pantalla real de configuración es 'setup' ('ai' no existe → dejaba todo vacío)
+        renderSetupDifficulty();
+        setScreen('setup');
+      } else if (S.mode === 'online') {
+        hideEndModal();
+        setScreen('online');
+      }
+    });
+    try { updateBackConfigBtn(); } catch (e) {}
+    // Llamar al inicio y cuando cambie el modo
+    updateBackConfigBtn();
+
     if (expandBtn) {
       // La barrita se abre con arrastre hacia la izquierda (>40px) o con un simple toque
       var dragStartX = null, dragOpened = false;
@@ -2699,28 +3066,118 @@
       connectNet(true, code);
     });
     var createBack = $('#btn-create-back');
-    if (createBack) createBack.addEventListener('click', function () { setScreen('online'); });
+    if (createBack) createBack.addEventListener('click', function () { 
+      BCHESS_NET.cleanup(true); 
+      setConnectingState(false);
+      setScreen('online'); 
+    });
+    var createCancel = $('#btn-create-cancel');
+    if (createCancel) createCancel.addEventListener('click', function () {
+      BCHESS_NET.cleanup(true);
+      setConnectingState(false);
+      var st = $('#create-status');
+      if (st) { st.textContent = 'Espera cancelada.'; st.className = 'online-status'; }
+    });
+    // Convertir a mayúsculas al escribir en código propio
+    var ownCodeInput = $('#online-code-own');
+    if (ownCodeInput) ownCodeInput.addEventListener('input', function () { this.value = this.value.toUpperCase(); });
 
     // Confirmar unirse con código
     var joinConfirm = $('#btn-join-confirm');
     if (joinConfirm) joinConfirm.addEventListener('click', function () {
-      var code = ($('#join-code').value || '').trim();
+      var code = ($('#join-code').value || '').trim().toUpperCase();
       if (!code) {
         var st = $('#join-status');
         if (st) { st.textContent = 'Introduce el código del anfitrión.'; st.className = 'online-status error'; }
         return;
       }
+      if (!/^[A-Za-z0-9]{4,12}$/.test(code)) {
+        var st = $('#join-status');
+        if (st) { st.textContent = 'Código no válido: usa de 4 a 12 letras o números.'; st.className = 'online-status error'; }
+        return;
+      }
       var st2 = $('#join-status');
-      if (st2) { st2.textContent = 'Conectando con la sala…'; st2.className = 'online-status'; }
+      if (st2) { st2.textContent = 'Conectando con la sala…'; st.className = 'online-status'; }
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
       connectNet(false, code);
     });
     var joinBack = $('#btn-join-back');
-    if (joinBack) joinBack.addEventListener('click', function () { setScreen('online'); });
-    var joinInput = $('#join-code');
-    if (joinInput) joinInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && joinConfirm) joinConfirm.click();
+    if (joinBack) joinBack.addEventListener('click', function () { 
+      BCHESS_NET.cleanup(false); 
+      setConnectingState(false);
+      setScreen('online'); 
     });
+    var joinCancel = $('#btn-join-cancel');
+    if (joinCancel) joinCancel.addEventListener('click', function () {
+      BCHESS_NET.cleanup(false);
+      setConnectingState(false);
+      var st = $('#join-status');
+      if (st) { st.textContent = 'Conexión cancelada.'; st.className = 'online-status'; }
+    });
+    
+    // QR Scanner: input file para capturar foto de cámara o seleccionar imagen
+    var scanQrBtn = $('#btn-scan-qr');
+    if (scanQrBtn) {
+      scanQrBtn.addEventListener('click', function () {
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.capture = 'environment'; // Usar cámara trasera en móvil
+        input.style.display = 'none';
+        input.addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (evt) {
+            var img = new Image();
+            img.onload = function () {
+              // Intentar usar BarcodeDetector API si está disponible
+              if (window.BarcodeDetector) {
+                var detector = new BarcodeDetector({ formats: ['qr_code'] });
+                detector.detect(img).then(function (barcodes) {
+                  if (barcodes.length > 0) {
+                    var rawCode = barcodes[0].rawValue;
+                    var joinInput = $('#join-code');
+                    if (joinInput) {
+                      joinInput.value = rawCode.toUpperCase();
+                      var joinConfirm = $('#btn-join-confirm');
+                      if (joinConfirm) joinConfirm.click();
+                    }
+                  } else {
+                    if (window.showToast) window.showToast('No se detectó código QR en la imagen');
+                  }
+                }).catch(function(err) {
+                  console.warn('BarcodeDetector failed:', err);
+                  fallbackQrScan(img);
+                });
+              } else {
+                fallbackQrScan(img);
+              }
+            };
+            img.src = evt.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        document.body.appendChild(input);
+        input.click();
+      });
+    }
+    
+    function fallbackQrScan(img) {
+      // Fallback simple: pedir al usuario que ingrese manualmente
+      if (window.showToast) window.showToast('Escaneo automático no disponible. Ingresa el código manualmente.');
+    }
+    
+    var joinInput = $('#join-code');
+    if (joinInput) {
+      // Convertir a mayúsculas al escribir
+      joinInput.addEventListener('input', function () {
+        this.value = this.value.toUpperCase();
+      });
+      joinInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && joinConfirm) joinConfirm.click();
+      });
+    }
 
     // Barra lateral (delegación)
     var rail = $('#side-rail');
@@ -2770,8 +3227,22 @@
     applyTransport('p2p');
 
     // Estado de conexión de ambos transportes (cada evento se etiqueta por origen)
-    try { _p2pNet.onState(function (s) { var st = (s && s.state) || 'idle'; if (S.transport === 'p2p') applyConnState(s); else setTransportState('p2p', st); }); } catch (e) {}
+    try { 
+      _p2pNet.onState(function (s) { 
+        var st = (s && s.state) || 'idle'; 
+        if (S.transport === 'p2p') applyConnState(s); 
+        else setTransportState('p2p', st); 
+        
+        // Manejar código corto para el host (mostrar QR + código corto)
+        if (s && s.state === 'connecting' && s.host && s.shortCode) {
+          handleHostShortCode(s.code, s.shortCode);
+        }
+      }); 
+    } catch (e) {}
     try { if (_lanNet) _lanNet.onState(function (s) { var st = (s && s.state) || 'idle'; if (S.transport === 'lan') applyConnState(s); else setTransportState('lan', st); }); } catch (e) {}
+
+    // Aplicar estado inicial de conexión (idle)
+    applyConnState({ state: 'idle' });
 
     // Avatar superior
     BCHESS_PROFILE.refreshProfile();
@@ -2779,6 +3250,7 @@
     // Setup IA
     bindSeg('#seg-color', function (v) { S.settings.colorAI = v; saveSettings(); });
     bindClockControl('ai', 'clockAI');
+    initSetupClockChips();
     var progressiva = $('#toggle-progressive');
     if (progressiva) progressiva.addEventListener('click', function () {
       S.settings.aiProgressEnabled = (S.settings.aiProgressEnabled === false);
@@ -2940,6 +3412,7 @@
       S.settings.volume = parseInt(this.value, 10);
       BCHESS_SOUNDS.setVolume(S.settings.volume);
       saveSettings();
+      setVolumeLevel();
     });
 
     // Game buttons
@@ -2963,12 +3436,15 @@
       hideEndModal();
       if (S.mode === 'online') backToRoom(); else setScreen('home');
     });
-    $('#btn-close-end-modal').addEventListener('click', function () { hideEndModal(); });
+    var closeEndBtn = $('#btn-close-end-modal');
+    if (closeEndBtn) closeEndBtn.addEventListener('click', function () { hideEndModal(); });
+    var closeEndTopBtn = $('#btn-close-end-modal-top');
+    if (closeEndTopBtn) closeEndTopBtn.addEventListener('click', function () { hideEndModal(); });
     var endPlayerMe = $('#end-player-me');
     if (endPlayerMe) endPlayerMe.addEventListener('click', function () {
       hideEndModal();
-      BCHESS_PROFILE.refreshProfile();
       setScreen('profile');
+      BCHESS_PROFILE.refreshProfile();
     });
     var endPlayerOpp = $('#end-player-opp');
     if (endPlayerOpp) endPlayerOpp.addEventListener('click', function () {
@@ -2989,8 +3465,8 @@
     });
     var cardUs = $('#card-us');
     if (cardUs) cardUs.addEventListener('click', function () {
-      BCHESS_PROFILE.refreshProfile();
       setScreen('profile');
+      BCHESS_PROFILE.refreshProfile();
     });
     var lobbyRivalBtn = $('#btn-lobby-view-rival');
     if (lobbyRivalBtn) lobbyRivalBtn.addEventListener('click', function () {
@@ -3000,7 +3476,7 @@
     var lobbyHistory = $('#btn-lobby-history');
     if (lobbyHistory) lobbyHistory.addEventListener('click', function () { BCHESS_PROFILE.refreshHistory(); setScreen('history'); });
     var lobbyProfile = $('#btn-lobby-profile');
-    if (lobbyProfile) lobbyProfile.addEventListener('click', function () { BCHESS_PROFILE.refreshProfile(); setScreen('profile'); });
+    if (lobbyProfile) lobbyProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
     // Tarjeta de rival conectado en Conexión → abrir su perfil
     var onlineRemoteInfo = $('#btn-online-remote-info');
     if (onlineRemoteInfo) onlineRemoteInfo.addEventListener('click', function () { openRemoteProfile(); });
@@ -3055,6 +3531,29 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     });
 
+    // Favoritos: guardar la partida revisada en favoritos
+    var btnFavReview = document.getElementById('btn-fav-review');
+    function updateFavReviewState() {
+      if (!btnFavReview) return;
+      var rec = BCHESS_PROFILE.getCurrentSavedGame();
+      var fav = rec && rec.favorite === true;
+      btnFavReview.classList.toggle('active', fav);
+      btnFavReview.title = fav ? 'Quitar de favoritos' : 'Guardar en favoritos';
+      var label = btnFavReview.querySelector('.btn-label');
+      if (label) label.textContent = fav ? 'Quitar de favoritos' : 'Guardar en favoritos';
+    }
+    if (btnFavReview) {
+      btnFavReview.addEventListener('click', function () {
+        var rec = BCHESS_PROFILE.getCurrentSavedGame();
+        if (!rec) { updateFavReviewState(); return; }
+        BCHESS_PROFILE.toggleFavorite(rec.id);
+        updateFavReviewState();
+        showToast(rec.favorite ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+      });
+    }
+    window.updateFavReviewState = updateFavReviewState;
+    updateFavReviewState();
+
     // Exit review mode
     var exitReview = $('#btn-exit-review');
     if (exitReview) exitReview.addEventListener('click', function () {
@@ -3063,13 +3562,28 @@
     });
 
     // beforeunload: limpiar sala si somos host
-    window.addEventListener('beforeunload', function () {
+    // Al arrancar, si quedó un snapshot de una partida interrumpida (kill de app), ofrecer reanudar
+  function offerPendingResume() {
+    var snap = null;
+    try {
+      var raw = localStorage.getItem(SNAPSHOT_KEY);
+      if (raw) snap = JSON.parse(raw);
+    } catch (e) {}
+    if (snap && snap.saved && snap.fen) {
+      S.resumable = true;
+      showToast('Partida interrumpida detectada. Vuelve a conectar con tu rival para reanudarla.');
+    }
+  }
+  window.addEventListener('beforeunload', function () {
+      S.intentionalDisconnect = true; // matar la app no debe disparar "reanudar"
+      BCHESS_NET.markIntentional && BCHESS_NET.markIntentional();
       if (S.mode === 'online' && BCHESS_NET.isConnected()) {
         BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'DISCONNECT', byName: S.settings.name || 'Rival', reason: 'user_disconnect' }));
       }
       BCHESS_NET.cleanup(true);
     });
 
+    offerPendingResume();
     setScreen('home');
   }
 
@@ -3114,6 +3628,14 @@
     } catch (e) {}
   }
 
+  function setVolumeLevel() {
+    var el = document.getElementById('volume-level');
+    if (!el) return;
+    var v = parseInt(document.getElementById('volume').value, 10) || 0;
+    el.textContent = Math.round(v) + '%';
+    el.setAttribute('aria-valuenow', v);
+  }
+
   function applyTheme() {
     var theme = BCHESS_PIECES.themes.find(function (t) { return t.id === S.settings.boardTheme; }) || BCHESS_PIECES.themes[0];
     document.documentElement.style.setProperty('--sq-light', theme.light);
@@ -3127,6 +3649,11 @@
   // ================= Tablero =================
   function sqToAlgebraic(sq) {
     return 'abcdefgh'.charAt(sq % 8) + (Math.floor(sq / 8) + 1);
+  }
+  function algebraicFromSquare(sq) {
+    if (sq === null || sq === undefined || sq === '') return null;
+    var n = parseInt(sq, 10);
+    return isFinite(n) ? sqToAlgebraic(n) : null;
   }
   function algebraicToSquare(alg) {
     return (alg.charCodeAt(1) - 49) * 8 + (alg.charCodeAt(0) - 97);
@@ -3664,6 +4191,11 @@
     }
   }
 
+  function init() {
+    try { _init(); }
+    catch (e) { try { console.error('[app] init:', e); } catch (e2) {} }
+    try { bindConnAnimClose(); } catch (e) {}
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   // Expose internal functions globally for event handlers
@@ -3672,4 +4204,7 @@
   window.__updateRailActive = updateRailActive;
   // Also expose renderBoard as global for direct calls
   window.renderBoard = renderBoard;
+  // update.js necesita navegar hasta #screen-update / #screen-home
+  window.setScreen = setScreen;
+  window.__setScreen = setScreen;
 })();

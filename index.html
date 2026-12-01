@@ -1,26 +1,32 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0e0e10">
-  <title>B-Chess V2</title>
-  <link rel="icon" href="icono.ico">
+  <title>B-Chess</title>
+  <link rel="icon" href="assets/img/icon-512.png">
   <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261141">
+  <link rel="stylesheet" href="css/app.css?v=20261121c">
+  <link rel="stylesheet" href="css/about.css?v=20261121a">
+  <link rel="stylesheet" href="css/update_fix.css?v=20261121a">
+  <link rel="stylesheet" href="css/profile_home_fix.css?v=20261121a">
+  <link rel="stylesheet" href="css/ui_fixes.css?v=20261121a">
+  <link rel="stylesheet" href="css/tournament.css?v=20261121a">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="js/vendor/chess.min.js"></script>
 </head>
 <body>
   <div id="app">
     <header id="top-bar" data-dev="top-bar">
       <div class="brand" data-dev="brand">
-        <img class="brand-logo" src="icono.ico" alt="B-Chess" data-dev="brand-logo">
+        <img class="brand-logo" src="assets/img/logo.png" alt="B-Chess" data-dev="brand-logo">
         <span class="brand-text">B-CHESS</span>
-        <span class="brand-v">V2</span>
       </div>
       <button id="btn-top-profile" class="top-profile" data-dev="btn-top-profile" title="Mi perfil" aria-label="Mi perfil">
         <span class="top-avatar" id="top-avatar" data-dev="top-avatar">J</span>
@@ -49,16 +55,14 @@
               </button>
             </div>
             <div class="home-chip-row">
-              <span class="home-chip">♟ Stockfish</span>
-              <span class="home-chip">♟ P2P con código</span>
-              <span class="home-chip">♟ Historial local</span>
+              <span class="home-chip"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6h12M6 2v12" stroke="currentColor" stroke-width="1.4"/></svg>Stockfish</span>
+              <span class="home-chip"><svg viewBox="0 0 16 16"><path d="M3 11l4-4 4 4M7 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>P2P con código</span>
+              <span class="home-chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v3l2 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Historial local</span>
             </div>
             <div class="home-footer">
               <span id="home-conn-state" class="home-conn-state" data-dev="home-conn-state"><span class="conn-dot"></span>P2P desconectado</span>
-              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.24</span>
-              <button id="btn-settings-footer" class="icon-btn" title="Ajustes" aria-label="Ajustes" data-dev="btn-settings-footer">
-                <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              </button>
+              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.57</span>
+<span id="home-update-badge" class="update-badge hidden" title="Actualización disponible">↑ Nueva versión</span>
             </div>
           </div>
           <div id="home-quick-actions" class="home-quick-actions hidden" data-dev="home-quick-actions">
@@ -67,66 +71,111 @@
         </section>
         <!-- ============ SETUP vs IA ============ -->
         <section id="screen-setup" class="screen" data-dev="screen-setup">
-          <h2 class="screen-title" data-dev="setup-title">Partida vs IA</h2>
-          <div class="form-block" data-dev="setup-color">
-            <label class="form-label">Tu color</label>
-            <div class="seg" id="seg-color">
-              <button data-v="r" class="selected">Aleatorio</button>
-              <button data-v="w">Blancas</button>
-              <button data-v="b">Negras</button>
-            </div>
+          <div class="setup-hero">
+            <h2 class="screen-title" data-dev="setup-title">Partida vs IA</h2>
+            <p class="setup-sub">Elegí color, dificultad y reloj. Todo lo demás lo maneja Stockfish.</p>
           </div>
-          <div class="form-block row" data-dev="setup-progressive">
-            <div>
-              <label class="form-label" for="toggle-progressive" style="margin-bottom:2px;">Modo progresivo</label>
-              <div class="text-info" style="font-size:11px;max-width:260px;">Al ganar 6 partidas con la dificultad elegida, sube un peldaño. Si pierdes, se mantiene. Empieza siempre donde hayas dejado la dificultad.</div>
-            </div>
-            <button id="toggle-progressive" class="toggle on" role="switch" aria-checked="true">ON</button>
-          </div>
-
-          <div class="form-block" data-dev="setup-difficulty">
-            <label class="form-label" for="difficulty">Dificultad <b id="difficulty-value">Normal</b></label>
-            <input id="difficulty" class="range" type="range" min="1" max="10" value="5">
-            <div class="text-ok" id="difficulty-streak" data-dev="difficulty-streak" style="font-size:11px;margin-top:6px;">Racha vs IA: 0/6 — gana 6 seguidas y sube un peldaño</div>
-          </div>
-          <div class="form-block" data-dev="setup-clock">
-            <label class="form-label" for="clock-ai">Reloj</label>
-            <select id="clock-ai" class="select" data-dev="clock-ai">
-              <option value="0">Sin límite</option>
-              <option value="60+0">Bullet · 1+0</option>
-              <option value="120+1">Bullet · 2+1</option>
-              <option value="180+0">Blitz · 3+0</option>
-              <option value="180+2">Blitz · 3+2</option>
-              <option value="300+0" selected>Blitz · 5+0</option>
-              <option value="300+3">Blitz · 5+3</option>
-              <option value="600+0">Rápida · 10+0</option>
-              <option value="600+5">Rápida · 10+5</option>
-              <option value="900+10">Rápida · 15+10</option>
-              <option value="1800+0">Clásica · 30+0</option>
-              <option value="custom">Personalizado…</option>
-            </select>
-            <div class="custom-clock hidden" id="custom-clock-ai" data-dev="custom-clock-ai">
-              <div class="custom-clock-field">
-                <label for="custom-clock-ai-min">Minutos</label>
-                <input id="custom-clock-ai-min" class="text-input" type="number" min="1" max="180" value="10" step="1">
+          <div class="setup-grid">
+            <div class="setup-card" data-dev="setup-color">
+              <div class="setup-card-head">
+                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a1.5 1.5 0 0 0 0-3H12a1.5 1.5 0 0 1 0-3h2a5 5 0 0 0 5-5c0-3.9-3.1-7-7-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8" r="1" fill="currentColor"/></svg></span>
+                <span class="setup-card-title">Tu color</span>
               </div>
-              <div class="custom-clock-field">
-                <label for="custom-clock-ai-inc">Incremento (s)</label>
-                <input id="custom-clock-ai-inc" class="text-input" type="number" min="0" max="60" value="0" step="1">
+              <div class="setup-color-row" id="seg-color">
+                <button data-v="r" class="selected" title="Color aleatorio">
+                  <span class="setup-color-glyph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span>
+                  <span class="setup-color-name">Aleatorio</span>
+                  <span class="setup-color-sub">Sorpresa</span>
+                </button>
+                <button data-v="w" title="Jugar con blancas">
+                  <span class="setup-color-glyph">♔</span>
+                  <span class="setup-color-name">Blancas</span>
+                  <span class="setup-color-sub">Mueven primero</span>
+                </button>
+                <button data-v="b" title="Jugar con negras">
+                  <span class="setup-color-glyph">♚</span>
+                  <span class="setup-color-name">Negras</span>
+                  <span class="setup-color-sub">Responden</span>
+                </button>
               </div>
             </div>
+            <div class="setup-card" data-dev="setup-clock">
+              <div class="setup-card-head">
+                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="setup-card-title">Reloj</span>
+              </div>
+              <div class="clock-chips" id="clock-chips-ai">
+                <button class="clock-chip" data-clock="0">Sin límite</button>
+                <button class="clock-chip" data-clock="60+0">1+0</button>
+                <button class="clock-chip" data-clock="120+1">2+1</button>
+                <button class="clock-chip" data-clock="180+0">3+0</button>
+                <button class="clock-chip" data-clock="180+2">3+2</button>
+                <button class="clock-chip" data-clock="300+0">5+0</button>
+                <button class="clock-chip" data-clock="300+3">5+3</button>
+                <button class="clock-chip" data-clock="600+0">10+0</button>
+                <button class="clock-chip" data-clock="600+5">10+5</button>
+                <button class="clock-chip" data-clock="900+10">15+10</button>
+                <button class="clock-chip" data-clock="1800+0">30+0</button>
+                <button class="clock-chip" data-clock="custom">Personalizado…</button>
+              </div>
+              <select id="clock-ai" class="select setup-clock-select" data-dev="clock-ai" tabindex="-1" aria-hidden="true">
+                <option value="0">Sin límite</option>
+                <option value="60+0">Bullet · 1+0</option>
+                <option value="120+1">Bullet · 2+1</option>
+                <option value="180+0">Blitz · 3+0</option>
+                <option value="180+2">Blitz · 3+2</option>
+                <option value="300+0" selected>Blitz · 5+0</option>
+                <option value="300+3">Blitz · 5+3</option>
+                <option value="600+0">Rápida · 10+0</option>
+                <option value="600+5">Rápida · 10+5</option>
+                <option value="900+10">Rápida · 15+10</option>
+                <option value="1800+0">Clásica · 30+0</option>
+                <option value="custom">Personalizado…</option>
+              </select>
+              <div class="custom-clock hidden" id="custom-clock-ai" data-dev="custom-clock-ai">
+                <div class="custom-clock-field">
+                  <label for="custom-clock-ai-min">Minutos</label>
+                  <input id="custom-clock-ai-min" class="text-input" type="number" min="1" max="180" value="10" step="1">
+                </div>
+                <div class="custom-clock-field">
+                  <label for="custom-clock-ai-inc">Incremento (s)</label>
+                  <input id="custom-clock-ai-inc" class="text-input" type="number" min="0" max="60" value="0" step="1">
+                </div>
+              </div>
+            </div>
+            <div class="setup-card" data-dev="setup-difficulty">
+              <div class="setup-card-head">
+                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="12" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/></svg></span>
+                <span class="setup-card-title">Dificultad <b id="difficulty-value">Normal</b></span>
+              </div>
+              <input id="difficulty" class="range" type="range" min="1" max="10" value="5">
+              <div class="setup-range-marks" aria-hidden="true"><span>1 · Fácil</span><span>10 · Máxima</span></div>
+              <div class="text-ok" id="difficulty-streak" data-dev="difficulty-streak">Racha vs IA: 0/6 — gana 6 seguidas y sube un peldaño</div>
+            </div>
+            <div class="setup-card" data-dev="setup-speed">
+              <div class="setup-card-head">
+                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 17l4-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></span>
+                <span class="setup-card-title">Velocidad de la IA <b id="ai-speed-value">Normal</b></span>
+              </div>
+              <select id="ai-speed" class="select" data-dev="ai-speed">
+                <option value="instant">Instantánea — juega al momento</option>
+                <option value="fast" selected>Rápida — ~1 segundo</option>
+                <option value="normal">Normal — ~2 segundos</option>
+                <option value="slow">Pensativa — ~4 segundos</option>
+              </select>
+            </div>
+            <div class="setup-card setup-card-row" data-dev="setup-progressive">
+              <div>
+                <div class="setup-card-title">Modo progresivo</div>
+                <div class="setup-card-sub">Al ganar 6 partidas con la dificultad elegida, sube un peldaño. Si perdés, se mantiene. Empieza siempre donde hayas dejado la dificultad.</div>
+              </div>
+              <button id="toggle-progressive" class="toggle on" role="switch" aria-checked="true">ON</button>
+            </div>
           </div>
-          <div class="form-block" data-dev="setup-speed">
-            <label class="form-label" for="ai-speed">Velocidad de respuesta de la IA <b id="ai-speed-value">Normal</b></label>
-            <select id="ai-speed" class="select" data-dev="ai-speed">
-              <option value="instant">Instantánea · juega al momento</option>
-              <option value="fast" selected>Rápida · ~1 segundo</option>
-              <option value="normal">Normal · ~2 segundos</option>
-              <option value="slow">Pensativa · ~4 segundos</option>
-            </select>
+          <div class="setup-actions">
+            <button id="btn-start-ai" class="btn btn-primary btn-big" data-dev="btn-start-ai">Empezar partida</button>
+            <button id="btn-setup-back" class="btn btn-ghost" data-dev="btn-setup-back">Volver</button>
           </div>
-          <button id="btn-start-ai" class="btn btn-primary btn-big" data-dev="btn-start-ai">Empezar partida</button>
-          <button id="btn-setup-back" class="btn btn-ghost" data-dev="btn-setup-back">Volver</button>
         </section>
         <!-- ============ ONLINE (elegir conexión / crear / unirse) ============ -->
         <section id="screen-online" class="screen" data-dev="screen-online">
@@ -303,20 +352,53 @@
             </div>
             <div class="muted create-code-hint">Vacío = código automático del sistema.</div>
           </div>
+          <!-- QR + Código corto (se muestra tras crear la sala) -->
+          <div id="create-qr-section" class="hidden" style="margin-top:16px;padding:16px;background:var(--panel-3);border-radius:12px;border:1px solid var(--line);text-align:center;">
+            <h4 style="margin:0 0 12px;font-size:14px;color:var(--text);">Comparte para que se unan</h4>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+              <div id="create-qr-code" style="width:180px;height:180px;background:#fff;border-radius:8px;padding:8px;box-shadow:0 2px 8px rgba(0,0,0,.15);"></div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+                <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Código corto (6 dígitos)</span>
+                <span id="create-short-code" style="font-family:var(--font-mono);font-size:28px;font-weight:800;letter-spacing:6px;color:var(--accent-strong);background:var(--panel-2);padding:8px 24px;border-radius:8px;border:2px dashed var(--accent);"></span>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+                <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Código completo (Firebase)</span>
+                <span id="create-full-code" style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--text);background:var(--panel-2);padding:6px 16px;border-radius:6px;border:1px solid var(--line);"></span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
+                <button id="btn-copy-short" class="btn btn-small btn-secondary">Copiar código corto</button>
+                <button id="btn-copy-full" class="btn btn-small btn-secondary">Copiar código completo</button>
+              </div>
+            </div>
+          </div>
           <div id="create-status" class="online-status" data-dev="create-status"></div>
-          <button id="btn-create-confirm" class="btn btn-primary btn-big" data-dev="btn-create-confirm">Crear</button>
-          <button id="btn-create-back" class="btn btn-ghost" data-dev="btn-create-back">Volver</button>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+            <button id="btn-create-confirm" class="btn btn-primary btn-big" data-dev="btn-create-confirm">Crear</button>
+            <button id="btn-create-cancel" class="btn btn-warning btn-big hidden" data-dev="btn-create-cancel">Cancelar espera</button>
+            <button id="btn-create-back" class="btn btn-ghost" data-dev="btn-create-back">Volver</button>
+          </div>
         </section>
         <!-- ============ UNIRSE CON CÓDIGO ============ -->
         <section id="screen-join-room" class="screen" data-dev="screen-join-room">
           <h2 class="screen-title" data-dev="join-title">Unirme con código</h2>
-          <p class="muted" data-dev="join-sub">Introduce los dígitos que te pasó el anfitrión.</p>
+          <p class="muted" data-dev="join-sub">Introduce el código corto (6 dígitos) o el código completo.</p>
           <div class="form-block" data-dev="join-code">
             <label class="form-label" for="join-code">Código de la sala</label>
-            <input id="join-code" class="text-input code-input" type="text" maxlength="12" placeholder="Ej: 4XKQ2A" autocomplete="off" spellcheck="false">
+            <input id="join-code" class="text-input code-input" type="text" maxlength="12" placeholder="Ej: A7K9M2 o 4XKQ2A" autocomplete="off" spellcheck="false">
           </div>
-          <button id="btn-join-confirm" class="btn btn-primary btn-big" data-dev="btn-join-confirm">Conectar</button>
-          <button id="btn-join-back" class="btn btn-ghost" data-dev="btn-join-back">Volver</button>
+          <div id="join-qr-scanner" class="hidden" style="margin:16px 0;text-align:center;">
+            <button id="btn-scan-qr" class="btn btn-secondary" style="display:flex;align-items:center;gap:8px;justify-content:center;width:100%;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+              <span>Escanear QR del anfitrión</span>
+            </button>
+            <p class="muted" style="font-size:11px;margin-top:8px;">Permite acceso a la cámara para escanear</p>
+          </div>
+          <div id="join-status" class="online-status" data-dev="join-status"></div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+            <button id="btn-join-confirm" class="btn btn-primary btn-big" data-dev="btn-join-confirm">Conectar</button>
+            <button id="btn-join-cancel" class="btn btn-warning btn-big hidden" data-dev="btn-join-cancel">Cancelar conexión</button>
+            <button id="btn-join-back" class="btn btn-ghost" data-dev="btn-join-back">Volver</button>
+          </div>
         </section>
         <!-- ============ LOBBY (host configura / guest espera) ============ -->
         <section id="screen-lobby" class="screen" data-dev="screen-lobby">
@@ -349,23 +431,29 @@
           <div class="update-shell">
             <div class="update-banner">
               <div class="update-logo">
-                <img src="icono.ico" alt="B-Chess Desktop" class="update-logo-img">
+                <img src="assets/img/icon-512.png" alt="B-Chess Desktop" class="update-logo-img">
                 <span class="update-app-name">B-CHESS</span>
               </div>
               <div class="update-hero-text">
                 <div class="update-hero-title">Una nueva versión está disponible</div>
-                <div class="update-hero-sub">B-Chess Desktop <span id="update-current-version">v0.0.0</span> → <span id="update-latest-version">v0.0.0</span></div>
+                <!-- Futuristic version comparison box -->
+                <div class="version-compare-box" id="version-compare-box">
+                  <div class="version-compare-label">Versión actual</div>
+                  <div class="version-compare-row">
+                    <div class="version-box current">
+                      <span class="version-label">ACTUAL</span>
+                      <span class="version-number" id="update-current-version">v0.0.0</span>
+                    </div>
+                    <div class="version-arrow">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                    <div class="version-box latest">
+                      <span class="version-label">NUEVA</span>
+                      <span class="version-number" id="update-latest-version">v0.0.0</span>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            <div class="update-card">
-              <div class="update-card-title">Novedades</div>
-              <div id="update-notes-list" class="update-notes-list"></div>
-            </div>
-
-            <div class="update-card update-card-warning">
-              <div class="update-card-title">Problemas conocidos o advertencias</div>
-              <div id="update-warnings-list" class="update-notes-list"></div>
             </div>
 
             <div class="update-actions">
@@ -373,6 +461,11 @@
                 <span class="update-btn-label">Descargar e instalar</span>
               </button>
               <button id="btn-update-later" class="btn btn-ghost update-btn-later" data-dev="btn-update-later">Más tarde</button>
+            </div>
+
+            <div class="update-card">
+              <div class="update-card-title">Novedades</div>
+              <div id="update-notes-list" class="update-notes-list"></div>
             </div>
 
             <div id="update-progress-wrap" class="update-progress-wrap hidden" data-dev="update-progress-wrap">
@@ -394,6 +487,21 @@
               <button id="btn-update-manual" class="btn btn-ghost" data-dev="btn-update-manual">Ir al release en el navegador</button>
             </div>
 
+            <!-- Consola de logs para diagnóstico -->
+            <div class="update-console-wrap" id="update-console-wrap">
+              <div class="update-console-header">
+                <span class="update-console-title">Consola de diagnostico</span>
+                <div class="update-console-actions">
+                  <button id="btn-console-clear" class="btn btn-small btn-ghost" title="Limpiar consola">Limpiar</button>
+                  <button id="btn-console-copy" class="btn btn-small btn-primary" title="Copiar log al portapapeles">Copiar log</button>
+                  <button id="btn-console-download" class="btn btn-small btn-ghost" title="Descargar log en un archivo">Descargar log</button>
+                  <button id="btn-console-toggle" class="btn btn-small btn-ghost" title="Ocultar consola">Ocultar</button>
+                </div>
+                <button id="btn-diag-level-update" class="diag-level-btn btn btn-small btn-ghost active"><span class="diag-level-label">Solo errores</span></button>
+              </div>
+              <div id="update-console" class="update-console" aria-live="polite"></div>
+            </div>
+
             <div class="update-footnote">
               <span class="update-footnote-title">Release notes:</span>
               <a class="update-footnote-link" id="link-release-notes" href="https://github.com/ElalChico/B-Chess-Desktop/releases" target="_blank" rel="noopener noreferrer">Ver en GitHub</a>
@@ -406,17 +514,19 @@
           <h2 class="screen-title" data-dev="settings-title">Ajustes</h2>
           <div class="settings-layout">
             <div class="settings-preview" data-dev="settings-preview">
-              <div id="preview-board" class="preview-board"></div>
               <div class="preview-label">Vista previa</div>
+              <div class="preview-main">
+                <div id="preview-board" class="preview-board"></div>
+                <div class="preview-theme-column">
+                  <div class="form-label">Tema del tablero</div>
+                  <div id="board-theme-grid" class="theme-grid preview-theme-grid"></div>
+                </div>
+              </div>
             </div>
             <div class="settings-controls">
               <div class="form-block" data-dev="settings-pieces">
                 <label class="form-label">Conjunto de piezas</label>
                 <div id="piece-set-grid" class="piece-grid"></div>
-              </div>
-              <div class="form-block" data-dev="settings-themes">
-                <label class="form-label">Tema del tablero</label>
-                <div id="board-theme-grid" class="theme-grid"></div>
               </div>
               <div class="form-block row" data-dev="settings-sound">
                 <label class="form-label">Sonido</label>
@@ -424,7 +534,10 @@
               </div>
               <div class="form-block" data-dev="settings-volume">
                 <label class="form-label" for="volume">Volumen</label>
-                <input id="volume" class="range" type="range" min="0" max="100" value="80">
+                <div class="volume-row">
+                  <input id="volume" class="range" type="range" min="0" max="100" value="80" aria-label="Volumen">
+                  <span id="volume-level" class="volume-level">50%</span>
+                </div>
               </div>
               <div class="form-block" data-dev="settings-soundpack">
                 <label class="form-label">Paquete de sonidos</label>
@@ -506,14 +619,157 @@
                 <label class="form-label">Barra lateral</label>
                 <button id="btn-settings-rail" class="btn btn-small" data-dev="btn-settings-rail">Personalizar barra</button>
               </div>
-              <div class="settings-footer" data-dev="settings-footer">
-                <div class="settings-signature">Creado por <span class="sig-name">s4møth</span> / <span class="sig-handle">Elal Chico</span></div>
-                <div class="settings-signature-buttons">
-                  <a class="btn btn-small btn-ghost" href="https://github.com/ElalChico" target="_blank" rel="noopener noreferrer">GitHub</a>
-                  <a class="btn btn-small btn-ghost" href="https://github.com/ElalChico/B-Chess-Desktop" target="_blank" rel="noopener noreferrer">Repositorio</a>
+              </div>
+              <div class="settings-footer-stack">
+                <!-- ===== ACTUALIZACIÓN (tarjeta coloreada) ===== -->
+                <div class="settings-card card-update">
+                  <div class="settings-card-title">Actualización</div>
+                  <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.57</span>
+                    <span id="update-arrow" style="color:var(--muted);">→</span>
+                    <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Checking…</span>
+                  </div>
+                  <div class="update-check-row">
+                    <button id="btn-check-updates" class="btn btn-small btn-primary btn-check-updates" data-dev="btn-check-updates">
+                      <span class="check-spinner" aria-hidden="true"></span>
+                      <span class="check-label">Buscar actualización</span>
+                    </button>
+                    <span id="update-check-status" class="update-check-status" role="status"></span>
+                  </div>
+                  <div id="update-actions-wrap" style="margin-top:6px;display:none;">
+                    <button id="btn-update-now" class="btn btn-small btn-success" data-dev="btn-update-now">Descargar e instalar</button>
+                    <button id="btn-update-later-settings" class="btn btn-small btn-ghost" data-dev="btn-update-later">Más tarde</button>
+                  </div>
+                  <div id="settings-progress-wrap" class="update-progress-wrap settings-progress-wrap" style="margin-top:8px;display:none;">
+                    <div class="update-progress-info">
+                      <span id="settings-progress-percent">0%</span> · <span id="settings-progress-bytes">0 B / 0 B</span>
+                    </div>
+                    <div class="update-progress-track">
+                      <div id="settings-progress-bar" class="update-progress-bar" style="width:0%"></div>
+                    </div>
+                    <div id="settings-progress-status">Preparando descarga…</div>
+                  </div>
+                  <div id="update-status-msg" style="margin-top:6px;color:var(--muted);font-size:12px;"></div>
+                </div>
+
+                <!-- ===== DIAGNÓSTICO (consola con errores) ===== -->
+                <div class="settings-card card-diagnostics">
+                  <div class="settings-card-title">Diagnóstico</div>
+                  <div class="update-console-wrap diagnostics-wrap">
+                    <div class="update-console-header">
+                      <span class="update-console-title">Registro de eventos y errores</span>
+                      <div class="update-console-actions">
+                        <button id="btn-diagnostics-clear" class="btn btn-small btn-ghost">Limpiar</button>
+                        <button id="btn-diagnostics-copy" class="btn btn-small btn-primary">Copiar log</button>
+                        <button id="btn-diagnostics-download" class="btn btn-small btn-ghost">Descargar log</button>
+                        <button id="btn-diag-level-settings" class="diag-level-btn btn btn-small btn-ghost active"><span class="diag-level-label">Solo errores</span></button>
+                      </div>
+                    </div>
+                    <div class="update-console diagnostics-console" aria-live="polite"></div>
+                  </div>
+                </div>
+
+                <!-- ===== NOTIFICACIÓN DE ACTUALIZACIÓN (coloreada) ===== -->
+                <div class="update-notice-card hidden" id="update-notice-card">
+                  <div class="update-notice-header">
+                    <span class="update-notice-dot"></span>
+                    <span class="update-notice-title">Nueva versión disponible</span>
+                  </div>
+                  <div class="update-notice-body">
+                    <span class="update-notice-current" id="update-notice-current">v2.2.57</span>
+                    <span class="update-notice-arrow">→</span>
+                    <span class="update-notice-latest" id="update-notice-latest">vX.Y.Z</span>
+                  </div>
+                  <div class="update-notice-actions">
+                    <button id="btn-notice-download" class="btn btn-small btn-primary">Descargar e instalar</button>
+                    <button id="btn-notice-notes" class="btn btn-small btn-ghost">Ver notas e instalador</button>
+                    <button id="btn-notice-later" class="btn btn-small btn-ghost">Más tarde</button>
+                  </div>
+                </div>
+
+                <!-- ===== NOTAS DE VERSIÓN (tarjeta coloreada) ===== -->
+                <div class="settings-card card-release">
+                  <div class="settings-card-title">Notas de versión</div>
+                  <div id="settings-notes-list" class="update-notes-list"></div>
+                  <button id="btn-release-notes" class="btn btn-small btn-secondary" data-dev="btn-release-notes" style="width:100%;margin-top:8px;">
+                    Ver notas de versión e instalador en GitHub
+                  </button>
+                </div>
+
+                <!-- ===== ACERCA DE (tarjeta coloreada) ===== -->
+                <div class="settings-card card-about">
+                  <div class="settings-card-title">Acerca de</div>
+                  <p class="settings-card-text">B-Chess Desktop v2.2.57 — © 2026 Elal Chico</p>
+                  <div class="settings-card-links">
+                    <button id="btn-about-developer" class="btn btn-small btn-primary" data-dev="btn-about-developer" style="font-weight:700;">
+                      Acerca del desarrollador
+                    </button>
+                  </div>
+                </div>
+
+                <button id="btn-settings-back" class="btn btn-ghost" data-dev="btn-settings-back">Volver</button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- ============ ACERCA DEL DESARROLLADOR ============ -->
+        <section id="screen-about" class="screen" data-dev="screen-about">
+          <div class="about-container">
+            <div class="about-card">
+              <div class="about-header">
+                <div class="about-avatar-wrap">
+                  <img src="img.png" alt="Desarrollador" class="about-avatar">
+                </div>
+                <div class="about-info">
+                  <h2 class="about-name">Elal Chico</h2>
+                  <p class="about-alias" data-text="s4møth">s4møth</p>
+                  <p class="about-role">Desarrollador de B-Chess Desktop</p>
                 </div>
               </div>
-              <button id="btn-settings-back" class="btn btn-ghost" data-dev="btn-settings-back">Volver</button>
+              <div class="about-body">
+                <div class="about-section">
+                  <h3 class="about-section-title">Sobre el proyecto</h3>
+                  <p class="about-text">
+                    B-Chess Desktop es una aplicación de escritorio que permite jugar ajedrez contra la IA (Stockfish)
+                    o con otros jugadores a través de P2P (internet) o LAN (red local). Compatible con el APK de Android.
+                  </p>
+                </div>
+                <div class="about-section">
+                  <h3 class="about-section-title">Características</h3>
+                  <ul class="about-features">
+                    <li>Motor de IA Stockfish (hasta 3190 Elo)</li>
+                    <li>Modo progresivo con dificultad adaptativa</li>
+                    <li>P2P con código de sala y conexión LAN</li>
+                    <li>Historial local con persistencia física</li>
+                    <li>Auto-actualización via GitHub Releases</li>
+                    <li>Privacidad configurable en partidas online</li>
+                  </ul>
+                </div>
+                <div class="about-section">
+                  <h3 class="about-section-title">Contacto</h3>
+                  <div class="about-links">
+                    <a href="https://github.com/ElalChico" target="_blank" rel="noopener noreferrer" class="about-link">
+                      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" fill="currentColor"/></svg>
+                      GitHub
+                    </a>
+                    <a href="https://github.com/ElalChico/B-Chess-Desktop" target="_blank" rel="noopener noreferrer" class="about-link">
+                      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 2h12a1 1 0 011 1v10a1 1 0 01-1 1H2a1 1 0 01-1-1V3a1 1 0 011-1zm1 3v8h10V5H3z" fill="currentColor"/></svg>
+                      Repositorio
+                    </a>
+                    <a href="https://github.com/ElalChico/B-Chess-Desktop/releases" target="_blank" rel="noopener noreferrer" class="about-link">
+                      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 0a8 8 0 100 16A8 8 0 008 0zm1 12H7v-2h2v2zm0-3H7V4h2v5z" fill="currentColor"/></svg>
+                      Releases
+                    </a>
+                  </div>
+                </div>
+                <div class="about-section">
+                  <h3 class="about-section-title">Versión</h3>
+                  <p class="about-text">B-Chess Desktop v2.2.57 — © 2026 Elal Chico</p>
+                </div>
+              </div>
+              <div class="about-footer">
+                <button id="btn-about-back" class="btn btn-ghost" data-dev="btn-about-back">Volver a Ajustes</button>
+              </div>
             </div>
           </div>
         </section>
@@ -547,7 +803,7 @@
               <button class="player-bar" id="card-us" data-dev="card-us" aria-label="Ver mi perfil">
                 <div class="avatar" id="avatar-us">T</div>
                 <div class="player-info">
-                  <div class="player-name" id="name-us">Tú</div>
+                  <div class="player-name" id="name-us">Tǧ</div>
                   <div class="player-role" id="role-us">Blancas</div>
                 </div>
                 <div class="clock" id="clock-us" data-dev="clock-us">5:00</div>
@@ -558,6 +814,10 @@
                 <h3 id="game-title" data-dev="game-title">Partida</h3>
                 <div class="panel-header-right">
                   <div id="game-status" class="game-status" data-dev="game-status">Tu turno</div>
+                  <button id="btn-back-config" class="back-config-btn hidden" title="Volver a configuración" aria-label="Volver a configuración" data-dev="btn-back-config">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.4v1.8M8 12.8v1.8M1.4 8h1.8M12.8 8h1.8M3.3 3.3l1.3 1.3M11.4 11.4l1.3 1.3M12.7 3.3l-1.3 1.3M4.6 11.4l-1.3 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                    <span class="back-config-label">Configurar IA</span>
+                  </button>
                   <button id="btn-collapse-panel" class="icon-small" title="Ocultar panel de movimientos" aria-label="Ocultar panel de movimientos" data-dev="btn-collapse-panel">
                     <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -600,6 +860,7 @@
                 <button id="btn-full-board" class="btn btn-small btn-ghost" title="Tablero completo" aria-label="Tablero completo" data-dev="btn-full-board">Tablero completo</button>
               </div>
               <div class="game-actions hidden" id="game-actions-review" data-dev="game-actions-review">
+              <button id="btn-fav-review" class="btn btn-small" data-dev="btn-fav-review" title="Guardar en favoritos"><span class="btn-label">Guardar en favoritos</span></button>
                 <button id="btn-copy-pgn" class="btn btn-small" data-dev="btn-copy-pgn">Copiar PGN</button>
                 <button id="btn-download-pgn" class="btn btn-small" data-dev="btn-download-pgn">Descargar PGN</button>
                 <button id="btn-exit-review" class="btn btn-small btn-ghost" data-dev="btn-exit-review">Salir revisión</button>
@@ -632,13 +893,14 @@
           <div id="end-modal" class="modal" data-dev="end-modal">
             <div class="modal-content end-modal">
               <div class="end-modal-header">
+                <button id="btn-close-end-modal-top" class="btn btn-end-close-top" data-dev="btn-close-end-modal-top" aria-label="Cerrar">✕</button>
                 <div id="end-mate-alert" class="end-mate-alert hidden" aria-hidden="true"></div>
                 <div id="end-badge" class="end-badge draw" data-dev="end-badge">Resultado</div>
               </div>
               <div class="end-avatars" data-dev="end-avatars">
                 <button id="end-player-me" class="end-player" type="button" title="Ver mi perfil" data-dev="end-player-me">
                   <div class="end-avatar" id="end-avatar-me" data-dev="end-avatar-me">T</div>
-                  <div class="end-name" id="end-name-me" data-dev="end-name-me">Tú</div>
+                  <div class="end-name" id="end-name-me" data-dev="end-name-me">Tǧ</div>
                 </button>
                 <div class="end-vs">VS</div>
                 <button id="end-player-opp" class="end-player" type="button" title="Ver perfil del rival" data-dev="end-player-opp">
@@ -686,10 +948,17 @@
               </div>
               <p class="profile-bio" id="profile-bio" data-dev="profile-bio"></p>
               <div class="profile-stats" id="profile-stats" data-dev="profile-stats"></div>
+              <div class="profile-rating" id="profile-rating" data-dev="profile-rating" style="margin-top:12px;padding:10px 12px;background:var(--panel-3);border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Tu Rating</span>
+                <span id="profile-rating-value" style="font-family:var(--font-mono);font-size:24px;font-weight:800;color:var(--accent-strong);">—</span>
+                <span id="profile-rating-rd" style="font-size:11px;color:var(--muted);">(provisional)</span>
+                <span id="profile-rating-games" style="font-size:11px;color:var(--muted);margin-left:auto;"></span>
+              </div>
             </div>
           </div>
           <div class="profile-tabs" data-dev="profile-tabs">
             <button class="profile-tab active" id="profile-tab-games" data-dev="profile-tab-games">Partidas</button>
+            <button class="profile-tab" id="profile-tab-favorites" data-dev="profile-tab-favorites">Favoritos</button>
             <button class="profile-tab" id="profile-tab-stats" data-dev="profile-tab-stats">Estadísticas</button>
           </div>
           <div class="profile-filters-wrap">
@@ -698,6 +967,7 @@
               <button data-f="ai">vs IA</button>
               <button data-f="online">En línea</button>
             </div>
+            <div class="profile-tools">
             <div class="history-view-toggle profile-view-toggle" id="profile-view-toggle" data-dev="profile-view-toggle" role="group" aria-label="Modo de vista">
               <button data-view="grid" class="selected" title="Tarjetas grandes" aria-label="Tarjetas grandes">
                 <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><rect x="1.5" y="1.5" width="5.4" height="5.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.1" y="1.5" width="5.4" height="5.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1.5" y="9.1" width="5.4" height="5.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.1" y="9.1" width="5.4" height="5.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
@@ -712,8 +982,14 @@
                 <span>Lista</span>
               </button>
           </div>
+            <button id="btn-import-history" class="btn btn-ghost btn-small import-btn" title="Importar historial de otra app" aria-label="Importar historial">
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 11.5v2h11v-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Importar historial</span>
+            </button>
+            </div>
           </div>
           <div id="profile-games-grid" class="games-grid" data-dev="profile-games-grid"></div><div id="profile-empty" class="profile-empty hidden" data-dev="profile-empty">Aún no hay partidas guardadas.<br>Juega una y aparecerá aquí.</div>
+          <div id="profile-favorites-grid" class="games-grid hidden" data-dev="profile-favorites-grid"></div><div id="favorites-empty" class="profile-empty hidden" data-dev="favorites-empty">No hay partidas favoritas.<br>Marca una partida para guardarla aqui.</div>
           <div id="profile-stats-panel" class="stats-panel hidden" data-dev="profile-stats-panel">
             <div class="chart-grid">
               <div class="chart-block" data-dev="chart-summary" data-chart="chart-summary">
@@ -804,9 +1080,117 @@
     <div id="toast" class="toast" data-dev="toast"></div>
     <div id="conn-anim" class="conn-anim" data-dev="conn-anim" aria-hidden="true">
       <div class="conn-anim-card">
-        <div class="conn-cat-sprite" id="conn-cat" role="img" aria-label=""></div>
+        <button id="btn-close-conn-anim" class="conn-anim-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div class="conn-cat-sprite" id="conn-cat" role="img" aria-label="Gato de conexión">
+          <svg class="cat-vector" viewBox="0 0 220 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="catFur" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--cat-main)"/>
+                <stop offset="1" stop-color="var(--cat-shade)"/>
+              </linearGradient>
+              <linearGradient id="catInner" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--cat-accent)"/>
+                <stop offset="1" stop-color="var(--cat-accent-2)"/>
+              </linearGradient>
+            </defs>
+            <!-- Cola -->
+            <g class="cat-tail">
+              <path d="M164 172 C204 168 214 124 194 104 C186 96 172 96 166 104 C161 111 165 119 172 119 C178 119 182 114 181 108"
+                    style="fill:none;stroke:var(--cat-shade)" stroke-width="20" stroke-linecap="round"/>
+              <path d="M164 172 C204 168 214 124 194 104 C186 96 172 96 166 104 C161 111 165 119 172 119 C178 119 182 114 181 108"
+                    style="fill:none;stroke:url(#catFur)" stroke-width="14" stroke-linecap="round"/>
+            </g>
+            <!-- Cuerpo -->
+            <path d="M56 186 C46 152 60 122 110 122 C160 122 174 152 164 186 Z"
+                  style="fill:url(#catFur);stroke:var(--cat-line)" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Pecho -->
+            <path d="M92 186 C86 162 96 146 110 146 C124 146 134 162 128 186 Z"
+                  style="fill:var(--cat-belly)" opacity=".9"/>
+            <!-- Patas delanteras -->
+            <path d="M84 186 C84 172 92 166 99 166 C106 166 112 172 112 186 Z" style="fill:var(--cat-main);stroke:var(--cat-line)" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M120 186 C120 172 128 166 135 166 C142 166 148 172 148 186 Z" style="fill:var(--cat-main);stroke:var(--cat-line)" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Orejas (detrás de la cabeza) -->
+            <g class="cat-ear-l">
+              <path d="M62 84 L50 30 Q49 22 56 27 L92 54 Z" style="fill:url(#catFur);stroke:var(--cat-line)" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M64 76 L57 38 Q56 33 60 36 L84 55 Z" style="fill:url(#catInner)" opacity=".9"/>
+            </g>
+            <g class="cat-ear-r">
+              <path d="M158 84 L170 30 Q171 22 164 27 L128 54 Z" style="fill:url(#catFur);stroke:var(--cat-line)" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M156 76 L163 38 Q164 33 160 36 L136 55 Z" style="fill:url(#catInner)" opacity=".9"/>
+            </g>
+            <!-- Cabeza -->
+            <path d="M110 48 C154 48 178 74 178 106 C178 138 150 158 110 158 C70 158 42 138 42 106 C42 74 66 48 110 48 Z"
+                  style="fill:url(#catFur);stroke:var(--cat-line)" stroke-width="4"/>
+            <!-- Frente: rayas sutiles -->
+            <g style="stroke:var(--cat-line)" stroke-width="4" stroke-linecap="round" opacity=".35" fill="none">
+              <path d="M96 60 L92 74"/><path d="M110 57 L110 72"/><path d="M124 60 L128 74"/>
+            </g>
+            <!-- Ojos -->
+            <g class="cat-eyes">
+              <ellipse cx="86" cy="104" rx="11" ry="13" style="fill:var(--cat-line)"/>
+              <ellipse cx="134" cy="104" rx="11" ry="13" style="fill:var(--cat-line)"/>
+              <circle cx="90" cy="99" r="3.6" fill="#fff" opacity=".92"/>
+              <circle cx="138" cy="99" r="3.6" fill="#fff" opacity=".92"/>
+              <circle cx="83" cy="110" r="1.8" fill="#fff" opacity=".55"/>
+              <circle cx="131" cy="110" r="1.8" fill="#fff" opacity=".55"/>
+            </g>
+            <!-- Mejillas -->
+            <ellipse cx="66" cy="124" rx="10" ry="6" style="fill:var(--cat-accent)" opacity=".45"/>
+            <ellipse cx="154" cy="124" rx="10" ry="6" style="fill:var(--cat-accent)" opacity=".45"/>
+            <!-- Nariz y boca -->
+            <path d="M103 120 L117 120 L110 128 Z" style="fill:var(--cat-accent-2)" stroke-linejoin="round"/>
+            <path d="M110 128 C110 136 102 140 96 134 M110 128 C110 136 118 140 124 134"
+                  style="fill:none;stroke:var(--cat-line)" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Bigotes -->
+            <g style="stroke:var(--cat-line)" stroke-width="2.6" stroke-linecap="round" opacity=".75" fill="none">
+              <path d="M74 118 L38 110 M74 125 L34 125 M74 132 L40 141"/>
+              <path d="M146 118 L182 110 M146 125 L186 125 M146 132 L180 141"/>
+            </g>
+          </svg>
+        </div>
         <div class="conn-anim-label">Conexión establecida</div>
         <div class="conn-anim-sub">Sincronizando perfiles…</div>
+      </div>
+    </div>
+  </div>
+  <!-- Importar historial desde otros formatos -->
+  <div id="import-history-modal" class="modal" data-dev="import-history-modal">
+    <div class="modal-content import-modal">
+      <h3>Importar historial</h3>
+      <p class="text-info import-compat">Compatible con <b>B-Chess Desktop</b>, <b>B-Chess APK/PWA</b>, <b>GM-3000</b> y <b>GM-2000</b>. El formato se detecta automáticamente.</p>
+      <div class="import-tabs" id="import-tabs" role="group" aria-label="Modo de importación">
+        <button data-mode="file" class="selected">Archivo</button>
+        <button data-mode="ours">Nuestro formato</button>
+        <button data-mode="paste">Pegar texto</button>
+      </div>
+      <div class="import-pane" id="import-pane-file">
+        <input type="file" id="import-file" accept=".json,.txt,.pgn,application/json,text/plain">
+        <p class="text-info">Elegí un JSON/TXT exportado por cualquiera de las apps.</p>
+      </div>
+      <div class="import-pane hidden" id="import-pane-ours">
+        <textarea id="import-ours" class="import-textarea" spellcheck="false" placeholder='[{"white":"Jugador","black":"Stockfish","result":"1-0","date":"2026-01-01"}]'></textarea>
+      </div>
+      <div class="import-pane hidden" id="import-pane-paste">
+        <textarea id="import-paste" class="import-textarea" spellcheck="false" placeholder="Pegá aquí el historial (JSON, PGN o volcado de localStorage)…"></textarea>
+      </div>
+      <div id="import-preview" class="import-preview">Elegí un modo para detectar las partidas.</div>
+      <div class="modal-actions">
+        <button id="import-cancel" class="btn btn-ghost">Cancelar</button>
+        <button id="import-confirm" class="btn btn-primary" disabled>Importar partidas</button>
+      </div>
+    </div>
+  </div>
+  <!-- Nota opcional al guardar un favorito -->
+  <div id="fav-note-modal" class="modal" data-dev="fav-note-modal">
+    <div class="modal-content fav-note-modal">
+      <h3>Guardar en favoritos</h3>
+      <p class="text-info">Agregá una nota opcional para encontrar esta partida después.</p>
+      <input id="fav-note-input" class="text-input" type="text" maxlength="80" placeholder="Nota (opcional)" autocomplete="off">
+      <div class="modal-actions">
+        <button id="fav-note-cancel" class="btn btn-ghost">Cancelar</button>
+        <button id="fav-note-save" class="btn btn-primary">Guardar favorito</button>
       </div>
     </div>
   </div>
@@ -906,23 +1290,28 @@
       </div>
     </div>
   </div>
-  <!-- Partida guardada -->
-  <div id="saved-game-modal" class="modal" data-dev="saved-game-modal">
-    <div class="modal-content saved-game">
-      <div class="saved-game-head">
-        <div>
-          <h2 id="sg-result">Partida</h2>
-          <div id="sg-sub" class="muted" data-dev="sg-sub"></div>
-        </div>
-        <button id="sg-close" class="icon-btn" aria-label="Cerrar" data-dev="sg-close">—</button>
+  <!-- Partida guardada: tarjeta estilo libreta -->
+  <div id="saved-game-modal" class="modal saved-game-modal-wrap" data-dev="saved-game-modal">
+    <div class="saved-game-card">
+      <button class="saved-game-close icon-btn" id="sg-close" aria-label="Cerrar" data-dev="sg-close">×</button>
+      <header class="saved-game-head">
+        <h2 class="saved-game-title" id="sg-result"></h2>
+        <div class="saved-game-sub" id="sg-sub" data-dev="sg-sub"></div>
+      </header>
+      <div class="saved-game-body">
+        <div class="saved-game-moves move-list" id="sg-moves" data-dev="sg-moves"></div>
       </div>
-      <div id="sg-moves" class="move-list saved-game-moves" data-dev="sg-moves"></div>
-      <div class="modal-actions">
+      <div class="saved-game-actions">
         <button id="sg-review" class="btn btn-primary" data-dev="sg-review">Revisar en tablero</button>
         <button id="sg-copy" class="btn btn-small" data-dev="sg-copy">Copiar PGN</button>
         <button id="sg-download" class="btn btn-small" data-dev="sg-download">Descargar PGN</button>
       </div>
     </div>
+  </div>
+  <!-- Toast flotante de actualización disponible -->
+  <div id="update-available-toast" class="update-available-toast hidden" role="status" aria-live="polite">
+    <span class="toast-version"></span>
+    <button class="toast-close" aria-label="Cerrar">×</button>
   </div>
   <div id="chart-expand-modal" class="modal chart-expand-modal" data-dev="chart-expand-modal">
     <div class="modal-content chart-expand-content">
@@ -936,16 +1325,44 @@
       <div id="chart-expand-body" class="chart chart-expand-body"></div>
     </div>
   </div>
-  <script src="js/firebase-config.js?v=20261141"></script>
-  <script src="js/pieces.js?v=20261141"></script>
-  <script src="js/sounds.js?v=20261141"></script>
-  <script src="js/engine.js?v=20261141"></script>
-  <script src="js/net.js?v=20261141"></script>
-  <script src="js/lan.js?v=20261141"></script>
-  <script src="js/profile.js?v=20261141"></script>
-  <script src="js/stats.js?v=20261141"></script>
-  <script src="js/inspector.js?v=20261141"></script>
-  <script src="js/app.js?v=20261141"></script>
-  <script src="js/update.js?v=20261141"></script>
+  <script src="js/firebase-config.js?v=20261210"></script>
+  <script src="js/pieces.js?v=20261210"></script>
+  <script src="js/sounds.js?v=20261210"></script>
+  <script src="js/engine.js?v=20261121a"></script>
+  <script src="js/net.js?v=20261121a"></script>
+  <script src="js/lan.js?v=20261121a"></script>
+  <script src="js/profile.js?v=20261121c"></script>
+  <script src="js/stats.js?v=20261121c"></script>
+  <script src="js/inspector.js?v=20261121a"></script>
+  <script src="js/rating/rating-engine.js?v=20261121a"></script>
+  <script src="js/rating/rating-manager.js?v=20261121a"></script>
+  <script src="js/tournament/tournament-manager.js?v=20261121a"></script>
+  <script src="js/tournament/tournament-ui.js?v=20261120b"></script>
+  <script src="js/app.js?v=20261121f"></script>
+  <script src="js/update.js?v=20261121c"></script>
+  <script>
+    // Wire about developer button
+    (function() {
+      var btnAbout = document.getElementById('btn-about-developer');
+      var btnAboutBack = document.getElementById('btn-about-back');
+      var screenSettings = document.getElementById('screen-settings');
+      var screenAbout = document.getElementById('screen-about');
+
+      function showAbout() {
+        if (screenSettings) screenSettings.classList.remove('active');
+        if (screenAbout) screenAbout.classList.add('active');
+      }
+
+      function showSettings() {
+        if (screenAbout) screenAbout.classList.remove('active');
+        if (screenSettings) screenSettings.classList.add('active');
+      }
+
+      if (btnAbout) btnAbout.addEventListener('click', showAbout);
+      if (btnAboutBack) btnAboutBack.addEventListener('click', showSettings);
+    })();
+  </script>
 </body>
 </html>
+
+

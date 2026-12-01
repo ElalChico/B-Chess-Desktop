@@ -1,8 +1,16 @@
 # B-Chess Desktop
 
-**B-Chess en el escritorio**: el mismo motor y las mismas piezas que el [B-Chess APK](https://github.com/ElalChico/B-Chess) (`app/`), en una aplicación de escritorio real para Windows.
+**B-Chess en el escritorio**: el mismo motor y las mismas piezas que el [B-Chess APK](https://github.com/ElalChico/B-Chess) (`app/`), una aplicación de escritorio real para Windows **y la versión web oficial**.
 
 > Este repositorio es SOLO la versión PC. El repositorio del APK es [ElalChico/B-Chess](https://github.com/ElalChico/B-Chess).
+
+## ▶️ JUGAR AHORA EN EL NAVEGADOR
+
+<a href="https://elalchico.github.io/B-Chess-Desktop/"><img src="https://img.shields.io/badge/JUGAR%20AHORA-B--CHESS%20DESKTOP%20WEB-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1552c9" alt="Jugar B-Chess Desktop en el navegador" /></a>
+
+**[▶ JUGAR AHORA — B-CHESS DESKTOP WEB](https://elalchico.github.io/B-Chess-Desktop/)**
+
+La versión web (GitHub Pages/PWA) se actualiza sola con cada cambio de este repositorio. Funciona en Chrome y Edge, se puede instalar como app y guarda el historial en el navegador.
 
 ## Descarga
 
@@ -31,6 +39,8 @@
 - **Actualizaciones automáticas** — como en el APK: la app comprueba cada release y se actualiza sola, **reemplazando la instalación anterior** (sin copias viejas ocupando espacio).
 - **Icono Stockfish** propio como avatar del rival vs IA; fotos y usernames en tablero y fin de partida.
 - **Historial** con vistas Tarjetas / Compacta / Lista.
+- **Importar historial** desde B-Chess Desktop / APK / PWA, **GM-3000** y **GM-2000** (JSON o PGN, con archivo, pegado o nuestro formato) y **duplicados detectados**.
+- **Favoritos con nota** — marca partidas con alfiner y añade una nota propia desde un modal.
 - **Panel de movimientos colapsable** para dar todo el ancho al tablero.
 - **Perfil HUD** — rediseño serio tipo juego: avatar octogonal, estadísticas estilo HUD.
 

@@ -7,7 +7,58 @@ const fs = require('fs');
 const os = require('os');
 
 let mainWindow = null;
-let updateNotified = false;
+let updateCheckTimer = null;
+let lastUpdateCheck = 0;
+let updateCheckInProgress = false;
+
+// ================= Log de auto-update en disco =================
+// Los errores del actualizador no aparecen en consola porque la app se abre
+// sin ninguna terminal. Escribirlos en %APPDATA%\\B-Chess-Desktop\\logs\\main.log
+// permite diagnosticar por qué falla una actualización.
+function userDataDir() {
+  try { return app.getPath('userData'); } catch (e) { return os.tmpdir(); }
+}
+
+function logPath() {
+  var dir = path.join(userDataDir(), 'logs');
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
+  return path.join(dir, 'main.log');
+}
+
+function appendLog(message) {
+  try {
+    var line = new Date().toISOString() + ' ' + String(message) + '\n';
+    fs.appendFileSync(logPath(), line, 'utf8');
+  } catch (e) { /* nunca debe reventar la app */ }
+}
+
+function logUpdater() { return {
+  info: function (msg) { appendLog('[updater] ' + msg); },
+  warn: function (msg) { appendLog('[updater][warn] ' + msg); },
+  error: function (msg) { appendLog('[updater][error] ' + msg); },
+  debug: function () { /* sin ruido */ }
+}; }
+
+function readMainLog(limit) {
+  try {
+    var file = logPath();
+    if (!fs.existsSync(file)) return '';
+    var lines = fs.readFileSync(file, 'utf8').split('\n');
+    return lines.slice(-(limit || 300)).join('\n');
+  } catch (e) { return ''; }
+}
+
+// Errores del proceso principal: se escriben en main.log y se reenvían al
+// renderer para que aparezcan en la consola de diagnóstico de la app.
+process.on('uncaughtException', function (err) {
+  appendLog('[main][error] uncaughtException: ' + (err && (err.stack || err.message) || err));
+  broadcastToRenderer('app-error', { message: (err && err.message) || String(err) });
+});
+process.on('unhandledRejection', function (reason) {
+  var msg = reason && reason.message ? reason.message : String(reason);
+  appendLog('[main][error] unhandledRejection: ' + msg);
+  broadcastToRenderer('app-error', { message: msg });
+});
 
 // ================= LAN/TCP state (Host-only server) =================
 // Se admite UNA partida simultánea por instancia (como el APK).
@@ -30,7 +81,9 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      // La app suena incluso sin un gesto previo del usuario (IA/rival juegan por ella)
+      autoplayPolicy: 'no-user-gesture-required'
     }
   });
 
@@ -49,42 +102,40 @@ function createWindow() {
   });
 }
 
-// ================= Limpieza de cachés de actualización obsoletas =================
-// El auto-updater descarga el instalador nuevo en una caché temporal; si no se barren,
-// cada versión deja su .exe ocupando espacio. Al arrancar, eliminamos cualquier
-// residuo de actualizaciones ya aplicadas (queda instalada la última versión).
+// ================= Limpieza mínima de residuos de actualización =================
+// Nunca borramos la carpeta `pending` del caché del auto-updater: puede contener
+// una actualización ya descargada y esperando al cierre de la app.
+// Solo limpiamos `old-files` (papeleras de una actualización ya aplicada).
 function cleanupUpdaterCaches() {
   try {
     var localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
     var candidates = [
-      path.join(os.tmpdir(), 'b-chess-desktop-updater'),
-      path.join(os.tmpdir(), 'B-Chess-Desktop-updater'),
-      path.join(localAppData, 'b-chess-desktop-updater'),
-      path.join(localAppData, 'B-Chess-Desktop-updater'),
-      path.join(localAppData, 'b-chess-desktop', 'pending'),
-      path.join(localAppData, 'B-Chess-Desktop', 'pending')
+      path.join(localAppData, 'b-chess-desktop-updater', 'old-files'),
+      path.join(localAppData, 'B-Chess-Desktop-updater', 'old-files'),
+      path.join(localAppData, 'b-chess-desktop', 'old-files'),
+      path.join(localAppData, 'B-Chess-Desktop', 'old-files')
     ];
     candidates.forEach(function (dir) {
       try {
         if (!dir || !fs.existsSync(dir)) return;
-        // Barra todo el contenido de la caché de actualizadores (ya están aplicadas)
         fs.readdirSync(dir).forEach(function (entry) {
           try { fs.rmSync(path.join(dir, entry), { recursive: true, force: true }); } catch (e) {}
         });
         try { fs.rmdirSync(dir); } catch (e) {}
-        console.log('[updater] caché limpiada:', dir);
       } catch (e) {
-        console.error('[updater] no se pudo limpiar', dir, e.message || e);
+        console.error('[updater] no se pudo limpiar', dir, (e && e.message) || e);
       }
     });
   } catch (e) {
-    console.error('[updater] cleanupUpdaterCaches:', e.message || e);
+    console.error('[updater] cleanupUpdaterCaches:', (e && e.message) || e);
   }
 }
 
 // ================= Auto-update desde GitHub Releases (igual que el APK) =================
 function setupAutoUpdater() {
   if (process.platform !== 'win32') return;
+
+  autoUpdater.logger = logUpdater();
 
   // Forzar el feed de GitHub Releases para que siempre apunte al release correcto
   autoUpdater.setFeedURL({
@@ -93,24 +144,35 @@ function setupAutoUpdater() {
     repo: 'B-Chess-Desktop'
   });
 
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
+  // Primero avisa y deja que el usuario decida (botón "Descargar e instalar").
+  // autoDownload=false evita que electron-updater descargue solo y luego falle
+  // en silencio por falta de app-update.yml.
+  // Instalar SOLO cuando el usuario pulsa "Reiniciar ahora" (IPC update-quit-and-install).
+  // autoInstallOnAppQuit=true provocaba una SEGUNDA instalación silenciosa al cerrar la app
+  // justo después del quitAndInstall explícito (doble instalación).
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
 
   autoUpdater.on('checking-for-update', function () {
-    console.log('[updater] buscando actualizaciones...');
+    appendLog('[updater] buscando actualizaciones...');
+  });
+
+  autoUpdater.on('update-not-available', function (info) {
+    appendLog('[updater] no hay actualización disponible (actual: ' + info.version + ')');
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      try { mainWindow.webContents.send('update-not-available', { version: info.version }); } catch (e) {}
+    }
   });
 
   autoUpdater.on('update-available', function (info) {
-    console.log('[updater] actualización disponible:', info.version);
-    if (updateNotified) return;
-    updateNotified = true;
+    appendLog('[updater] actualización disponible: ' + info.version);
     if (mainWindow && !mainWindow.isDestroyed()) {
       try { mainWindow.webContents.send('update-available', { version: info.version }); } catch (e) {}
     }
   });
 
   autoUpdater.on('update-downloaded', function (info) {
-    console.log('[updater] update descargada:', info.version);
+    appendLog('[updater] update descargada: ' + info.version);
     if (mainWindow && !mainWindow.isDestroyed()) {
       try { mainWindow.webContents.send('update-downloaded', { version: info.version }); } catch (e) {}
     }
@@ -123,15 +185,32 @@ function setupAutoUpdater() {
   });
 
   autoUpdater.on('error', function (err) {
-    console.error('[updater] error:', err == null ? 'unknown' : (err.stack || err.message || err));
+    var msg = err == null ? 'unknown' : (err.stack || err.message || String(err));
+    appendLog('[updater][error] ' + msg);
     if (mainWindow && !mainWindow.isDestroyed()) {
-      try { mainWindow.webContents.send('update-error', { message: err && err.message }); } catch (e) {}
+      try { mainWindow.webContents.send('update-error', { message: err && err.message ? err.message : 'Error desconocido al actualizar' }); } catch (e) {}
     }
   });
 
-  autoUpdater.checkForUpdates().catch(function (err) {
-    console.error('[updater] checkForUpdates:', err == null ? 'unknown' : err.message);
-  });
+  checkForUpdatesNow();
+
+  // Revisar de nuevo cada 30 minutos y al recuperar el foco de ventana
+  if (updateCheckTimer) clearInterval(updateCheckTimer);
+  updateCheckTimer = setInterval(function () { checkForUpdatesNow(true); }, 30 * 60 * 1000);
+}
+
+function checkForUpdatesNow(silent) {
+  if (updateCheckInProgress) {
+    appendLog('[updater] check ya en progreso, omitiendo');
+    return;
+  }
+  updateCheckInProgress = true;
+  lastUpdateCheck = Date.now();
+  autoUpdater.checkForUpdates()
+    .catch(function (err) {
+      appendLog('[updater][error] checkForUpdates: ' + (err == null ? 'unknown' : err.message));
+    })
+    .then(function () { updateCheckInProgress = false; });
 }
 
 // ================= LAN/TCP bridge (Desktop ↔ Desktop / Desktop ↔ APK) =================
@@ -311,22 +390,87 @@ ipcMain.handle('lan-send', async function (event, target, message) {
 // ================= Versión vía IPC sincrónico (preload aislado) =================
 // El preload no puede llamar app.getVersion() directamente; exponemos un handle aquí.
 ipcMain.on('get-version', function (event) {
-  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.20'; }
+  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.57'; }
 });
+
+// State tracking to prevent double-click / concurrent update issues
+let updateInProgress = false;
 
 // Auto-updater — dispara descarga y reinicio desde el renderer
 ipcMain.handle('update-download', async () => {
+  // Prevent double-click / concurrent execution
+  if (updateInProgress) {
+    appendLog('[updater] update already in progress, ignoring request');
+    return { ok: false, already: true, message: 'Actualización ya en progreso' };
+  }
+  
   try {
+    updateInProgress = true;
+    appendLog('[updater] download started (user requested)');
     await autoUpdater.downloadUpdate();
-    return true;
+    appendLog('[updater] download completed');
+    return { ok: true };
   } catch (e) {
-    console.error('[updater] downloadUpdate:', e && e.message ? e.message : e);
-    return false;
+    var msg = (e && e.message) ? e.message : String(e);
+    var already = /already.*(downloaded|downloading)|already in progress|already have/i.test(msg);
+    appendLog('[updater][error] downloadUpdate: ' + msg);
+    return { ok: false, already: already, message: msg };
+  } finally {
+    updateInProgress = false;
   }
 });
 ipcMain.handle('update-quit-and-install', () => {
-  setImmediate(() => autoUpdater.quitAndInstall());
+  // Prevent double-click
+  if (updateInProgress) {
+    appendLog('[updater] install already pending, ignoring second request');
+    return { ok: false, message: 'Instalación ya en progreso' };
+  }
+  
+  setImmediate(() => {
+    try { autoUpdater.quitAndInstall(false, true); }
+    catch (e) { appendLog('[updater][error] quitAndInstall: ' + (e && e.message)); }
+  });
+  updateInProgress = false;
   return true;
+});
+
+// Revisar manualmente (botón "Buscar actualizaciones" / reintento)
+ipcMain.handle('update-check', async () => {
+  if (updateInProgress) {
+    appendLog('[updater] update check already in progress, skipping');
+    return { ok: false, message: 'Revisión ya en progreso' };
+  }
+  
+  try {
+    updateInProgress = true;
+    appendLog('[updater] manual check started');
+    checkForUpdatesNow();
+    appendLog('[updater] manual check requested');
+    return { ok: true };
+  } catch (e) {
+    appendLog('[updater][error] update-check: ' + (e && e.message ? e.message : e));
+    return { ok: false, message: e && e.message ? e.message : 'Error desconocido' };
+  } finally {
+    updateInProgress = false;
+  }
+});
+
+// Devuelve las últimas líneas del log del proceso principal para el informe
+ipcMain.handle('get-main-log', async function () {
+  return readMainLog(300);
+});
+
+// Abrir un enlace externo en el navegador del sistema
+ipcMain.handle('open-external', async (_event, url) => {
+  try {
+    var s = String(url || '');
+    if (!/^https?:\/\//i.test(s)) return false;
+    await shell.openExternal(s);
+    return true;
+  } catch (e) {
+    appendLog('[shell][error] open-external: ' + (e && e.message));
+    return false;
+  }
 });
 
 ipcMain.handle('lan-disconnect', async function () {
@@ -346,11 +490,15 @@ app.whenReady().then(function () {
   mainWindow.once('ready-to-show', function () {
     setTimeout(setupAutoUpdater, 3000);
   });
+  mainWindow.on('focus', function () {
+    if (Date.now() - lastUpdateCheck > 10 * 60 * 1000) checkForUpdatesNow();
+  });
   // Borra instaladores de versiones anteriores de la caché de actualización
   cleanupUpdaterCaches();
 });
 
 app.on('window-all-closed', function () {
+  if (updateCheckTimer) { clearInterval(updateCheckTimer); updateCheckTimer = null; }
   if (process.platform !== 'darwin') app.quit();
   stopLanServer();
 });
