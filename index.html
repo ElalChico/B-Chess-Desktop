@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -61,7 +61,7 @@
             </div>
             <div class="home-footer">
               <span id="home-conn-state" class="home-conn-state" data-dev="home-conn-state"><span class="conn-dot"></span>P2P desconectado</span>
-              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.60</span>
+              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.61</span>
 <span id="home-update-badge" class="update-badge hidden" title="Actualización disponible">↑ Nueva versión</span>
             </div>
           </div>
@@ -625,7 +625,7 @@
                 <div class="settings-card card-update">
                   <div class="settings-card-title">Actualización</div>
                   <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.60</span>
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.61</span>
                     <span id="update-arrow" style="color:var(--muted);">→</span>
                     <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Checking…</span>
                   </div>
@@ -676,7 +676,7 @@
                     <span class="update-notice-title">Nueva versión disponible</span>
                   </div>
                   <div class="update-notice-body">
-                    <span class="update-notice-current" id="update-notice-current">v2.2.60</span>
+                    <span class="update-notice-current" id="update-notice-current">v2.2.61</span>
                     <span class="update-notice-arrow">→</span>
                     <span class="update-notice-latest" id="update-notice-latest">vX.Y.Z</span>
                   </div>
@@ -699,7 +699,7 @@
                 <!-- ===== ACERCA DE (tarjeta coloreada) ===== -->
                 <div class="settings-card card-about">
                   <div class="settings-card-title">Acerca de</div>
-                  <p class="settings-card-text">B-Chess Desktop v2.2.60 — © 2026 Elal Chico</p>
+                  <p class="settings-card-text">B-Chess Desktop v2.2.61 — © 2026 Elal Chico</p>
                   <div class="settings-card-links">
                     <button id="btn-about-developer" class="btn btn-small btn-primary" data-dev="btn-about-developer" style="font-weight:700;">
                       Acerca del desarrollador
@@ -764,7 +764,7 @@
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
-                  <p class="about-text">B-Chess Desktop v2.2.60 — © 2026 Elal Chico</p>
+                  <p class="about-text">B-Chess Desktop v2.2.61 — © 2026 Elal Chico</p>
                 </div>
               </div>
               <div class="about-footer">
@@ -814,10 +814,7 @@
                 <h3 id="game-title" data-dev="game-title">Partida</h3>
                 <div class="panel-header-right">
                   <div id="game-status" class="game-status" data-dev="game-status">Tu turno</div>
-                  <button id="btn-back-config" class="back-config-btn hidden" title="Configuración" aria-label="Configuración" data-dev="btn-back-config">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.7 3.6l.6 1.4 1.4.6 1.4 1.4.6 1.4-1.4 1.4-.6 1.4-1.4 1.4-1.4.6-1.4 1.4-.6 1.4-1.4 1.4-1.4-1.4-1.4-1.4-.6-1.4 1.4-1.4.6-1.4zM8 5c1.7 0 3 1.3 3 3s-1.3 3-3 3-3-1.3-3-3 1.3-3 3-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>
-                    <span class="back-config-label" style="display:none">Configurar IA</span>
-                  </button>
+                  
                   <button id="btn-collapse-panel" class="icon-small" title="Ocultar panel de movimientos" aria-label="Ocultar panel de movimientos" data-dev="btn-collapse-panel">
                     <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -839,7 +836,7 @@
                 </button>
                 <button id="btn-ply-last" class="icon-small" title="Final" aria-label="Final" data-dev="btn-ply-last">
                   <svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3l6.5 5L3 13z" fill="currentColor"/></svg>
-                </button>
+                </button><button id="btn-back-config" class="back-config-btn hidden" title="Configuración" aria-label="Configuración" data-dev="btn-back-config"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2c-3.3 0-6 2.7-6 6s2.7 6 6 6 6-2.7 6-6-2.7-6-6-6zM8 4c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg><span class="back-config-label" style="display:none">Configurar IA</span></button>
                 <span id="ply-indicator" class="ply-indicator" data-dev="ply-indicator">0/0</span>
                 <select id="playback-speed" class="speed-select" title="Velocidad de reproducción" aria-label="Velocidad de reproducción">
                   <option value="0.5">0.5x</option>
@@ -1366,5 +1363,6 @@
   </script>
 </body>
 </html>
+
 
 

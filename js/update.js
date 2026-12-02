@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.60'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.61'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -35,7 +35,7 @@ window.BCHESS_UPDATE = (function () {
     return v || CURRENT_VERSION;
   }
 
-  // Notas de la versión v2.2.60 (editar en cada release)
+  // Notas de la versión v2.2.61 (editar en cada release)
   var RELEASE_NOTES = [
     { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
     { type: 'feat', text: 'Conexión exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
@@ -95,7 +95,10 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Pmove ilimitado: ahora se pueden hacer tantos premoves como se quiera (sin límite de 4-5).' },
     { type: 'fix', text: 'Pmove: se cancela al hacer clic fuera del tablero.' },
     { type: 'fix', text: 'Pmove: se cancela automáticamente si el rival te pone en jaque (lichess/chess.com behavior).' },
-    { type: 'fix', text: 'Pmove: defensa sobre pieza propia permitida; jaque calculado sobre posición visual real.' }
+    { type: 'fix', text: 'Pmove: defensa sobre pieza propia permitida; jaque calculado sobre posición visual real.' },
+    { type: 'fix', text: 'Salir de revisión: vuelve a la pestaña del perfil que se estaba viendo (Partidas/Favoritos/Estadísticas).' },
+    { type: 'fix', text: 'Botón "Configurar IA" (engranaje) movido al panel de botones abajo; botón "Ocultar panel" ahora visible.' },
+    { type: 'fix', text: 'SVG del engranaje corregido (path válido, sin errores de renderizado).' }
   ];
 
   function registerSW() {

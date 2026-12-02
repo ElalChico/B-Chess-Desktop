@@ -142,6 +142,7 @@
     playbackSpeed: 1,
     moveTimes: [], // [{ply, whiteMs, blackMs}] para PGN con tiempos
     reviewingGame: false,
+    lastProfileTab: 'games',
     // Premove - ahora es una COLA (array) para múltiples premoves como chess.com
     premoveQueue: [], // [{from, to, promotion}]
     // Conteo regresivo antes de empezar (como el APK)
@@ -1345,6 +1346,13 @@
     hideEndModal();
     stopClock();
     stopAutoPlay();
+    // Recordar la pestaña del perfil activa para volver al salir de revisión
+    var gt = document.getElementById('profile-tab-games');
+    var ft = document.getElementById('profile-tab-favorites');
+    var st = document.getElementById('profile-tab-stats');
+    if (ft && ft.classList.contains('active')) S.lastProfileTab = 'favorites';
+    else if (st && st.classList.contains('active')) S.lastProfileTab = 'stats';
+    else S.lastProfileTab = 'games';
     S.reviewingGame = true;
     S.viewPly = 0;
     S.selected = null; S.legalTargets = [];
@@ -3590,7 +3598,13 @@
     var exitReview = $('#btn-exit-review');
     if (exitReview) exitReview.addEventListener('click', function () {
       stopAutoPlay();
-      setScreen('home');
+      setScreen('profile');
+      // Volver a la pestaña del perfil que se estaba viendo antes
+      try {
+        var tab = document.getElementById('profile-tab-' + (S.lastProfileTab || 'games'));
+        if (tab) tab.click();
+        else window.BCHESS_PROFILE.refreshProfile();
+      } catch (e) { window.BCHESS_PROFILE.refreshProfile(); }
     });
 
     // beforeunload: limpiar sala si somos host
