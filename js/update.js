@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.65'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.67'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -35,7 +35,7 @@ window.BCHESS_UPDATE = (function () {
     return v || CURRENT_VERSION;
   }
 
-  // Notas de la versión v2.2.65 (editar en cada release)
+  // Notas de la versión v2.2.67 (editar en cada release)
   var RELEASE_NOTES = [
     { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
     { type: 'feat', text: 'Conexión exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
@@ -110,7 +110,9 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Tablero completo + Pantalla completa: el tablero ahora mantiene la perspectiva cuadrada (lado menor del contenedor), ya no se ensancha ni vertical.' },
     { type: 'fix', text: 'Ajustes: vista previa responsive - preview del tablero y columna de temas se adaptan al ancho disponible.' },
     { type: 'fix', text: 'Ajustes: grid de piezas con contenedor escalable - los botones se adaptan al ancho del panel.' },
-    { type: 'fix', 'text': 'Fullscreen+Full-board: side-rail visible a la derecha (no tapa relojes).' }
+    { type: 'fix', 'text': 'Fullscreen+Full-board: side-rail visible a la derecha (no tapa relojes).' },
+    { type: 'fix', 'text': 'Perfil: grid de juegos muestra jugadores con colores - ganador en verde, perdedor en rojo.' },
+    { type: 'fix', 'text': 'Perfil: footer del grid muestra "Jugador1 vs Jugador2" con colores según resultado.' }
   ];
 
   function registerSW() {
@@ -316,6 +318,7 @@ window.BCHESS_UPDATE = (function () {
     var link = document.getElementById('link-release-notes');
     if (link) link.href = 'https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v' + ver;
     var primary = document.getElementById('btn-update-primary');
+    var isDesktop = deskBridge() && deskBridge().isElectron;
     if (primary) {
       primary.classList.add('hidden');
       // Reiniciar estilo cuando ya esté descargada
@@ -346,15 +349,40 @@ window.BCHESS_UPDATE = (function () {
       var label2 = primary ? primary.querySelector('.update-btn-label') : null;
       if (label2) label2.textContent = 'Reintentar ahora';
     } else {
-      // Estado inicial: mostrar botón "Descargar e instalar"
+      // Estado inicial: mostrar botón "Descargar e instalar" (Desktop) o "Descargar Desktop" (Web)
       if (pWrap) pWrap.classList.add('hidden');
       if (errWrap) errWrap.classList.add('hidden');
       if (primary) {
         primary.classList.remove('hidden');
         var label3 = primary.querySelector('.update-btn-label');
-        if (label3) label3.textContent = 'Descargar e instalar';
+        if (label3) {
+          if (isDesktop) {
+            label3.textContent = 'Descargar e instalar';
+            primary.onclick = function() { startInstalling(); };
+          } else {
+            // Web: mostrar botón que abre diálogo con información
+            label3.textContent = 'Ver versiones';
+            primary.onclick = function() {
+              showWebDownloadDialog(ver);
+            };
+          }
+        }
       }
     }
+    if (typeof window.setScreen === 'function') window.setScreen('update');
+    else if (window.__setScreen) window.__setScreen('update');
+  }
+
+  // Diálogo para web: muestra opciones de descarga
+  function showWebDownloadDialog(latestVer) {
+    var ok = confirm('La versión web ya está actualizada (v' + latestVer + ').' +
+      '\n\n¿Quieres descargar la versión Desktop para Windows?\n\n' +
+      'Esta es una app independiente que puedes ejecutar offline.' +
+      '\n\nPulsa Aceptar para ir a la página de descargas.');
+    if (ok) {
+      window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe', '_blank');
+    }
+  }
     if (typeof window.setScreen === 'function') window.setScreen('update');
     else if (window.__setScreen) window.__setScreen('update');
   }
