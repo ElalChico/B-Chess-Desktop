@@ -12,7 +12,7 @@
 
 [![Descargar B-Chess Desktop](https://img.shields.io/badge/Descargar-B--Chess--Desktop--Setup.exe-2ea043?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe)
 
-**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.60**)
+**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.61**)
 
 [![Última versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
@@ -48,7 +48,7 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este reposi
 - **Perfil HUD** — rediseño serio tipo juego: avatar octogonal, estadísticas estilo HUD.
 - **Botón "Configurar IA"** — engranaje compacto que no tapa los otros botones del panel.
 - **Al finalizar la partida**, desaparecen los botones "Tablas" y "Rendirse" (no aplican al revisar historial).
-- **Revisión de partidas**: mantén pulsado "Siguiente" para avanzar el historial más rápido.
+- **Revisión de partidas**: mantén pulsado "Siguiente" para avanzar el historial más rápido; al salir de la revisión vuelves a la pestaña del perfil que estabas viendo.
 
 ## Instalación
 
