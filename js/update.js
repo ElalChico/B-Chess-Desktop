@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.62'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.63'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -35,7 +35,7 @@ window.BCHESS_UPDATE = (function () {
     return v || CURRENT_VERSION;
   }
 
-  // Notas de la versión v2.2.62 (editar en cada release)
+  // Notas de la versión v2.2.63 (editar en cada release)
   var RELEASE_NOTES = [
     { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
     { type: 'feat', text: 'Conexión exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
@@ -100,7 +100,13 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Botón "Configurar IA" (engranaje) movido al panel de botones abajo; botón "Ocultar panel" ahora visible.' },
     { type: 'fix', text: 'SVG del engranaje corregido (path válido, sin errores de renderizado).' },
     { type: 'feat', text: 'Botón de reproducción automática: ahora se convierte en pausa al reproducir (icono de dos barras).' },
-    { type: 'feat', text: 'Estilo de reloj: nueva opción en ajustes (Borde / Relleno) con vista previa; en modo Relleno el reloj se pinta de verde en tu turno y rojo al agotarse el tiempo, con letras negras.' }
+    { type: 'feat', text: 'Estilo de reloj: nueva opción en ajustes (Borde / Relleno) con vista previa; en modo Relleno el reloj se pinta de verde en tu turno y rojo al agotarse el tiempo, con letras negras.' },
+    { type: 'fix', text: 'Botones más grandes en toda la app para mejor usabilidad táctil y de escritorio.' },
+    { type: 'fix', text: 'Perfil superior sin brillos ni neones (estilo plano y profesional).' },
+    { type: 'fix', text: 'Alias s4møth más grande y verde lima, sin brillo ni animación.' },
+    { type: 'fix', text: 'About reescrito: la función principal es P2P/LAN; la IA es opción secundaria para practicar.' },
+    { type: 'fix', text: 'Ajustes: conjunto de piezas movido al lado derecho junto al tema del tablero.' },
+    { type: 'fix', text: 'README reestructurado: info del APK primero, cuadro de versiones (desktop/web/apk) abajo de descargas, IA como opción secundaria.' }
   ];
 
   function registerSW() {

@@ -1,8 +1,9 @@
 # B-Chess Desktop
 
-**B-Chess en el escritorio**: el mismo motor y las mismas piezas que el [B-Chess APK](https://github.com/ElalChico/B-Chess) (`app/`) — **la misma app, versión móvil para Android**. El APK incluye **Bluetooth** (SPP clásico), que en la versión PC no está disponible. Esta repositorio es SOLO la versión PC/Windows.
+**B-Chess**: el mismo motor y las mismas piezas en dos versiones: **APK para Android** (con Bluetooth) y **Desktop para Windows** (esta aplicación). Son la misma app, adaptada a cada plataforma.
 
-> Este repositorio es SOLO la versión PC. El repositorio del APK es [ElalChico/B-Chess](https://github.com/ElalChico/B-Chess).
+> El repositorio del APK (versión móvil con Bluetooth) es [ElalChico/B-Chess](https://github.com/ElalChico/B-Chess).  
+> Este repositorio es SOLO la versión PC/Windows.
 
 ## Descarga
 
@@ -18,6 +19,16 @@
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
 [![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-blue.svg?style=flat-square)](LICENSE)
 
+### Cuadro de versiones
+
+| Versión | Plataforma | Bluetooth | LAN | P2P | Descarga |
+|---------|------------|-----------|-----|-----|----------|
+| **B-Chess Desktop** | Windows (.exe) | ❌ No | ✅ Sí | ✅ Sí | [Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) |
+| **B-Chess Web** | Navegador (PWA) | ❌ No | ❌ No | ✅ Sí | [elalchico.github.io/B-Chess-Desktop/](https://elalchico.github.io/B-Chess-Desktop/) |
+| **B-Chess APK** | Android (.apk) | ✅ Sí | ✅ Sí | ✅ Sí | [Repo del APK](https://github.com/ElalChico/B-Chess) |
+
+> **La versión web es la versión Desktop adaptada para el navegador** — no es la APK. No tiene acceso a sockets TCP (LAN deshabilitada) ni a Bluetooth (SPP clásico). Para esas funciones usa el .exe de Windows o el APK de Android.
+
 ## PRUÉBALO AHORA EN EL NAVEGADOR (versión web)
 
 <a href="https://elalchico.github.io/B-Chess-Desktop/"><img src="https://img.shields.io/badge/PRU%C3%89BALO%20AHORA%20EN%20EL%20NAVEGADOR-WEB%20P2P-1f6feb?style=for-the-badge&logo=githubpages&logoColor=white&labelColor=1552c9" alt="Pruébalo ahora en el navegador" /></a>
@@ -30,9 +41,11 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este reposi
 
 ## Qué es
 
-- **VS IA** — motor **Stockfish** adaptado con fuerza ajustable (~400–3190 Elo, 10 niveles).
+B-Chess es una aplicación para jugar ajedrez principalmente **por P2P (Internet) y LAN (red local)**. También puedes practicar contra la IA (Stockfish) como opción secundaria.
+
 - **En línea P2P** — salas de 6 caracteres, conexión directa dispositivo↔dispositivo vía WebRTC, compatible con el APK móvil (mismo protocolo `v:2`). **Funciona también en la versión web**.
 - **LAN / Red local** — juega PC↔PC y PC↔APK por **TCP directo** (puerto 5891), sin Internet. El anfitrión ve su IP local con un toque; el invitado solo introduce `IP:puerto`. **Solo en la app de escritorio (.exe), no en la versión web.**
+- **VS IA** — motor **Stockfish** adaptado con fuerza ajustable (~400–3190 Elo, 10 niveles). Opción secundaria para practicar.
 - **Torneos** — partidas individuales o por rondas con colores alternados y marcador.
 - **Historial local** — PGN + miniaturas + estadísticas gráficas (resumen, flujo, aperturas, progreso, resultados por color) con gráficos grandes en tarjetas iguales.
 - **Premove** — encadena jugadas por adelantado como en Lichess. **Ilimitado** (sin límite de 4-5 jugadas), se cancela al hacer clic fuera del tablero y se cancela automáticamente si el rival te deja en jaque. Permite defensa sobre pieza propia.
@@ -82,19 +95,13 @@ npm run release              # build + publica release en GitHub (requiere GH_TO
 
 ## Conexión: modos disponibles
 
-| Modo | Web (GitHub Pages) | .exe (Electron) | Descripción |
-|------|--------------------|-----------------|-------------|
-| **P2P (Internet)** | ✅ Funciona | ✅ Funciona | Código de 6 caracteres, WebRTC + Firebase signaling. Compatible PC↔PC y PC↔APK. |
-| **LAN (IP Local)** | ❌ Deshabilitada (no disponible) | ✅ Funciona | TCP directo puerto 5891. Compatible PC↔PC y PC↔APK. Requiere red local. |
-| **Bluetooth** | ❌ No existe | ❌ No existe | Web Bluetooth API solo soporta BLE (no SPP clásico). |
+| Modo | Web (GitHub Pages) | .exe (Electron) | APK (Android) | Descripción |
+|------|--------------------|-----------------|-------------|-------------|
+| **P2P (Internet)** | ✅ Funciona | ✅ Funciona | ✅ Funciona | Código de 6 caracteres, WebRTC + Firebase signaling. Compatible PC↔PC y PC↔APK. |
+| **LAN (IP Local)** | ❌ Deshabilitada | ✅ Funciona | ✅ Funciona | TCP directo puerto 5891. Compatible PC↔PC y PC↔APK. Requiere red local. |
+| **Bluetooth** | ❌ No existe | ❌ No existe | ✅ Sí (SPP clásico) | Web Bluetooth API solo soporta BLE (no SPP clásico). |
 
 > El .exe conserva LAN; la versión web (GitHub Pages/PWA) solo ofrece P2P. LAN en la web está **deshabilitada a propósito** (los navegadores no exponen sockets TCP).
-
-## Motores IA disponibles
-
-| Motor | Tipo | Rango Elo | Control | Comentario |
-|-------|------|-----------|---------|------------|
-| **Stockfish** (incluido) | AB + NNUE | ~400 – 3190 | `UCI_LimitStrength` + Skill 0–20 | Estándar, cubre todo el rango. |
 
 ## Licencia
 

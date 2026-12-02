@@ -33,36 +33,12 @@
   position: relative; width: 180px; height: 180px;
   flex-shrink: 0; overflow: hidden; border-radius: 50%;
 }
-.about-avatar-wrap::after {
-  content: ''; position: absolute; left: 0; right: 0; top: -26px; height: 26px;
-  background: linear-gradient(180deg, transparent, rgba(168,216,190,.16), transparent);
-  animation: hack-scan 3.6s linear infinite; pointer-events: none;
-}
-@keyframes hack-scan { to { top: 180px; } }
 .about-info { flex: 1; min-width: 0; }
 .about-name { font-size: 28px; font-weight: 900; color: var(--text); margin-bottom: 4px; }
 .about-alias {
   position: relative; display: inline-block; margin: 0 0 6px;
-  font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 2px;
-  color: #a8d8be; animation: hack-flicker 5s steps(1) infinite;
-}
-.about-alias::after {
-  content: attr(data-text); position: absolute; left: 1px; top: 0;
-  color: #7fd0a0; opacity: .55; clip-path: inset(0 0 55% 0);
-  animation: hack-glitch 3.4s steps(1) infinite;
-}
-@keyframes hack-flicker {
-  0%, 92%, 100% { opacity: 1; }
-  93% { opacity: .45; }
-  94% { opacity: 1; }
-  96% { opacity: .7; }
-}
-@keyframes hack-glitch {
-  0%, 88%, 100% { transform: translate(0, 0); opacity: 0; }
-  89% { transform: translate(2px, -1px); opacity: .7; }
-  91% { transform: translate(-2px, 1px); opacity: .5; }
-  93% { transform: translate(1px, 0); opacity: .6; }
-  95% { opacity: 0; }
+  font-family: var(--font-mono); font-size: 24px; font-weight: 800; letter-spacing: 2px;
+  color: #a8d8be;
 }
 
 .about-role { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
