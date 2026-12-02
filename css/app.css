@@ -906,8 +906,9 @@ body.full-board .side-rail { display: none !important; }
 .cat-vector { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 20px rgba(0,0,0,.5)); }
 
 /* Éxito: GIF del gatito Wi-Fi sobre fondo negro puro (#000) */
-.cat-gif { display: none; }
-.conn-anim.success .cat-gif {
+.cat-gif, .cat-gif-lost { display: none; }
+.conn-anim.success .cat-gif,
+.conn-anim.static-red .cat-gif-lost {
   display: block;
   width: 300px; height: auto; max-width: 72vw;
   background: #000;                 /* fondo negro */
@@ -916,8 +917,10 @@ body.full-board .side-rail { display: none !important; }
   box-shadow: 0 14px 34px rgba(0,0,0,.65);
   animation: none;                   /* el GIF ya tiene su propio movimiento */
 }
-.conn-anim.success .cat-vector { display: none; }
-.conn-anim.success .conn-cat-sprite { animation: none; width: auto; height: auto; background: transparent; }
+.conn-anim.success .cat-vector,
+.conn-anim.static-red .cat-vector { display: none; }
+.conn-anim.success .conn-cat-sprite,
+.conn-anim.static-red .conn-cat-sprite { animation: none; width: auto; height: auto; background: transparent; }
 .cat-eyes { transform-origin: 110px 104px; animation: cat-blink 4.6s ease-in-out infinite; }
 .cat-tail { transform-origin: 150px 180px; animation: cat-tail-swish 2.6s ease-in-out infinite; }
 .cat-ear-l { transform-origin: 66px 80px; animation: cat-ear-l 3.4s ease-in-out infinite; }

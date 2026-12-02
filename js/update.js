@@ -38,6 +38,8 @@ window.BCHESS_UPDATE = (function () {
   // Notas de la versión v2.2.58 (editar en cada release)
   var RELEASE_NOTES = [
     { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
+    { type: 'feat', text: 'Conexión exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
+    { type: 'feat', text: 'Conexión perdida/fallida: GIF del gato con el cable roto sobre fondo negro (#000).' },
     { type: 'fix', text: 'Conexión P2P: el overlay se cierra SIEMPRE con el botón × (o clic), aunque se muestre por otra vía; botón de cerrar con icono SVG profesional.' },
     { type: 'feat', text: 'Perfil: botón IMPORTAR HISTORIAL — compatible con B-Chess Desktop/APK/PWA, GM-3000 y GM-2000 (JSON o PGN), con deduplicación y vista previa.' },
     { type: 'feat', text: 'Tarjetas de partidas: botón de favoritos es un alfiler y el footer indica "vs <rival>".' },
