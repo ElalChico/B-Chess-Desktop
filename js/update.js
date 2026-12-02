@@ -1,4 +1,4 @@
-﻿/*
+/*
  * B-Chess Desktop Â· Actualizador
  * - Electron: autoUpdater nativo (GitHub Releases).
  * - Abre la pantalla #screen-update con novedades, progreso, error y botÃ³n para reinstalar.
@@ -115,7 +115,11 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', 'text': 'Perfil: footer del grid muestra "Jugador1 vs Jugador2" con colores segÃºn resultado.' },
     { type: 'fix', 'text': 'AnimaciÃ³n versiÃ³n: cajas de versiÃ³n en update screen con animaciÃ³n tipo "cÃ³digo escaneado" (verde para nueva versiÃ³n, azul para actual).' },
     { type: 'fix', 'text': 'Novedades compactadas: menos espacio entre items, texto mÃ¡s pequeÃ±o en el card de actualizaciÃ³n.' },
-    { type: 'fix', 'text': 'Web vs Desktop: en web, el botÃ³n del update screen muestra "Ver versiones" con diÃ¡logo confirmatorio (no botÃ³n directo de descarga).' }
+    { type: 'fix', 'text': 'Web vs Desktop: en web, el botÃ³n del update screen muestra "Ver versiones" con diÃ¡logo confirmatorio (no botÃ³n directo de descarga).' },
+    { type: 'fix', text: 'Ajustes: Conjunto de piezas ahora DEBAJO del tablero (a lo ancho); tema del tablero queda al lado derecho.' },
+    { type: 'fix', text: 'Ajustes: tablero de vista previa cuadrado garantizado (170x170, aspect-ratio 1, no se estira).' },
+    { type: 'fix', text: 'Barra lateral: tooltips (nombres) solo visibles al pasar el mouse; por defecto solo iconos.' },
+    { type: 'fix', text: 'Tablero completo + Pantalla completa: relojes con z-index alto - nunca quedan debajo de la barra lateral ni de otros elementos.' }
   ];
 
   function registerSW() {

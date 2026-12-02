@@ -1,4 +1,4 @@
-﻿# B-Chess Desktop
+# B-Chess Desktop
 
 **B-Chess**: el mismo motor y las mismas piezas en dos versiones: **APK para Android** (con Bluetooth) y **Desktop para Windows** (esta aplicaciÃ³n). Son la misma app, adaptada a cada plataforma.
 
