@@ -2933,3 +2933,51 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .stat-pill.loss { color: #e8a5a0; }
 .stat-total { color: var(--muted); font-size: 11px; font-family: var(--font-mono); margin-left: 2px; }
 
+/* ===== Botón play/pause de reproducción automática ===== */
+#btn-play-auto .pause-icon { display: none; }
+#btn-play-auto.playing .play-icon { display: none; }
+#btn-play-auto.playing .pause-icon { display: block; }
+
+/* ===== Estilos de reloj: relleno de fondo ===== */
+.clock.clock-fill.active {
+  background: var(--clock-active-fill, #4caf50);
+  color: #000;
+}
+.clock.clock-fill.warn {
+  background: var(--clock-warn-fill, #f59e0b);
+  color: #000;
+}
+.clock.clock-fill.critical {
+  background: var(--clock-crit-fill, #e86454);
+  color: #000;
+}
+.clock.clock-fill.active.warn,
+.clock.clock-fill.active.critical {
+  animation: none !important;
+}
+
+/* ===== Opción de tipo de reloj en ajustes ===== */
+.clock-style-select {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-top: 6px;
+}
+.clock-style-option {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px; background: var(--panel-2); border: 2px solid var(--line-2);
+  border-radius: 10px; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.clock-style-option.selected {
+  border-color: var(--accent);
+  background: rgba(143,182,216,.08);
+}
+.clock-style-option .clock-preview {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 70px; min-height: 44px; padding: 6px 10px; border-radius: 6px;
+  font-family: var(--font-mono); font-size: 14px; font-weight: 800;
+}
+.clock-style-option .clock-preview.active { color: #000; background: #4caf50; }
+.clock-style-option .clock-preview.warn { color: #000; background: #f59e0b; }
+.clock-style-option span.clock-label { font-size: 11px; color: var(--muted); }
+.clock-style-option.selected .clock-label { color: var(--accent-strong); font-weight: 700; }
+.clock-style-option .text-info { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: center; line-height: 1.3; }
+

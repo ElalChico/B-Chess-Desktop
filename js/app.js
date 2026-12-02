@@ -109,6 +109,7 @@
       showLegalMoves: true,
       showCheck: true,
       showLastMove: true,
+      clockStyle: 'border',
       privacy: { sharePhoto: true, shareIdentity: true, shareStats: true, shareHistory: true }
     },
     game: null,
@@ -1110,9 +1111,10 @@
     var turnUs = S.game && !S.gameOver ? S.game.turn() === us : false;
 
     function clockCls(el, ms, active) {
-      el.classList.remove('active', 'warn', 'critical', 'lowtime');
+      el.classList.remove('active', 'warn', 'critical', 'lowtime', 'clock-fill');
       if (!S.timeMs) return;
       if (active) el.classList.add('active');
+      if (S.settings.clockStyle === 'fill') el.classList.add('clock-fill');
       if (ms <= 10000) { el.classList.add('critical', 'lowtime'); }
       else if (ms <= 30000) { el.classList.add('warn', 'lowtime'); }
     }
@@ -2299,6 +2301,7 @@
     syncSeg('#seg-color-online', S.settings.colorOnline);
     syncSeg('#seg-soundpack', S.settings.soundPack || 'gm');
     syncSeg('#seg-premove-style', (S.settings && S.settings.premoveStyle) || 'movefull');
+    syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'border');
 
     var speedSel = $('#ai-speed');
     if (speedSel) speedSel.value = S.settings.aiSpeed || 'normal';
@@ -3386,6 +3389,10 @@
     bindSeg('#seg-premove-style', function (v) {
       S.settings.premoveStyle = v;
       saveSettings(); renderSettingsUI(); renderBoard();
+    });
+    bindSeg('#seg-clock-style', function (v) {
+      S.settings.clockStyle = v;
+      saveSettings(); updateClockDisplay();
     });
     var premoveToggle = $('#toggle-premove');
     if (premoveToggle) premoveToggle.addEventListener('click', function () {

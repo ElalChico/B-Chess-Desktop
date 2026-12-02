@@ -61,7 +61,7 @@
             </div>
             <div class="home-footer">
               <span id="home-conn-state" class="home-conn-state" data-dev="home-conn-state"><span class="conn-dot"></span>P2P desconectado</span>
-              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.61</span>
+              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.62</span>
 <span id="home-update-badge" class="update-badge hidden" title="Actualización disponible">↑ Nueva versión</span>
             </div>
           </div>
@@ -569,7 +569,22 @@
                 <label class="form-label">Coordenadas del tablero</label>
                 <button id="toggle-coordinates" class="toggle on" role="switch" aria-checked="true">ON</button>
               </div>
-              <div class="form-block row" data-dev="settings-legal-moves">
+                            <div class="form-block row" data-dev="settings-clock-style">
+                <label class="form-label">Estilo de reloj</label>
+                <div class="clock-style-select" id="seg-clock-style" data-dev="seg-clock-style">
+                  <button data-v="border" class="clock-style-option selected">
+                    <div class="clock-preview">5:00</div>
+                    <span class="clock-label">Borde</span>
+                    <p class="text-info">Solo el borde cambia de color</p>
+                  </button>
+                  <button data-v="fill" class="clock-style-option">
+                    <div class="clock-preview active">5:00</div>
+                    <span class="clock-label">Relleno</span>
+                    <p class="text-info">Fondo verde en tu turno, rojo si se agota el tiempo</p>
+                  </button>
+                </div>
+              </div>
+<div class="form-block row" data-dev="settings-legal-moves">
                 <label class="form-label">Movimientos legales</label>
                 <button id="toggle-legal-moves" class="toggle on" role="switch" aria-checked="true">ON</button>
               </div>
@@ -625,7 +640,7 @@
                 <div class="settings-card card-update">
                   <div class="settings-card-title">Actualización</div>
                   <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.61</span>
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.62</span>
                     <span id="update-arrow" style="color:var(--muted);">→</span>
                     <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Checking…</span>
                   </div>
@@ -676,7 +691,7 @@
                     <span class="update-notice-title">Nueva versión disponible</span>
                   </div>
                   <div class="update-notice-body">
-                    <span class="update-notice-current" id="update-notice-current">v2.2.61</span>
+                    <span class="update-notice-current" id="update-notice-current">v2.2.62</span>
                     <span class="update-notice-arrow">→</span>
                     <span class="update-notice-latest" id="update-notice-latest">vX.Y.Z</span>
                   </div>
@@ -699,7 +714,7 @@
                 <!-- ===== ACERCA DE (tarjeta coloreada) ===== -->
                 <div class="settings-card card-about">
                   <div class="settings-card-title">Acerca de</div>
-                  <p class="settings-card-text">B-Chess Desktop v2.2.61 — © 2026 Elal Chico</p>
+                  <p class="settings-card-text">B-Chess Desktop v2.2.62 — © 2026 Elal Chico</p>
                   <div class="settings-card-links">
                     <button id="btn-about-developer" class="btn btn-small btn-primary" data-dev="btn-about-developer" style="font-weight:700;">
                       Acerca del desarrollador
@@ -764,7 +779,7 @@
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
-                  <p class="about-text">B-Chess Desktop v2.2.61 — © 2026 Elal Chico</p>
+                  <p class="about-text">B-Chess Desktop v2.2.62 — © 2026 Elal Chico</p>
                 </div>
               </div>
               <div class="about-footer">
@@ -829,7 +844,8 @@
                   <svg viewBox="0 0 16 16"><path d="M11 3L5.5 8 11 13z" fill="currentColor"/></svg>
                 </button>
                 <button id="btn-play-auto" class="icon-small" title="Reproducción automática" aria-label="Reproducción automática" data-dev="btn-play-auto">
-                  <svg viewBox="0 0 16 16"><polygon points="4,3 13,8 4,13" fill="currentColor"/></svg>
+                  <svg class="play-icon" viewBox="0 0 16 16"><polygon points="4,3 13,8 4,13" fill="currentColor"/></svg>
+                  <svg class="pause-icon" viewBox="0 0 16 16"><rect x="5" y="3" width="2" height="10" fill="currentColor"/><rect x="9" y="3" width="2" height="10" fill="currentColor"/></svg>
                 </button>
                 <button id="btn-ply-next" class="icon-small" title="Siguiente" aria-label="Siguiente" data-dev="btn-ply-next">
                   <svg viewBox="0 0 16 16"><path d="M5 3l5.5 5L5 13z" fill="currentColor"/></svg>
