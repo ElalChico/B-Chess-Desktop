@@ -20,7 +20,7 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada cambio de este rep
 
 [![Descargar B-Chess Desktop](https://img.shields.io/badge/Descargar-B--Chess--Desktop--Setup.exe-2ea043?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe)
 
-**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión)
+**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.58**)
 
 [![Última versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
@@ -41,6 +41,7 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada cambio de este rep
 - **Historial** con vistas Tarjetas / Compacta / Lista.
 - **Importar historial** desde B-Chess Desktop / APK / PWA, **GM-3000** y **GM-2000** (JSON o PGN, con archivo, pegado o nuestro formato) y **duplicados detectados**.
 - **Favoritos con nota** — marca partidas con alfiner y añade una nota propia desde un modal.
+- **Conexión P2P con gato vectorial** — animación SVG fluida (respira, parpadea, cola móvil), sin píxeles ni fondo, en verde/ámbar/rojo según el estado.
 - **Panel de movimientos colapsable** para dar todo el ancho al tablero.
 - **Perfil HUD** — rediseño serio tipo juego: avatar octogonal, estadísticas estilo HUD.
 

@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.57'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.58'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -35,8 +35,16 @@ window.BCHESS_UPDATE = (function () {
     return v || CURRENT_VERSION;
   }
 
-  // Notas de la versión v2.2.57 (editar en cada release)
+  // Notas de la versión v2.2.58 (editar en cada release)
   var RELEASE_NOTES = [
+    { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
+    { type: 'fix', text: 'Conexión P2P: el overlay se cierra SIEMPRE con el botón × (o clic), aunque se muestre por otra vía; botón de cerrar con icono SVG profesional.' },
+    { type: 'feat', text: 'Perfil: botón IMPORTAR HISTORIAL — compatible con B-Chess Desktop/APK/PWA, GM-3000 y GM-2000 (JSON o PGN), con deduplicación y vista previa.' },
+    { type: 'feat', text: 'Tarjetas de partidas: botón de favoritos es un alfiler y el footer indica "vs <rival>".' },
+    { type: 'fix', text: 'Estadísticas: tabla con indicadores propios (píldoras V/T/D, winrate coloreado) — sin neón ni brillos, y cero fuentes itálicas.' },
+    { type: 'fix', text: 'Setup: 4 iconos SVG en lugar de emojis; botón "Configurar IA" en píldora de una línea; pantalla de setup ya no se cuela sobre Ajustes.' },
+    { type: 'feat', text: 'Acerca de: sin neón en el marco del avatar (scan sutil), alias s4møth con animación hack (glitch + flicker).' },
+    { type: 'feat', text: 'README con botón en MAYÚSCULAS a la versión web (GitHub Pages) y notas de importación/favoritos.' },
     { type: 'fix', text: 'Toast de actualización: al detectar nueva versión, sale una notificación flotante (facebook-style) abajo a la derecha; clic lleva a la pantalla de actualización.' },
     { type: 'fix', text: 'Tars de partidas: el tablerito ya no está tapado; badge y footer ahora son franjas estáticas (arriba y abajo del board).' },
     { type: 'fix', text: 'Tars de partidas: el botón de favoritos es un alfiler, más grande (28px).' },
