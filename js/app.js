@@ -792,6 +792,11 @@
 
     updateMoveList();
     checkGameEnd(result, fromRemote);
+    // Si el rival movió y nos deja en jaque, cancelar todos los premoves (lichess/chess.com behavior)
+    if (fromRemote && S.game.in_check() && S.premoveQueue.length > 0) {
+      S.premoveQueue = [];
+      renderBoard();
+    }
     renderBoard();
     updateClockDisplay();
     updateStatusLine();
@@ -806,10 +811,10 @@
       // Pequeño delay para que se vea fluido; la cola se ejecuta en cadena
       setTimeout(function() {
         if (S.gameOver || !isLocalTurn()) return;
-        // Ejecutamos en cadena (hasta 20) sin bloquear la transparencia de la UI;
-        // si una jugada se vuelve ilegal, executeMove/makeMove ya limpian la cola.
+        // Ejecutamos en cadena sin límite artificial; si una jugada se vuelve ilegal,
+        // executeMove/makeMove ya limpian la cola.
         var guard = 0;
-        while (S.premoveQueue.length > 0 && isLocalTurn() && !S.gameOver && guard < 20) {
+        while (S.premoveQueue.length > 0 && isLocalTurn() && !S.gameOver && guard < 1000) {
           guard++;
           var pm = S.premoveQueue[0];
           S.premoveQueue.shift();
@@ -4032,7 +4037,17 @@
     if (S.gameOver || !S.game || S.countdownTick !== null) return;
     
     var cell = e.target.closest ? e.target.closest('.square') : null;
-    if (!cell) return;
+    if (!cell) {
+      // Clic fuera del tablero: cancelar premove en construcción
+      if (!isLocalTurn() && S.settings.premove && S.premoveQueue.length > 0) {
+        var last = S.premoveQueue[S.premoveQueue.length - 1];
+        if (last && last.to === null) {
+          S.premoveQueue.pop();
+          renderBoard();
+        }
+      }
+      return;
+    }
     var sq = parseInt(cell.dataset.square, 10);
     var alg = sqToAlgebraic(sq);
     // Pieza según posición visual: superpone la cola de premoves (FEN real queda ignorada para premove).
@@ -4111,6 +4126,12 @@
 
     // Sin premove en construcción: iniciar uno nuevo tocando una pieza propia
     if (isOwn) {
+      // Si estamos en jaque, los premoves se cancelan automáticamente (como en lichess/chess.com)
+      if (S.game.in_check()) {
+        S.premoveQueue = [];
+        renderBoard();
+        return;
+      }
       S.premoveQueue.push({ from: sq, to: null, promotion: null });
       startDrag(e, sq);
       markPremoveFromCell(sq);
