@@ -1,6 +1,6 @@
 # B-Chess Desktop
 
-**B-Chess en el escritorio**: el mismo motor y las mismas piezas que el [B-Chess APK](https://github.com/ElalChico/B-Chess) (`app/`), una aplicación de escritorio real para Windows **y la versión web oficial**.
+**B-Chess en el escritorio**: el mismo motor y las mismas piezas que el [B-Chess APK](https://github.com/ElalChico/B-Chess) (`app/`) — **la misma app, versión móvil para Android**. El APK incluye **Bluetooth** (SPP clásico), que en la versión PC no está disponible. Esta repositorio es SOLO la versión PC/Windows.
 
 > Este repositorio es SOLO la versión PC. El repositorio del APK es [ElalChico/B-Chess](https://github.com/ElalChico/B-Chess).
 
@@ -26,7 +26,7 @@
 
 La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este repositorio. Funciona en Chrome y Edge, se instala como app propia y guarda el historial en el navegador (localStorage).
 
-> **Qué funciona en el navegador:** **P2P (Internet)** — salas de 6 caracteres por WebRTC, compatible PC↔PC y PC↔APK. **LAN (IP:puerto) NO funciona en el navegador** (los navegadores no exponen sockets TCP crudos; en la web el botón aparece como «Solo en .exe») y **Bluetooth no existe** en la web. Para jugar en red local usa la [descarga de escritorio (.exe)](#descarga) de arriba.
+> **Qué funciona en el navegador:** **P2P (Internet)** — salas de 6 caracteres por WebRTC, compatible PC↔PC y PC↔APK. **LAN (IP:puerto) NO funciona en el navegador** (los navegadores no exponen sockets TCP crudos; en la web el botón aparece como «Solo en .exe») y **Bluetooth no existe en la web** (el APK sí lo tiene). Para jugar en red local usa la [descarga de escritorio (.exe)](#descarga) de arriba o el [APK de Android](https://github.com/ElalChico/B-Chess) para Bluetooth.
 
 ## Qué es
 
@@ -58,7 +58,7 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este reposi
 2. Ejecuta `B-Chess-Desktop-Setup.exe`. Se crea en el menú Inicio con su icono.
 3. **Actualizaciones automáticas:** al instalarse, la app comprueba automáticamente los releases de este repo; cuando se publica una versión nueva, la app la descarga e instala **sin desinstalar** — tu historial, avatar y ajustes se conservan. Las actualizaciones usan un `blockmap` (descarga solo lo que cambia).
 
-> **Nota:** para partidas por LAN / PC↔APK debes usar la Opción A (la PWA en el navegador no tiene acceso a sockets TCP). Bluetooth no está disponible en escritorio.
+> **Nota:** para partidas por LAN / PC↔APK debes usar la Opción A (la PWA en el navegador no tiene acceso a sockets TCP). **Bluetooth no está disponible en escritorio ni en la web** — el APK de Android sí incluye Bluetooth (SPP clásico). Para Bluetooth, usa el [APK de Android](https://github.com/ElalChico/B-Chess).
 
 ### Opción B — PWA en el navegador
 
