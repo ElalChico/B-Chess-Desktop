@@ -3797,6 +3797,10 @@
     return null;
   }
 
+  // Último clon usado para pintar las piezas (posición visual, con premoves aplicados).
+  // Se usa para detectar el jaque sobre la posición que REALMENTE se muestra.
+  var lastVisualClone = null;
+
   function computeVisualPieces(vg) {
     const m = {};
     const files = 'abcdefgh';
@@ -3806,12 +3810,16 @@
     // Castling y promoción salen solos gracias a clone.move haciendo lo mismo que tu partida.
     var clone = new Chess();
     try {
-      if (!clone.load(flipFenTurn(vg && typeof vg.fen === 'function' ? vg.fen() : S.game.fen()))) {
+      // Carga inicial SIN flip: conserva el turno real para detectar jaque correcto.
+      if (!clone.load(vg && typeof vg.fen === 'function' ? vg.fen() : S.game.fen())) {
+        lastVisualClone = null;
         return m;
       }
     } catch (e) {
+      lastVisualClone = null;
       return m;
     }
+    lastVisualClone = clone;
     var ghostSquares = {};
     for (var i = 0; i < S.premoveQueue.length; i++) {
       var pm = S.premoveQueue[i];
@@ -3863,7 +3871,10 @@
     var lastSig = (S.settings.showLastMove !== false && lastMove) ? (lastMove.from + '>' + lastMove.to) : 'none';
     var legalOn = S.settings.showLegalMoves !== false;
     var legalSig = legalOn && atLive ? (S.legalTargets.join(',') + '@' + S.selected) : 'off';
-    var checkSq = S.settings.showCheck !== false ? detectKingCheck(vg) : null;
+    // Jaque sobre la posición VISUAL (la que se pinta): si hay premoves, el jaque
+    // debe calcularse tras aplicarlos; si no, sobre la partida real. Así el cuadro
+    // siempre cae sobre un rey, nunca sobre una pieza ajena.
+    var checkSq = S.settings.showCheck !== false ? detectKingCheck(lastVisualClone || vg) : null;
     var premoveSig = visualKey;
     var pieceSet = S.settings.pieceSet;
 

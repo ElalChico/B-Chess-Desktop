@@ -1388,6 +1388,11 @@ body.full-board .side-rail { display: none !important; }
 .home-act:hover { transform: translateY(-2px); border-color: var(--ok); background: var(--panel-3); }
 .home-act:active { transform: translateY(0) scale(.98); }
 .home-act svg { color: var(--muted); width: 30px; height: 30px; }
+.home-act-img {
+  width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--ok); background: #000; flex: 0 0 auto;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4);
+}
 .home-act:hover svg { color: var(--ok); }
 .home-act-label { font-size: 13px; font-weight: 800; letter-spacing: .3px; line-height: 1.1; text-align: center; }
 .home-act-primary { background: var(--ok-bg); border-color: var(--ok); }

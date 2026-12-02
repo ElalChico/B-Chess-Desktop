@@ -11,7 +11,7 @@ window.BCHESS_PROFILE = (function () {
   var MAX_GAMES = 50;
 
   // Alfiler de favoritos de las tarjetas de partidas (SVG, sin emojis)
-  var FAV_STAR_SVG = '<svg viewBox="0 0 24 24" class="fav-star" aria-hidden="true"><path d="M12 21.5s6.6-6.1 6.6-11.1a6.6 6.6 0 1 0-13.2 0C5.4 15.4 12 21.5 12 21.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  var FAV_STAR_SVG = '<svg viewBox="0 0 24 24" class="fav-star" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z" fill="currentColor" stroke="none"/></svg>';
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -1140,6 +1140,14 @@ window.BCHESS_PROFILE = (function () {
     bindFilterGroup('history-filters', 'history', refreshHistory);
     bindViewToggle();
 
+    // Barra superior al arrancar: foto y nombre del perfil guardado
+    try {
+      var p0 = getProfile();
+      renderAvatar(document.getElementById('top-avatar'), p0);
+      var th0 = document.getElementById('top-profile-handle');
+      if (th0) th0.textContent = p0.name || p0.handle || 'Jugador';
+    } catch (e) {}
+
     var tabGames = document.getElementById('profile-tab-games');
     var tabFav = document.getElementById('profile-tab-favorites');
     var tabStats = document.getElementById('profile-tab-stats');
@@ -1192,6 +1200,8 @@ window.BCHESS_PROFILE = (function () {
         saveProfile(p);
         editModal.classList.remove('show');
         refreshProfile();
+        // La vista previa del modal siempre muestra la foto actual
+        if (avatarPreview) renderAvatar(avatarPreview, p);
         if (window.showToast) window.showToast('Perfil guardado');
       } catch (e) {
         console.error('Error saving profile:', e);
