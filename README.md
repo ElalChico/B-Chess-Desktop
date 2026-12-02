@@ -4,17 +4,9 @@
 
 > Este repositorio es SOLO la versión PC. El repositorio del APK es [ElalChico/B-Chess](https://github.com/ElalChico/B-Chess).
 
-## ▶️ JUGAR AHORA EN EL NAVEGADOR
-
-<a href="https://elalchico.github.io/B-Chess-Desktop/"><img src="https://img.shields.io/badge/JUGAR%20AHORA-B--CHESS%20DESKTOP%20WEB-1f6feb?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1552c9" alt="Jugar B-Chess Desktop en el navegador" /></a>
-
-**[▶ JUGAR AHORA — B-CHESS DESKTOP WEB](https://elalchico.github.io/B-Chess-Desktop/)**
-
-La versión web (GitHub Pages/PWA) se actualiza sola con cada cambio de este repositorio. Funciona en Chrome y Edge, se puede instalar como app y guarda el historial en el navegador.
-
 ## Descarga
 
-### ⬇️ Descarga directa (siempre la última versión)
+### Descarga directa (siempre la última versión)
 
 <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe"><img src="https://img.shields.io/badge/DESCARGAR%20AHORA-B--Chess--Desktop--Setup.exe-2ea043?style=for-the-badge&logo=windows&logoColor=white&labelColor=106e2a" alt="Descargar ahora" /></a>
 
@@ -25,6 +17,16 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada cambio de este rep
 [![Última versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
 [![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-blue.svg?style=flat-square)](LICENSE)
+
+## PRUÉBALO AHORA EN EL NAVEGADOR (versión web)
+
+<a href="https://elalchico.github.io/B-Chess-Desktop/"><img src="https://img.shields.io/badge/PRU%C3%89BALO%20AHORA%20EN%20EL%20NAVEGADOR-WEB%20P2P-1f6feb?style=for-the-badge&logo=githubpages&logoColor=white&labelColor=1552c9" alt="Pruébalo ahora en el navegador" /></a>
+
+**[PRUÉBALO AHORA EN EL NAVEGADOR — B-CHESS DESKTOP WEB](https://elalchico.github.io/B-Chess-Desktop/)**
+
+La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este repositorio. Funciona en Chrome y Edge, se instala como app propia y guarda el historial en el navegador (localStorage).
+
+> **Qué funciona en el navegador:** **P2P (Internet)** — salas de 6 caracteres por WebRTC, compatible PC↔PC y PC↔APK. **LAN (IP:puerto) NO funciona en el navegador** (los navegadores no exponen sockets TCP crudos; en la web el botón aparece como «Solo en .exe») y **Bluetooth no existe** en la web. Para jugar en red local usa la [descarga de escritorio (.exe)](#descarga) de arriba.
 
 ## Qué es
 
