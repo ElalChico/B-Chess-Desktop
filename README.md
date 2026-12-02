@@ -12,7 +12,7 @@
 
 [![Descargar B-Chess Desktop](https://img.shields.io/badge/Descargar-B--Chess--Desktop--Setup.exe-2ea043?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe)
 
-**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.58**)
+**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.60**)
 
 [![Última versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
@@ -35,7 +35,7 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este reposi
 - **LAN / Red local** — juega PC↔PC y PC↔APK por **TCP directo** (puerto 5891), sin Internet. El anfitrión ve su IP local con un toque; el invitado solo introduce `IP:puerto`. **Solo en la app de escritorio (.exe), no en la versión web.**
 - **Torneos** — partidas individuales o por rondas con colores alternados y marcador.
 - **Historial local** — PGN + miniaturas + estadísticas gráficas (resumen, flujo, aperturas, progreso, resultados por color) con gráficos grandes en tarjetas iguales.
-- **Premove** — encadena jugadas por adelantado como en Lichess.
+- **Premove** — encadena jugadas por adelantado como en Lichess. **Ilimitado** (sin límite de 4-5 jugadas), se cancela al hacer clic fuera del tablero y se cancela automáticamente si el rival te deja en jaque. Permite defensa sobre pieza propia.
 - **Relojes** con autoridad del anfitrión y sincronización por red.
 - **Privacidad en línea** — eliges qué compartes con el rival: foto, identidad (@handle/nombre), estadísticas G/E/P e historial de partidas. Todo viene activado por defecto.
 - **Actualizaciones automáticas** — como en el APK: la app comprueba cada release y se actualiza sola, **reemplazando la instalación anterior** (sin copias viejas ocupando espacio).
@@ -43,9 +43,12 @@ La versión web (GitHub Pages/PWA) se actualiza sola con cada push a este reposi
 - **Historial** con vistas Tarjetas / Compacta / Lista.
 - **Importar historial** desde B-Chess Desktop / APK / PWA, **GM-3000** y **GM-2000** (JSON o PGN, con archivo, pegado o nuestro formato) y **duplicados detectados**.
 - **Favoritos con nota** — marca partidas con alfiner y añade una nota propia desde un modal.
-- **Conexión P2P con gato vectorial** — animación SVG fluida (respira, parpadea, cola móvil), sin píxeles ni fondo, en verde/ámbar/rojo según el estado.
+- **Conexión P2P con gato vectorial** — animación SVG fluida (respira, parpadea, cola móvil), sin píxeles ni fondo, en verde/ámbar/rojo según el estado. GIF del gatito Wi-Fi en conexión exitosa y gato con cable roto en conexión perdida (fondo negro).
 - **Panel de movimientos colapsable** para dar todo el ancho al tablero.
 - **Perfil HUD** — rediseño serio tipo juego: avatar octogonal, estadísticas estilo HUD.
+- **Botón "Configurar IA"** — engranaje compacto que no tapa los otros botones del panel.
+- **Al finalizar la partida**, desaparecen los botones "Tablas" y "Rendirse" (no aplican al revisar historial).
+- **Revisión de partidas**: mantén pulsado "Siguiente" para avanzar el historial más rápido.
 
 ## Instalación
 
