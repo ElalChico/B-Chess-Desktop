@@ -405,9 +405,22 @@ window.BCHESS_PROFILE = (function () {
       var footer = document.createElement('div');
       footer.className = 'game-card-footer';
       var modeLabel = record.mode === 'online' ? 'En línea' : 'vs IA';
+      
+      // Mostrar quién jugó con quién y el color del ganador/perdedor
+      var myColor = myColorOf(record);
+      var whiteName = escapeHtml(record.white || 'Blancas');
+      var blackName = escapeHtml(record.black || 'Negras');
+      
+      // Aplicar colores según el resultado
+      // Ganador verde, perdedor rojo
+      var winnerColor = record.result === '1-0' ? 'w' : (record.result === '0-1' ? 'b' : null);
+      
       footer.innerHTML =
         '<span class="game-card-mode">' + modeLabel + '</span>' +
-        '<span class="game-card-opp">vs ' + escapeHtml(opponentName(record, profile)) + '</span>' +
+        (winnerColor ?
+          '<span class="game-card-opp game-card-opp-winner">' + (winnerColor === 'w' ? '<span class="winner-name">' + whiteName + '</span>' : whiteName) + ' vs <span class="game-card-opp-loser">' + (winnerColor === 'b' ? '<span class="loser-name">' + blackName + '</span>' : blackName) + '</span>' :
+          '<span class="game-card-opp">vs ' + escapeHtml(opponentName(record, profile)) + '</span>'
+        ) +
         '<span class="game-card-date">' + escapeHtml(formatDate(record.date)) + '</span>';
       footer.appendChild(fav);
 
