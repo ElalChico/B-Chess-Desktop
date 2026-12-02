@@ -13,7 +13,7 @@
 
 [![Descargar B-Chess Desktop](https://img.shields.io/badge/Descargar-B--Chess--Desktop--Setup.exe-2ea043?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe)
 
-**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.62**)
+**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.64**)
 
 [![Última versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
@@ -58,6 +58,7 @@ B-Chess es una aplicación para jugar ajedrez principalmente **por P2P (Internet
 - **Favoritos con nota** — marca partidas con alfiner y añade una nota propia desde un modal.
 - **Conexión P2P con gato vectorial** — animación SVG fluida (respira, parpadea, cola móvil), sin píxeles ni fondo, en verde/ámbar/rojo según el estado. GIF del gatito Wi-Fi en conexión exitosa y gato con cable roto en conexión perdida (fondo negro).
 - **Panel de movimientos colapsable** para dar todo el ancho al tablero.
+- **Pantalla completa / Tablero completo**: el tablero mantiene siempre la perspectiva cuadrada (lado menor del contenedor), sin deformarse.
 - **Perfil HUD** — rediseño serio tipo juego: avatar octogonal, estadísticas estilo HUD.
 - **Botón "Configurar IA"** — engranaje compacto que no tapa los otros botones del panel.
 - **Reproducción automática**: el botón play se convierte en pausa al reproducir.
