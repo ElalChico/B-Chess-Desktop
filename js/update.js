@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.58'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.59'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -35,7 +35,7 @@ window.BCHESS_UPDATE = (function () {
     return v || CURRENT_VERSION;
   }
 
-  // Notas de la versión v2.2.58 (editar en cada release)
+  // Notas de la versión v2.2.59 (editar en cada release)
   var RELEASE_NOTES = [
     { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
     { type: 'feat', text: 'Conexión exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
@@ -86,7 +86,12 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'Sistema de Torneos con emparejamientos automaticos y control de relojes.' },
     { type: 'feat', text: 'Rating Glicko-2 propio con RD y volatilidad, visible en el perfil.' },
     { type: 'feat', text: 'Pestana Favoritos en el historial, con notas opcionales y estilo diferenciado.' },
-    { type: 'feat', text: 'Compatibilidad P2P Desktop con el APK mediante Firebase y WebRTC.' }
+    { type: 'feat', text: 'Compatibilidad P2P Desktop con el APK mediante Firebase y WebRTC.' },
+    { type: 'fix', text: 'Premove: ahora permite defender sobre una pieza propia (si el rival la come, tu pieza queda en esa casilla) y el jaque se calcula sobre la posición visual real.' },
+    { type: 'fix', text: 'Pantalla completa + Tablero completo: ya no se mezclan modos; al activar Tablero completo se sale de pantalla completa y el tablero deja de ponerse vertical.' },
+    { type: 'fix', text: 'Panel de juego: el botón "Configurar IA" es ahora un engranaje compacto que no tapa los botones de ocultar panel ni acciones.' },
+    { type: 'fix', text: 'Final de partida: al terminar, desaparecen los botones "Tablas" y "Rendirse" (no aplican al revisar historial).' },
+    { type: 'feat', text: 'Revisión de partidas: mantén pulsado "Siguiente" para avanzar el historial más rápido.' }
   ];
 
   function registerSW() {

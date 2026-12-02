@@ -892,6 +892,10 @@
     stopClock();
     stopAutoPlay();
     updateRailActive();
+    // Al finalizar la partida desaparecen las acciones de juego en vivo (rendirse/tablas)
+    var bd = $('#btn-offer-draw'); var br = $('#btn-resign');
+    if (bd) bd.classList.add('hidden');
+    if (br) br.classList.add('hidden');
 
     var resultTag = winner === null ? '1/2-1/2' : (winner === 'w' ? '1-0' : '0-1');
     try { S.game.header('Result', resultTag); } catch (e) {}
@@ -1435,6 +1439,8 @@
     updatePlaybackUI();
     // Mostrar acciones de juego en vivo, ocultar revisión
     $('#game-actions-live').classList.remove('hidden');
+    $('#btn-offer-draw').classList.remove('hidden');
+    $('#btn-resign').classList.remove('hidden');
     $('#game-actions-review').classList.add('hidden');
     if (S.mode === 'online') launchCountdown();
   }
@@ -2728,7 +2734,9 @@
     if (btnFullBoard) btnFullBoard.addEventListener('click', function () {
       var active = !document.body.classList.contains('full-board');
       document.body.classList.toggle('full-board', active);
+      if (active) document.body.classList.remove('fullscreen'); // no mezclar modos
       updateExitBtn(active);
+      syncFullscreenButton();
       if (S.hasBoard) renderBoard();
       syncGameLayout();
     });
@@ -3490,10 +3498,29 @@
     // Playback controls
     $('#btn-ply-first').addEventListener('click', function () { stopAutoPlay(); setViewPly(0); });
     $('#btn-ply-prev').addEventListener('click', function () { stopAutoPlay(); setViewPly(S.viewPly - 1); });
-    $('#btn-ply-next').addEventListener('click', function () { stopAutoPlay(); setViewPly(S.viewPly + 1); });
     $('#btn-ply-last').addEventListener('click', function () { stopAutoPlay(); setViewPly(S.fens.length - 1); });
     $('#btn-play-auto').addEventListener('click', toggleAutoPlay);
     $('#playback-speed').addEventListener('change', function () { setPlaybackSpeed(this.value); });
+
+    // Botón "Siguiente" con avance rápido al mantener presionado
+    var nextBtn = $('#btn-ply-next');
+    var nextHold = false, nextTimer = null;
+    var stopNextRepeat = function () { nextHold = false; if (nextTimer) { clearInterval(nextTimer); nextTimer = null; } };
+    nextBtn.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      nextHold = true;
+      stopAutoPlay();
+      var sp = parseFloat(document.getElementById('playback-speed')?.value || '1');
+      var ms = Math.max(50, Math.round(200 / sp));
+      nextTimer = setInterval(function () { setViewPly(S.viewPly + 1); }, ms);
+      setViewPly(S.viewPly + 1); // primer avance inmediato
+    });
+    nextBtn.addEventListener('mouseup', stopNextRepeat);
+    nextBtn.addEventListener('mouseleave', stopNextRepeat);
+    nextBtn.addEventListener('click', function (e) {
+      if (nextHold) { e.stopImmediatePropagation(); return; }
+      stopAutoPlay(); setViewPly(S.viewPly + 1);
+    });
 
     document.addEventListener('keydown', function (e) {
       if (!S.game) return;
@@ -3964,7 +3991,16 @@
       }
       // Tras el flip inicial el clon está en tu color; cada move simulado alterna el turno y lo devolvemos al tuyo.
       // No se invierte antes del movimiento propuesto: ya está en tu color.
-      var next = clone.move({ from: sqToAlgebraic(fromIdx), to: sqToAlgebraic(toIdx), promotion: promo || undefined });
+      var fromAlg = sqToAlgebraic(fromIdx);
+      var toAlg = sqToAlgebraic(toIdx);
+      var next;
+      // Defensa preventiva: si en el destino hay una de TUS piezas (el rival puede comerla
+      // y quieres reponerla en esa casilla), se permite "reemplazar" la pieza propia al premover.
+      var dest = clone.get(toAlg);
+      if (dest && dest.color === clone.turn()) {
+        clone.remove(toAlg);
+      }
+      next = clone.move({ from: fromAlg, to: toAlg, promotion: promo || undefined });
       return !!next;
     } catch (e) { return false; }
   }

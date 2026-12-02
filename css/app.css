@@ -2849,14 +2849,15 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 /* ===== Botón contextual "Configurar IA" / "Volver a la sala" ===== */
 .back-config-btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 9px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 8px; border-radius: 9px;
   background: rgba(143,182,216,.1); border: 1px solid var(--accent);
   color: var(--accent-strong); font-family: var(--font-body);
-  font-size: 10px; font-weight: 800; letter-spacing: .2px; white-space: nowrap;
+  font-size: 10px; font-weight: 800; letter-spacing: .2px;
   cursor: pointer; transition: background-color .15s, border-color .15s, color .15s;
 }
-.back-config-btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.back-config-btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.back-config-btn .back-config-label { display: none; } /* solo ícono visible */
 .back-config-btn:hover { background: var(--accent-dim); border-color: var(--accent-strong); color: #fff; }
 .back-config-btn.hidden { display: none; }
 
