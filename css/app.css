@@ -20,7 +20,7 @@
   --warn: #c9a227;
   --warn-bg: rgba(201, 162, 39, 0.12);
   --crit: #d08d82;
-  --clock-active: #6fae8f;
+  --clock-active: #2fd36f;
   --clock-low: #d08d82;
   --sq-light: #f0d9b5;
   --sq-dark: #b58863;
@@ -629,7 +629,7 @@ body {
   background: var(--panel-3); border: 1px solid var(--line-2); border-radius: 10px;
   padding: 8px 16px; min-width: 96px; text-align: center; margin-left: auto; transition: color .15s, border-color .15s, box-shadow .15s;
 }
-.clock.active { color: var(--clock-active); border-color: var(--clock-active); box-shadow: 0 0 12px rgba(76,175,80,.25); }
+.clock.active { color: var(--clock-active); border-color: var(--clock-active); box-shadow: 0 0 12px rgba(47,211,111,.4); }
 .clock.warn { color: var(--clock-low); border-color: var(--clock-low); box-shadow: 0 0 12px rgba(245,158,11,.25); }
 .clock.lowtime { color: var(--crit); border-color: var(--crit); box-shadow: 0 0 12px rgba(208,141,130,.25); }
 .clock.lowtime.warn { color: var(--clock-low); border-color: var(--clock-low); box-shadow: 0 0 12px rgba(245,158,11,.25); }
@@ -3090,7 +3090,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 /* ===== Estilos de reloj: relleno de fondo ===== */
 .clock.clock-fill.active {
-  background: var(--clock-active-fill, #4caf50);
+  background: var(--clock-active-fill, #2fd36f);
   color: #000;
 }
 .clock.clock-fill.warn {
@@ -3125,7 +3125,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   min-width: 70px; min-height: 44px; padding: 6px 10px; border-radius: 6px;
   font-family: var(--font-mono); font-size: 14px; font-weight: 800;
 }
-.clock-style-option .clock-preview.active { color: #000; background: #4caf50; }
+.clock-style-option .clock-preview.active { color: #000; background: #2fd36f; }
 .clock-style-option .clock-preview.warn { color: #000; background: #f59e0b; }
 .clock-style-option span.clock-label { font-size: 11px; color: var(--muted); }
 .clock-style-option.selected .clock-label { color: var(--accent-strong); font-weight: 700; }

@@ -381,26 +381,26 @@
   box-sizing: border-box;
   font: 700 14px var(--font-mono);
 }
-#screen-settings .clock-style-option .clock-sample-fill { color: #171716; background: #6fae8f; border-color: #6fae8f; }
-#screen-settings .clock-style-option .clock-sample-minimal { border-color: transparent; border-bottom: 2px solid #6fae8f; border-radius: 0; background: transparent; }
+#screen-settings .clock-style-option .clock-sample-fill { color: #171716; background: #2fd36f; border-color: #2fd36f; }
+#screen-settings .clock-style-option .clock-sample-minimal { border-color: transparent; border-bottom: 2px solid #2fd36f; border-radius: 0; background: transparent; }
 #screen-settings .clock-style-option .clock-sample-panel { border-color: #44433e; background: #30302d; color: #f0eee8; }
 #screen-settings .clock-style-option .clock-label { color: #e4dfd4; font-size: 11px; font-weight: 700; }
 #screen-settings .clock-style-option .text-info { width: 100%; min-width: 0; margin: 0; color: var(--settings-muted); font-size: 9px; line-height: 1.3; overflow-wrap: anywhere; }
 
 .clock { box-shadow: none !important; border-radius: 5px !important; }
 .clock { color: #a5a59f; border-color: #44443f; }
-.clock.active { color: #9fe0ba; border-color: #6fae8f; }
+.clock.active { color: #6dffa6; border-color: #2fd36f; }
 .clock.warn { color: #d08d82; border-color: #9e6057; }
 .clock.lowtime { color: #d08d82; border-color: #9e6057; }
-.clock.clock-fill.active { background: #6fae8f; color: #111; border-color: #6fae8f; }
+.clock.clock-fill.active { background: #2fd36f; color: #0b1f12; border-color: #2fd36f; }
 .clock.clock-fill.warn,
 .clock.clock-fill.critical { background: #8d5149; color: #f4e8e5; border-color: #8d5149; }
 .clock.clock-minimal { border-color: transparent; border-bottom: 2px solid #55554f; border-radius: 0 !important; background: transparent; }
-.clock.clock-minimal.active { border-bottom-color: #6fae8f; }
+.clock.clock-minimal.active { border-bottom-color: #2fd36f; }
 .clock.clock-minimal.warn,
 .clock.clock-minimal.lowtime { border-bottom-color: #b96559; }
 .clock.clock-panel { border-color: #44433e; border-radius: 4px !important; background: #282826; }
-.clock.clock-panel.active { color: #9fe0ba; border-color: #6fae8f; }
+.clock.clock-panel.active { color: #6dffa6; border-color: #2fd36f; }
 .clock.clock-panel.warn,
 .clock.clock-panel.lowtime { color: #d08d82; border-color: #875047; }
 
@@ -960,18 +960,18 @@
 .rail-antenna[data-state="failed"] { background: #b96559; box-shadow: none; animation: none; }
 .conn-antenna[data-state="failed"] .ant-dot { box-shadow: none; }
 .clock { color: #a5a59f !important; border-color: #44443f !important; box-shadow: none !important; }
-.clock.active { color: #9fe0ba !important; border-color: #6fae8f !important; }
+.clock.active { color: #6dffa6 !important; border-color: #2fd36f !important; }
 .clock.warn,
 .clock.lowtime { color: #d08d82 !important; border-color: #9e6057 !important; }
-.clock.clock-fill.active { color: #111 !important; background: #6fae8f !important; }
+.clock.clock-fill.active { color: #0b1f12 !important; background: #2fd36f !important; }
 .clock.clock-fill.warn,
 .clock.clock-fill.critical { color: #f4e8e5 !important; background: #8d5149 !important; }
-.clock.active:not(.critical) { color: #9fe0ba !important; border-color: #6fae8f !important; }
-.clock.clock-fill.active:not(.critical) { color: #111 !important; background: #6fae8f !important; }
+.clock.active:not(.critical) { color: #6dffa6 !important; border-color: #2fd36f !important; }
+.clock.clock-fill.active:not(.critical) { color: #0b1f12 !important; background: #2fd36f !important; }
 .clock.warn.lowtime,
 .clock.critical.lowtime { animation: none !important; }
-.clock.clock-minimal.active { border-bottom-color: #6fae8f !important; }
-.clock.clock-panel.active { color: #9fe0ba !important; border-color: #6fae8f !important; }
+.clock.clock-minimal.active { border-bottom-color: #2fd36f !important; }
+.clock.clock-panel.active { color: #6dffa6 !important; border-color: #2fd36f !important; }
 .clock.clock-panel.warn,
 .clock.clock-panel.lowtime { color: #d08d82 !important; border-color: #875047 !important; }
 .move-list .mv-cell.own,

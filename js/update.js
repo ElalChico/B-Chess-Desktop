@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.78'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.79'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -141,7 +141,10 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'Nuevos estilos de reloj: Clásico, Relleno, Minimal y Panel.' },
     { type: 'feat', text: 'Pantalla "Partida vs IA" con imagen del motor y textos más claros.' },
     { type: 'feat', text: 'Perfil: vista de estadísticas limpia (solo datos, sin ruido visual).' },
-    { type: 'fix', text: 'Colores de acento verdes unificados en toda la interfaz.' }
+    { type: 'fix', text: 'Colores de acento verdes unificados en toda la interfaz.' },
+    { type: 'fix', text: 'Auto-updater: instalador en modo per-machine; ahora pide elevación (UAC) y sí puede actualizar en Program Files.' },
+    { type: 'fix', text: 'Ajustes: cambio de piezas y temas mucho más rápido (no recarga las 16 imágenes en cada clic).' },
+    { type: 'feat', text: 'Relojes: verde activo más fuerte y visible.' }
   ];
 
   function registerSW() {

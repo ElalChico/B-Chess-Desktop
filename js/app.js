@@ -2434,21 +2434,37 @@
 
   function renderPieceGrid() {
     var grid = $('#piece-set-grid');
-    grid.innerHTML = '';
-    BCHESS_PIECES.sets.forEach(function (set) {
-      var btn = document.createElement('button');
-      btn.className = 'piece-btn' + (set.id === S.settings.pieceSet ? ' selected' : '');
-      btn.dataset.set = set.id;
-      var img = document.createElement('img');
-      img.src = BCHESS_PIECES.pieceUrl(set.id, 'w', 'k');
-      img.alt = set.es;
-      var span = document.createElement('span'); span.textContent = set.es;
-      btn.appendChild(img); btn.appendChild(span);
-      btn.addEventListener('click', function () {
-        S.settings.pieceSet = set.id; saveSettings(); renderSettingsUI();
+    if (!grid) return;
+    // Solo se construye una vez: al cambiar de piezas únicamente se actualiza
+    // la clase "selected", evitando recargar las 16 imágenes en cada clic.
+    if (grid.childElementCount !== BCHESS_PIECES.sets.length) {
+      grid.innerHTML = '';
+      BCHESS_PIECES.sets.forEach(function (set) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'piece-btn';
+        btn.dataset.set = set.id;
+        var img = document.createElement('img');
+        img.src = BCHESS_PIECES.pieceUrl(set.id, 'w', 'k');
+        img.alt = set.es;
+        img.decoding = 'async';
+        var span = document.createElement('span'); span.textContent = set.es;
+        btn.appendChild(img); btn.appendChild(span);
+        btn.addEventListener('click', function () { selectPieceSet(set.id); });
+        grid.appendChild(btn);
       });
-      grid.appendChild(btn);
+    }
+    Array.prototype.forEach.call(grid.children, function (btn) {
+      btn.classList.toggle('selected', btn.dataset.set === S.settings.pieceSet);
     });
+  }
+
+  function selectPieceSet(setId) {
+    if (!setId || S.settings.pieceSet === setId) return;
+    S.settings.pieceSet = setId;
+    saveSettings();
+    renderPieceGrid();
+    renderPreviewBoard();
   }
 
   function renderThemeGrid() {
@@ -2464,16 +2480,32 @@
       var span = document.createElement('span'); span.textContent = theme.es;
       btn.appendChild(swatch); btn.appendChild(span);
       btn.addEventListener('click', function () {
-        S.settings.boardTheme = theme.id; saveSettings(); applyTheme(); renderSettingsUI();
+        selectBoardTheme(theme.id);
       });
       grid.appendChild(btn);
     });
+  }
+
+  function selectBoardTheme(themeId) {
+    if (!themeId || S.settings.boardTheme === themeId) return;
+    S.settings.boardTheme = themeId;
+    saveSettings();
+    applyTheme();
+    var grid = $('#board-theme-grid');
+    if (grid) {
+      Array.prototype.forEach.call(grid.children, function (btn) {
+        btn.classList.toggle('selected', btn.dataset.theme === themeId);
+      });
+    }
+    renderPreviewBoard();
   }
 
   function renderPreviewBoard() {
     var preview = $('#preview-board');
     if (!preview) return;
     preview.innerHTML = '';
+    var pieceSetInfo = BCHESS_PIECES.sets.find(function (s) { return s.id === S.settings.pieceSet; });
+    var isPngSet = !!(pieceSetInfo && pieceSetInfo.kind === 'png');
     var fen = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w KQkq - 1 9';
     var rows = fen.split(' ')[0].split('/');
     var map = { r: 'r', n: 'n', b: 'b', q: 'q', k: 'k', p: 'p', R: 'r', N: 'n', B: 'b', Q: 'q', K: 'k', P: 'p' };
@@ -2536,9 +2568,9 @@
         var img = document.createElement('img');
         img.src = BCHESS_PIECES.pieceUrl(S.settings.pieceSet, piece.color, piece.type);
         img.alt = '';
+        img.decoding = 'async';
         // Fix para PNG (Gatos 1/2/3) - escalar mejor (CSS maneja el tamaño)
-        var set = BCHESS_PIECES.sets.find(function(s) { return s.id === S.settings.pieceSet; });
-        if (set && set.kind === 'png') {
+        if (isPngSet) {
           img.style.objectFit = 'contain';
         }
         sq.appendChild(img);
