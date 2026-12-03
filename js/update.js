@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.74'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.75'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -128,7 +128,10 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'About: alias s4møth con animación hacking + verde limón, sintaxis terminal estilo zsh.' },
     { type: 'feat', text: 'Ajustes rediseñados: estilo profesional con acentos de color por sección, sin neón.' },
     { type: 'fix', text: 'Tablero preview más grande (230px) y botones de piezas de tamaño uniforme (92×72px).' },
-    { type: 'fix', text: 'Selección de piezas y temas siempre visible con borde azul y fondo destacado.' }
+    { type: 'fix', text: 'Selección de piezas y temas siempre visible con borde azul y fondo destacado.' },
+    { type: 'fix', text: 'Auto-updater: solo verifica al abrir la app (no en segundo plano cada 30 min).' },
+    { type: 'fix', text: 'Icono del .exe corregido: usa icono.ico en lugar del genérico de Electron.' },
+    { type: 'fix', text: 'Release limpio: solo .exe versionado + latest.yml (sin .blockmap ni duplicados).' }
   ];
 
   function registerSW() {

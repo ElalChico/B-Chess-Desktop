@@ -8,7 +8,6 @@ const os = require('os');
 
 let mainWindow = null;
 let updateCheckTimer = null;
-let lastUpdateCheck = 0;
 let updateCheckInProgress = false;
 
 // ================= Log de auto-update en disco =================
@@ -193,10 +192,9 @@ function setupAutoUpdater() {
   });
 
   checkForUpdatesNow();
-
-  // Revisar de nuevo cada 30 minutos y al recuperar el foco de ventana
-  if (updateCheckTimer) clearInterval(updateCheckTimer);
-  updateCheckTimer = setInterval(function () { checkForUpdatesNow(true); }, 30 * 60 * 1000);
+  // NO hay verificación periódica: solo al abrir la app.
+  // El usuario puede forzar verificación desde Ajustes (IPC update-check).
+  if (updateCheckTimer) { clearInterval(updateCheckTimer); updateCheckTimer = null; }
 }
 
 function checkForUpdatesNow(silent) {
@@ -205,7 +203,6 @@ function checkForUpdatesNow(silent) {
     return;
   }
   updateCheckInProgress = true;
-  lastUpdateCheck = Date.now();
   autoUpdater.checkForUpdates()
     .catch(function (err) {
       appendLog('[updater][error] checkForUpdates: ' + (err == null ? 'unknown' : err.message));
@@ -390,7 +387,7 @@ ipcMain.handle('lan-send', async function (event, target, message) {
 // ================= Versión vía IPC sincrónico (preload aislado) =================
 // El preload no puede llamar app.getVersion() directamente; exponemos un handle aquí.
 ipcMain.on('get-version', function (event) {
-  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.74'; }
+  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.75'; }
 });
 
 // State tracking to prevent double-click / concurrent update issues
@@ -489,9 +486,6 @@ app.whenReady().then(function () {
   // Configurar auto-updater DESPUÉS de que la ventana esté lista
   mainWindow.once('ready-to-show', function () {
     setTimeout(setupAutoUpdater, 3000);
-  });
-  mainWindow.on('focus', function () {
-    if (Date.now() - lastUpdateCheck > 10 * 60 * 1000) checkForUpdatesNow();
   });
   // Borra instaladores de versiones anteriores de la caché de actualización
   cleanupUpdaterCaches();
