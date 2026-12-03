@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.77'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.78'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -136,7 +136,12 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Contraste mejorado en botones primarios (texto oscuro sobre verde, sin blanco ilegible).' },
     { type: 'fix', text: 'CRÍTICO: corregido error de sintaxis en update.js que impedía arrancar la app (sin barra lateral, sin imágenes ni botones).' },
     { type: 'fix', text: 'Restaurados barra lateral, imágenes y botones funcionales en web y en el .exe.' },
-    { type: 'fix', text: 'Consolidados los accesos a GitHub Releases: un solo botón visible en cada pantalla.' }
+    { type: 'fix', text: 'Consolidados los accesos a GitHub Releases: un solo botón visible en cada pantalla.' },
+    { type: 'feat', text: 'Ajustes rediseñados con pestañas "General" y "Para devs".' },
+    { type: 'feat', text: 'Nuevos estilos de reloj: Clásico, Relleno, Minimal y Panel.' },
+    { type: 'feat', text: 'Pantalla "Partida vs IA" con imagen del motor y textos más claros.' },
+    { type: 'feat', text: 'Perfil: vista de estadísticas limpia (solo datos, sin ruido visual).' },
+    { type: 'fix', text: 'Colores de acento verdes unificados en toda la interfaz.' }
   ];
 
   function registerSW() {

@@ -8,9 +8,9 @@
   --line-2: #2b2c31;
   --text: #e6e6e6;
   --muted: #9aa0ab;
-  --accent: #8fb6d8;
-  --accent-strong: #a8cce8;
-  --accent-dim: rgba(143, 182, 216, 0.14);
+  --accent: #6fae8f;
+  --accent-strong: #9fe0ba;
+  --accent-dim: rgba(111, 174, 143, 0.14);
   --enemy: #b35a50;
   --enemy-bg: rgba(179, 90, 80, 0.12);
   --ok: #6fae8f;
@@ -20,8 +20,8 @@
   --warn: #c9a227;
   --warn-bg: rgba(201, 162, 39, 0.12);
   --crit: #d08d82;
-  --clock-active: #4caf50;
-  --clock-low: #f59e0b;
+  --clock-active: #6fae8f;
+  --clock-low: #d08d82;
   --sq-light: #f0d9b5;
   --sq-dark: #b58863;
   --sq-selected: rgba(200, 200, 200, 0.55);
@@ -802,10 +802,10 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
 #screen-home.active, #screen-settings.active, #screen-online.active,
 #screen-create-room.active, #screen-join-room.active, #screen-lobby.active,
 #screen-game.active {
-  margin-left: 60px;
-  padding-left: 16px;
+  margin-left: 0;
+  padding-left: 0;
   box-sizing: border-box;
-  width: calc(100% - 60px);
+  width: 100%;
 }
 .side-rail .rail-btn {
   width: 46px; height: 46px; min-width: 46px; min-height: 46px;
@@ -1440,7 +1440,7 @@ body.full-board .side-rail { display: none !important; }
 .home-act-label { font-size: 13px; font-weight: 800; letter-spacing: .3px; line-height: 1.1; text-align: center; }
 .home-act-primary { background: var(--ok-bg); border-color: var(--ok); }
 .home-act-primary svg { color: var(--ok-strong); }
-.home-act-primary:hover { border-color: var(--ok-strong); box-shadow: 0 10px 24px rgba(111,174,143,.24); }
+.home-act-primary:hover { border-color: var(--ok-strong); box-shadow: none; }
 .home-act-online { background: rgba(111,174,143,.10); border-color: var(--line-2); }
 .home-act-online svg { color: #9fe0ba; }
 .home-act-online:hover { border-color: var(--ok); }

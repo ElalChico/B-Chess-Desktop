@@ -10,12 +10,13 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261203b">
+  <link rel="stylesheet" href="css/app.css?v=20261203e">
   <link rel="stylesheet" href="css/about.css?v=20261203a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261121a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261121a">
   <link rel="stylesheet" href="css/ui_fixes.css?v=20261121a">
   <link rel="stylesheet" href="css/tournament.css?v=20261121a">
+  <link rel="stylesheet" href="css/settings_redesign.css?v=20261203h">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -61,7 +62,7 @@
             </div>
             <div class="home-footer">
               <span id="home-conn-state" class="home-conn-state" data-dev="home-conn-state"><span class="conn-dot"></span>P2P desconectado</span>
-              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.77</span>
+              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.78</span>
 <span id="home-update-badge" class="update-badge hidden" title="Actualización disponible">↑ Nueva versión</span>
             </div>
           </div>
@@ -72,8 +73,11 @@
         <!-- ============ SETUP vs IA ============ -->
         <section id="screen-setup" class="screen" data-dev="screen-setup">
           <div class="setup-hero">
-            <h2 class="screen-title" data-dev="setup-title">Partida vs IA</h2>
-            <p class="setup-sub">Elegí color, dificultad y reloj. Todo lo demás lo maneja Stockfish.</p>
+            <img class="setup-engine-image" src="assets/img/stockfish.png" alt="Stockfish">
+            <div class="setup-hero-copy">
+              <h2 class="screen-title" data-dev="setup-title">Partida vs IA</h2>
+              <p class="setup-sub">Elige el color, la dificultad y el ritmo de la partida.</p>
+            </div>
           </div>
           <div class="setup-grid">
             <div class="setup-card" data-dev="setup-color">
@@ -511,19 +515,27 @@
         <!-- ============ SETTINGS ============ -->
         <section id="screen-settings" class="screen" data-dev="screen-settings">
           <h2 class="screen-title" data-dev="settings-title">Ajustes</h2>
+          <div class="settings-tabs" role="tablist" aria-label="Secciones de ajustes">
+            <button id="btn-settings-general" class="settings-tab active" type="button" role="tab" aria-selected="true" data-settings-view="general">General</button>
+            <button id="btn-settings-devs" class="settings-tab" type="button" role="tab" aria-selected="false" data-settings-view="devs">Para devs</button>
+          </div>
           <div class="settings-layout">
             <div class="settings-preview" data-dev="settings-preview">
               <div class="preview-label">Vista previa</div>
               <div class="preview-main">
                 <div id="preview-board" class="preview-board"></div>
                 <div class="preview-theme-column">
-                  <div class="form-label">Tema del tablero</div>
-                  <div id="board-theme-grid" class="theme-grid preview-theme-grid"></div>
+                  <details class="settings-disclosure" open>
+                    <summary>Tema del tablero</summary>
+                    <div id="board-theme-grid" class="theme-grid preview-theme-grid"></div>
+                  </details>
                 </div>
               </div>
               <div class="preview-piece-section">
-                <div class="form-label">Conjunto de piezas</div>
-                <div id="piece-set-grid" class="piece-grid"></div>
+                <details class="settings-disclosure settings-piece-disclosure" open>
+                  <summary>Conjunto de piezas</summary>
+                  <div id="piece-set-grid" class="piece-grid"></div>
+                </details>
               </div>
             </div>
             <div class="settings-controls">
@@ -571,20 +583,30 @@
               </div>
                             <div class="form-block row" data-dev="settings-clock-style">
                 <label class="form-label">Estilo de reloj</label>
-                <div class="clock-style-select" id="seg-clock-style" data-dev="seg-clock-style">
-                  <button data-v="border" class="clock-style-option selected">
+                <div class="clock-style-select" id="seg-clock-style" data-dev="seg-clock-style" role="group" aria-label="Estilo del reloj">
+                  <button type="button" data-v="border" class="clock-style-option selected">
                     <div class="clock-preview">5:00</div>
-                    <span class="clock-label">Borde</span>
-                    <p class="text-info">Solo el borde cambia de color</p>
+                    <span class="clock-label">Clásico</span>
+                    <p class="text-info">Borde y texto</p>
                   </button>
-                  <button data-v="fill" class="clock-style-option">
-                    <div class="clock-preview active">5:00</div>
+                  <button type="button" data-v="fill" class="clock-style-option">
+                    <div class="clock-preview clock-sample-fill">5:00</div>
                     <span class="clock-label">Relleno</span>
-                    <p class="text-info">Fondo verde en tu turno, rojo si se agota el tiempo</p>
+                    <p class="text-info">Fondo por turno</p>
+                  </button>
+                  <button type="button" data-v="minimal" class="clock-style-option">
+                    <div class="clock-preview clock-sample-minimal">5:00</div>
+                    <span class="clock-label">Minimal</span>
+                    <p class="text-info">Solo una línea inferior</p>
+                  </button>
+                  <button type="button" data-v="panel" class="clock-style-option">
+                    <div class="clock-preview clock-sample-panel">5:00</div>
+                    <span class="clock-label">Panel</span>
+                    <p class="text-info">Bloque mate</p>
                   </button>
                 </div>
               </div>
-<div class="form-block row" data-dev="settings-legal-moves">
+              <div class="form-block row" data-dev="settings-legal-moves">
                 <label class="form-label">Movimientos legales</label>
                 <button id="toggle-legal-moves" class="toggle on" role="switch" aria-checked="true">ON</button>
               </div>
@@ -640,7 +662,7 @@
                 <div class="settings-card card-update">
                   <div class="settings-card-title">Actualización</div>
                   <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.77</span>
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.78</span>
                     <span id="update-arrow" style="color:var(--muted);">→</span>
                     <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Checking…</span>
                   </div>
@@ -696,7 +718,7 @@
                 <!-- ===== ACERCA DE (tarjeta coloreada) ===== -->
                 <div class="settings-card card-about">
                   <div class="settings-card-title">Acerca de</div>
-                  <p class="settings-card-text">B-Chess Desktop v2.2.77 — © 2026 Elal Chico</p>
+                  <p class="settings-card-text">B-Chess Desktop v2.2.78 — © 2026 Elal Chico</p>
                   <div class="settings-card-links">
                     <button id="btn-about-developer" class="btn btn-small btn-primary" data-dev="btn-about-developer" style="font-weight:700;">
                       Acerca del desarrollador
@@ -704,10 +726,10 @@
                   </div>
                 </div>
 
-                <button id="btn-settings-back" class="btn btn-ghost" data-dev="btn-settings-back">Volver</button>
+                <button id="btn-settings-general-from-devs" class="btn btn-ghost" type="button">Ajustes generales</button>
+                <button id="btn-settings-back" class="btn btn-ghost" data-dev="btn-settings-back">Volver al inicio</button>
               </div>
             </div>
-          </div>
         </section>
         <!-- ============ ACERCA DEL DESARROLLADOR ============ -->
         <section id="screen-about" class="screen" data-dev="screen-about">
@@ -760,7 +782,7 @@
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
-                  <p class="about-text">B-Chess Desktop v2.2.77 — © 2026 Elal Chico</p>
+                  <p class="about-text">B-Chess Desktop v2.2.78 — © 2026 Elal Chico</p>
                 </div>
               </div>
               <div class="about-footer">
@@ -942,11 +964,11 @@
               </div>
               <p class="profile-bio" id="profile-bio" data-dev="profile-bio"></p>
               <div class="profile-stats" id="profile-stats" data-dev="profile-stats"></div>
-              <div class="profile-rating" id="profile-rating" data-dev="profile-rating" style="margin-top:12px;padding:10px 12px;background:var(--panel-3);border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Tu Rating</span>
-                <span id="profile-rating-value" style="font-family:var(--font-mono);font-size:24px;font-weight:800;color:var(--accent-strong);">—</span>
-                <span id="profile-rating-rd" style="font-size:11px;color:var(--muted);">(provisional)</span>
-                <span id="profile-rating-games" style="font-size:11px;color:var(--muted);margin-left:auto;"></span>
+              <div class="profile-rating" id="profile-rating" data-dev="profile-rating">
+                <span class="profile-rating-label">Rating actual</span>
+                <span id="profile-rating-value" class="profile-rating-number">—</span>
+                <span id="profile-rating-rd" class="profile-rating-detail">(provisional)</span>
+                <span id="profile-rating-games" class="profile-rating-games"></span>
               </div>
             </div>
           </div>
@@ -1327,14 +1349,14 @@
   <script src="js/engine.js?v=20261121a"></script>
   <script src="js/net.js?v=20261121a"></script>
   <script src="js/lan.js?v=20261121a"></script>
-  <script src="js/profile.js?v=20261121c"></script>
+  <script src="js/profile.js?v=20261203d"></script>
   <script src="js/stats.js?v=20261121c"></script>
   <script src="js/inspector.js?v=20261121a"></script>
   <script src="js/rating/rating-engine.js?v=20261121a"></script>
   <script src="js/rating/rating-manager.js?v=20261121a"></script>
   <script src="js/tournament/tournament-manager.js?v=20261121a"></script>
   <script src="js/tournament/tournament-ui.js?v=20261120b"></script>
-  <script src="js/app.js?v=20261203a"></script>
+  <script src="js/app.js?v=20261203b"></script>
   <script src="js/update.js?v=20261203a"></script>
   <script>
     // Wire about developer button
@@ -1343,13 +1365,33 @@
       var btnAboutBack = document.getElementById('btn-about-back');
       var screenSettings = document.getElementById('screen-settings');
       var screenAbout = document.getElementById('screen-about');
+      var settingsTabs = document.querySelectorAll('[data-settings-view]');
+      var btnSettingsGeneral = document.getElementById('btn-settings-general-from-devs');
+
+      function setSettingsView(view) {
+        var devs = view === 'devs';
+        if (screenSettings) screenSettings.classList.toggle('devs-mode', devs);
+        settingsTabs.forEach(function (tab) {
+          var selected = tab.getAttribute('data-settings-view') === view;
+          tab.classList.toggle('active', selected);
+          tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+        });
+        if (screenSettings) screenSettings.scrollTop = 0;
+      }
+      window.BCHESS_SET_SETTINGS_VIEW = setSettingsView;
+      settingsTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () { setSettingsView(tab.getAttribute('data-settings-view')); });
+      });
+      if (btnSettingsGeneral) btnSettingsGeneral.addEventListener('click', function () { setSettingsView('general'); });
 
       function showAbout() {
+        setSettingsView('devs');
         if (screenSettings) screenSettings.classList.remove('active');
         if (screenAbout) screenAbout.classList.add('active');
       }
 
       function showSettings() {
+        setSettingsView('devs');
         if (screenAbout) screenAbout.classList.remove('active');
         if (screenSettings) screenSettings.classList.add('active');
       }

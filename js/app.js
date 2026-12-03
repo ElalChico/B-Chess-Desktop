@@ -332,11 +332,11 @@
     btn.setAttribute('aria-label', btn.title);
     // Estilos inline para garantizar que se vean aun antes que el CSS cargue
     if (active) {
-      btn.style.background = 'linear-gradient(180deg, rgba(111,174,143,.35), rgba(111,174,143,.22))';
-      btn.style.borderColor = 'rgba(159,224,186,.65)';
-      btn.style.color = '#9fe0ba';
-      btn.style.boxShadow = '0 0 0 2px rgba(159,224,186,.55), 0 0 22px rgba(159,224,186,.45)';
-      btn.style.animation = 'fullscreen-pulse 1.4s ease-in-out infinite';
+      btn.style.background = '#30291e';
+      btn.style.borderColor = '#806b45';
+      btn.style.color = '#d5b879';
+      btn.style.boxShadow = 'none';
+      btn.style.animation = 'none';
     } else {
       btn.style.background = '';
       btn.style.borderColor = '';
@@ -470,7 +470,11 @@
         var statsTab = document.getElementById('profile-tab-stats');
         if (statsTab) statsTab.click();
         break;
-      case 'settings': renderSettingsUI(); setScreen('settings'); break;
+      case 'settings':
+        if (window.BCHESS_SET_SETTINGS_VIEW) window.BCHESS_SET_SETTINGS_VIEW('general');
+        renderSettingsUI();
+        setScreen('settings');
+        break;
     }
   }
 
@@ -1122,10 +1126,11 @@
     var turnUs = S.game && !S.gameOver ? S.game.turn() === us : false;
 
     function clockCls(el, ms, active) {
-      el.classList.remove('active', 'warn', 'critical', 'lowtime', 'clock-fill');
+      el.classList.remove('active', 'warn', 'critical', 'lowtime', 'clock-fill', 'clock-minimal', 'clock-panel');
+      var style = S.settings.clockStyle || 'border';
+      if (style !== 'border') el.classList.add('clock-' + style);
       if (!S.timeMs) return;
       if (active) el.classList.add('active');
-      if (S.settings.clockStyle === 'fill') el.classList.add('clock-fill');
       if (ms <= 10000) { el.classList.add('critical', 'lowtime'); }
       else if (ms <= 30000) { el.classList.add('warn', 'lowtime'); }
     }

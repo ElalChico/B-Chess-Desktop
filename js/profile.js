@@ -564,6 +564,8 @@ window.BCHESS_PROFILE = (function () {
     var favGrid = document.getElementById('profile-favorites-grid');
     var favEmpty = document.getElementById('favorites-empty');
     var statsPanel = document.getElementById('profile-stats-panel');
+    var profileScreen = document.getElementById('screen-profile');
+    if (profileScreen) profileScreen.classList.toggle('stats-only', which === 'stats');
     if (gamesBtn) gamesBtn.classList.toggle('active', which === 'games');
     if (favBtn) favBtn.classList.toggle('active', which === 'favorites');
     if (statsBtn) statsBtn.classList.toggle('active', which === 'stats');
