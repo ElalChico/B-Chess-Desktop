@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.72'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.73'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -122,7 +122,13 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Barra lateral: ahora visible en Pantalla completa (es parte esencial del software) y oculta solo en Tablero completo.' },
     { type: 'fix', text: 'Barra lateral: el punto verde de "partida en curso" ya no se pierde al re-renderizar el rail.' },
     { type: 'feat', text: 'Modal de fin de partida: el botón "Nuevo color" es ahora "Configurar partida" (color, reloj y dificultad).' },
-    { type: 'fix', text: 'Cache del navegador/service worker actualizado: la web carga siempre la versión nueva sin archivos viejos.' }
+    { type: 'fix', text: 'Cache del navegador/service worker actualizado: la web carga siempre la versión nueva sin archivos viejos.' },
+    { type: 'fix', text: 'Jugador local ahora siempre aparece DEBAJO del tablero (antes se mostraba arriba en algunas resoluciones).' },
+    { type: 'feat', text: '"Tablero completo" solo se activa con "Pantalla completa" activa; el side-rail se oculta en ese modo.' },
+    { type: 'feat', text: 'About: alias s4møth con animación hacking + verde limón, sintaxis terminal estilo zsh.' },
+    { type: 'feat', text: 'Ajustes rediseñados: estilo profesional con acentos de color por sección, sin neón.' },
+    { type: 'fix', text: 'Tablero preview más grande (230px) y botones de piezas de tamaño uniforme (92×72px).' },
+    { type: 'fix', text: 'Selección de piezas y temas siempre visible con borde azul y fondo destacado.' }
   ];
 
   function registerSW() {

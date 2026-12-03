@@ -351,11 +351,12 @@
   // Sincroniza el estado del botón con la clase fullscreen incluso cuando cambia por otra vía (atajo F11, F, click)
   function toggleFullscreen() {
     var isFull = document.body.classList.toggle('fullscreen');
-    // Ajustar tablero
-    if (isFull) document.body.classList.remove('full-board');
+    // Al salir de pantalla completa también salir de tablero completo
+    if (!isFull) document.body.classList.remove('full-board');
     if (S.hasBoard) renderBoard();
     syncGameLayout();
     syncFullscreenButton();
+    if (typeof syncFullBoardBtn === 'function') syncFullBoardBtn();
     showToast(isFull ? 'Pantalla completa activada' : 'Pantalla completa desactivada');
   }
 
@@ -2703,6 +2704,9 @@
     }
   }
 
+  // Declaración en scope IIFE para que toggleFullscreen pueda llamarla
+  var syncFullBoardBtn = function () {};
+
   // Envolver en try/catch: si un elemento falta en el HTML no debe impedir que la app arranque
   function _init() {
     loadSettings();
@@ -2763,18 +2767,33 @@
         btnFullBoard.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     };
+    // "Tablero completo" solo se puede activar si ya está en "Pantalla completa".
+    syncFullBoardBtn = function () {
+      if (!btnFullBoard) return;
+      var isFs = document.body.classList.contains('fullscreen');
+      btnFullBoard.disabled = !isFs;
+      btnFullBoard.title = isFs ? 'Tablero completo' : 'Primero activa Pantalla completa';
+      btnFullBoard.setAttribute('aria-disabled', isFs ? 'false' : 'true');
+    };
     if (btnFullBoard) btnFullBoard.addEventListener('click', function () {
+      // Solo permitir si ya está en pantalla completa
+      if (!document.body.classList.contains('fullscreen')) {
+        syncFullBoardBtn();
+        return;
+      }
       var active = !document.body.classList.contains('full-board');
       document.body.classList.toggle('full-board', active);
-      if (active) document.body.classList.remove('fullscreen'); // no mezclar modos
       updateExitBtn(active);
       syncFullscreenButton();
+      syncFullBoardBtn();
       if (S.hasBoard) renderBoard();
       syncGameLayout();
     });
+    syncFullBoardBtn();
     if (btnExitFullBoard) btnExitFullBoard.addEventListener('click', function () {
       document.body.classList.remove('full-board');
       updateExitBtn(false);
+      syncFullBoardBtn();
       if (S.hasBoard) renderBoard();
       syncGameLayout();
     });
@@ -4318,6 +4337,7 @@
   window.__onSquarePress = onSquarePress;
   window.__renderBoard = renderBoard;
   window.__updateRailActive = updateRailActive;
+  window.__syncFullBoardBtn = syncFullBoardBtn;
   // Also expose renderBoard as global for direct calls
   window.renderBoard = renderBoard;
   // update.js necesita navegar hasta #screen-update / #screen-home
