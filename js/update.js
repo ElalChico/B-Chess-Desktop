@@ -399,9 +399,9 @@ window.BCHESS_UPDATE = (function () {
     var ok = confirm('La versión web ya está actualizada (v' + latestVer + ').' +
       '\n\n¿Quieres descargar la versión Desktop para Windows?\n\n' +
       'Esta es una app independiente que puedes ejecutar offline.' +
-      '\n\nPulsa Aceptar para ir a la página de descargas.');
+      '\n\nPulsa Aceptar para abrir la página de releases en GitHub.');
     if (ok) {
-      window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe', '_blank');
+      window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest', '_blank');
     }
   }
     if (typeof window.setScreen === 'function') window.setScreen('update');
