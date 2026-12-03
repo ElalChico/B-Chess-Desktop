@@ -307,7 +307,13 @@
       applyTransport(S.transport || 'p2p');
     }
     if (name === 'game') updateBackConfigBtn();
-    if (name === 'setup') syncSetupClockChips();
+    if (name === 'setup') {
+      syncSetupClockChips();
+      // El botón "Volver" solo existe si se llegó a setup desde la partida (engranaje).
+      // Si se entró desde el panel lateral o desde Inicio, no se muestra.
+      var setupBack = $('#btn-setup-back');
+      if (setupBack) setupBack.style.display = S.setupFromGame ? '' : 'none';
+    }
     updateRailActive();
     // Ocultar botón "Mi perfil" cuando estamos en la pantalla de perfil
     var topProfileBtn = $('#btn-top-profile');
@@ -452,7 +458,7 @@
   function navigateRail(id) {
     switch (id) {
       case 'home': setScreen('home'); break;
-      case 'ai': setScreen('setup'); break;
+      case 'ai': S.setupFromGame = false; setScreen('setup'); break;
       case 'online': setScreen('online'); break;
       case 'board': if (S.hasBoard) setScreen('game'); break;
       case 'profile': setScreen('profile'); BCHESS_PROFILE.refreshProfile(); break;
@@ -479,13 +485,17 @@
       var active = railActiveFor(id) ? ' active' : '';
       var disabled = (id === 'board' && !S.hasBoard) ? ' disabled' : '';
       var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexión"></span>' : '';
-      var liveDot = id === 'board' ? '<span class="rail-live-dot hidden" title="Partida en curso"></span>' : '';
+      // Punto "partida en curso": calcular el estado real AQUÍ para que el rail
+      // nunca pierda el indicador si se re-renderiza en medio de una partida.
+      var live = !!(S.hasBoard && S.game && !S.gameOver && !S.reviewingGame && S.currentScreen !== 'game');
+      var liveDot = id === 'board' ? '<span class="rail-live-dot' + (live ? '' : ' hidden') + '" title="Partida en curso"></span>' : '';
       if (id === 'settings') html += '<div class="rail-spacer"></div>';
       html += '<button class="rail-btn' + active + disabled + '" data-rail="' + id + '" title="' + item.label + '" aria-label="' + item.label + '"' + (disabled ? ' disabled' : '') + '>' + antenna + liveDot + railIcon(item) + '<span class="rail-tip">' + item.label + '</span></button>';
     });
     if (config.indexOf('settings') === -1) html += '<div class="rail-spacer"></div>';
     rail.innerHTML = html;
     updateRailAntenna();
+    updateRailActive();
   }
 
   function updateRailAntenna() {
@@ -1313,10 +1323,12 @@
     var randomBtn = $('#btn-random-game');
     if (!nextBtn || !backTitle || !backSub || !sameBtn || !randomBtn) return;
     var isOnline = S.mode === 'online';
-    backTitle.textContent = isOnline ? 'Volver a la sala' : 'Volver al menú';
+    backTitle.textContent = isOnline ? 'Volver a la sala' : 'Volver al menu';
     backSub.textContent = isOnline ? 'Continuar en el lobby del rival' : 'Salir y volver al inicio';
-    sameBtn.querySelector('.end-option-sub').textContent = isOnline ? 'Mismo color · misma cuenta' : 'Revancha vs IA · mismo color';
-    randomBtn.querySelector('.end-option-sub').textContent = isOnline ? 'Aleatorio · siguiente partida' : 'Color aleatorio · siguiente partida';
+    sameBtn.querySelector('.end-option-sub').textContent = isOnline ? 'Mismo color — misma cuenta' : 'Revancha vs IA — mismo color';
+    randomBtn.querySelector('.end-option-title').textContent = isOnline ? 'Nuevo color' : 'Configurar partida';
+    var randomSub = document.getElementById('btn-random-game-sub') || randomBtn.querySelector('.end-option-sub');
+    randomSub.textContent = isOnline ? 'Aleatorio — siguiente partida' : 'Color, reloj y dificultad';
 
     var banner = $('#end-tournament-banner');
     var t = S.tournament;
@@ -2709,7 +2721,7 @@
 
     // Navegación
     S.currentScreen = 'home';
-    $('#btn-play-ai').addEventListener('click', function () { renderSetupDifficulty(); setScreen('setup'); });
+    $('#btn-play-ai').addEventListener('click', function () { S.setupFromGame = false; renderSetupDifficulty(); setScreen('setup'); });
     $('#btn-play-online').addEventListener('click', function () { setScreen('online'); });
     var topProfile = $('#btn-top-profile');
     if (topProfile) topProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
@@ -2725,7 +2737,11 @@
         try { updateHomeWelcome(); } catch (e) { console.error('updateHomeWelcome error:', e); }
       });
     }
-    $('#btn-setup-back').addEventListener('click', function () { setScreen('home'); });
+    $('#btn-setup-back').addEventListener('click', function () {
+      // Si se llegó a setup desde la partida (engranaje "Configurar IA"),
+      // Volver regresa a la partida. Si no, el botón está oculto (defensa extra).
+      if (S.setupFromGame) setScreen('game'); else setScreen('home');
+    });
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
     $('#btn-settings-back').addEventListener('click', function () { setScreen('home'); });
 
@@ -2787,6 +2803,7 @@
       if (S.mode === 'ai') {
         hideEndModal();
         // La pantalla real de configuración es 'setup' ('ai' no existe → dejaba todo vacío)
+        S.setupFromGame = true; // "Volver" en setup regresa a la partida
         renderSetupDifficulty();
         setScreen('setup');
       } else if (S.mode === 'online') {
@@ -3454,7 +3471,17 @@
     var sameBtn = $('#btn-same-game');
     if (sameBtn) sameBtn.addEventListener('click', function () { newGameFromCurrent('same'); });
     var randomBtn = $('#btn-random-game');
-    if (randomBtn) randomBtn.addEventListener('click', function () { newGameFromCurrent('random'); });
+    if (randomBtn) randomBtn.addEventListener('click', function () {
+      // Reemplaza "Nuevo color": en partida vs IA abre la configuración de partida.
+      if (S.mode === 'ai') {
+        hideEndModal();
+        S.setupFromGame = true; // "Volver" en setup regresa a la partida (ya terminada)
+        renderSetupDifficulty();
+        setScreen('setup');
+      } else {
+        newGameFromCurrent('random');
+      }
+    });
     var nextTBtn = $('#btn-next-tournament');
     if (nextTBtn) nextTBtn.addEventListener('click', function () { newGameFromCurrent('tournament'); });
     var replayBtn = $('#btn-replay-pgn');

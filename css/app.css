@@ -846,7 +846,7 @@ body:has(#screen-lobby.active) .side-rail {
 }
 
 /* Modos intencionales donde sí se oculta (pantalla completa al jugar) */
-body.fullscreen .side-rail { display: none !important; }
+body.fullscreen .side-rail { display: flex !important; }
 body.full-board .side-rail { display: none !important; }
 .rail-btn {
   position: relative; width: 46px; height: 46px; border-radius: 12px; border: 1px solid transparent;
@@ -1659,11 +1659,11 @@ body.full-board .side-rail { display: none !important; }
 /* ===== Fullscreen mode: hide top-bar ===== */
 /* Ocultar barra superior durante la partida */
 body:has(#screen-game.active) #top-bar { display: none; }
-body.fullscreen .side-rail { display: none !important; }
+body.fullscreen .side-rail { display: flex !important; }
 
 body.fullscreen #top-bar { display: none; }
-body.fullscreen #screens { padding: 0; margin-left: 0; }
-body.fullscreen #screen-game.active { margin: 0 auto; padding: 6px; height: 100%; }
+body.fullscreen #screens { padding: 0; margin-left: 60px; }
+body.fullscreen #screen-game.active { margin: 0 auto 0 60px; padding: 6px; height: 100%; }
 body.fullscreen .game-wrap { height: 100%; gap: 8px; }
 body.fullscreen .game-main { width: min(100%, calc(100dvh - 148px)); justify-content: center; }
 body.fullscreen .board-frame { /* hereda height:100% + aspect-ratio ? cuadrado perfecto */ }
@@ -1883,16 +1883,9 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
   .settings-controls { height: auto; overflow: visible; padding-right: 0; }
 }
 /* ===== Modo Tablero completo (relojes a la izquierda, tablero solo) ===== */
-/* Side-rail visible a la derecha en fullscreen+full-board (solo cuando el jugador es blanco, no tapa relojes) */
-body.fullscreen.full-board .side-rail { 
-  display: block !important; 
-  position: absolute !important; 
-  top: 0; 
-  right: 0; 
-  width: 80px !important; 
-  z-index: 5;
-  pointer-events: none;
-}
+/* En Tablero completo (solo o combinado con pantalla completa) el rail NO se muestra */
+body.fullboard-hide-rail { display: none; }
+body.fullscreen.full-board .side-rail { display: none !important; }
 body.full-board .side-rail { display: none !important; }
 body.full-board #top-bar { display: none; }
 body.full-board .app-body { height: 100%; }
