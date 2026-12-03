@@ -129,10 +129,11 @@ body {
 
 .btn-primary {
   background: var(--ok);
-  color: #0d1512; border-color: var(--ok);
-  font-weight: 700;
+  color: #062012; border-color: var(--ok);
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255,255,255,.15);
 }
-.btn-primary:hover { background: var(--ok-strong); border-color: var(--ok-strong); color: #0d1512; }
+.btn-primary:hover { background: var(--ok-strong); border-color: var(--ok-strong); color: #04180a; }
 
 .btn-secondary { background: var(--panel-2); }
 .btn-ghost { background: transparent; border-color: var(--line-2); color: var(--muted); }
@@ -2115,6 +2116,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-card-warning .update-note-item { border-color: rgba(201, 162, 39, .25); background: rgba(201, 162, 39, .07); }
 .update-actions { display: flex; gap: 12px; justify-content: center; margin-top: 2px; }
 .update-btn-primary { flex: 1 1 auto; max-width: 380px; font-size: 16px; padding: 14px 22px; font-weight: 800; }
+.update-btn-release { flex: 0 0 auto; font-size: 14px; padding: 12px 18px; font-weight: 700; }
 .update-btn-later { flex: 0 0 auto; }
 .update-progress-wrap { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--panel-3); border: 1px solid var(--line-2); border-radius: 14px; }
 .update-progress-info { font-size: 12px; color: var(--muted); font-weight: 600; }
