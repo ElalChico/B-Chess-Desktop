@@ -1,7 +1,7 @@
 {
   "name": "b-chess-desktop",
   "productName": "B-Chess Desktop",
-  "version": "2.2.73",
+  "version": "2.2.74",
   "description": "B-Chess en el escritorio: ajedrez contra la IA o P2P, compatible con el APK. Se actualiza solo vía GitHub Releases.",
   "author": "Elal Chico",
   "license": "MIT",
@@ -35,9 +35,10 @@
           ]
         }
       ],
-      "icon": "assets/img/icon-512.png",
+      "icon": "icono.ico",
       "artifactName": "B-Chess-Desktop-${version}-Setup.exe",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "generateUpdatesFilesForAllChannels": false
     },
     "nsis": {
       "oneClick": false,

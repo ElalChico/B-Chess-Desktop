@@ -67,16 +67,19 @@ function run(cmd) {
 
   // El nombre del instalador lleva la versión: B-Chess-Desktop-2.2.25-Setup.exe
   var installerName = 'B-Chess-Desktop-' + version + '-Setup.exe';
-  // Los artefactos se generan en INSTALADOR/ (output directory)
-  const artifacts = [installerName, installerName + '.blockmap', 'latest.yml'];
+  // Los artefactos necesarios en INSTALADOR/
+  const artifacts = [installerName, 'latest.yml'];
   for (var i = 0; i < artifacts.length; i++) {
     var src = path.join('INSTALADOR', artifacts[i]);
     if (!fs.existsSync(src)) {
       console.error('> ERROR: no se encontró', src, '— el instalador no está en INSTALADOR/');
       process.exit(1);
     }
-    // Files are already in INSTALADOR/, no copy needed
     console.log('> artefacto encontrado:', artifacts[i]);
+  }
+  // .blockmap se genera pero NO se sube al release (solo para delta updates locales)
+  if (fs.existsSync(path.join('INSTALADOR', installerName + '.blockmap'))) {
+    console.log('> blockmap generado (no se publica):', installerName + '.blockmap');
   }
   console.log('> instalador ya en INSTALADOR/ (limpio y único)');
 
