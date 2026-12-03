@@ -1,0 +1,97 @@
+/* ============================================================
+   PROFILE CARD - Mejorado sin brillo ni neon
+   ============================================================ */
+.profile-card {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 28px 24px;
+  background: var(--panel-2);
+  border: 2px solid var(--line-2);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.3);
+  position: relative;
+  overflow: hidden;
+}
+.profile-card::before { content: none; }
+.profile-card > * { position: relative; z-index: 1; }
+.profile-avatar {
+  width: 120px; height: 120px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--panel-4); border: 3px solid var(--ok);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 44px; font-weight: 800; color: var(--text); overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+}
+.profile-avatar.has-photo { background-color: var(--panel-2); background-size: cover; background-position: center; }
+.profile-meta { flex: 1; min-width: 0; }
+.profile-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.profile-handle { font-size: 22px; font-weight: 800; letter-spacing: 0.2px; color: var(--text); }
+.profile-bio { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.5; min-height: 24px; }
+.profile-stats {
+  display: flex; gap: 24px; margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.profile-stats .stat { display: flex; align-items: baseline; gap: 6px; }
+.profile-stats .stat b { font-size: 18px; font-weight: 800; color: var(--text); }
+.profile-stats .stat span { font-size: 11px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+.profile-stats .stat.win b { color: var(--ok-strong); }
+.profile-stats .stat.draw b { color: var(--warn); }
+.profile-stats .stat.loss b { color: #d08d82; }
+.profile-avatar.small { width: 72px; height: 72px; font-size: 26px; border-width: 2px; }
+.profile-tabs { display: flex; gap: 4px; margin: 18px 0 12px; border-bottom: 1px solid var(--line); }
+.profile-tab {
+  background: none; border: none; color: var(--muted); padding: 10px 18px;
+  font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.profile-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.profile-filters { display: flex; gap: 6px; margin-bottom: 12px; }
+.profile-filters button {
+  background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted);
+  font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.profile-filters button.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-strong); }
+
+/* ============================================================
+   HOME FOOTER - Mejorado, sin brillo ni neon ni emojis
+   ============================================================ */
+.home-footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  max-width: 520px;
+  flex-wrap: wrap;
+}
+.home-conn-state {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--muted); letter-spacing: .3px;
+  border: 1px solid var(--line); background: var(--panel-2);
+  padding: 5px 12px; border-radius: 999px;
+}
+.conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #e05252; transition: background .2s; }
+.conn-dot.on { background: #35c07f; }
+.version-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--muted); letter-spacing: .3px;
+  border: 1px solid var(--line); background: var(--panel-2);
+  padding: 5px 12px; border-radius: 999px;
+  cursor: pointer;
+}
+.version-badge.is-clickable { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; color: var(--text); }
+.version-badge.is-clickable:hover { color: var(--ok-strong); }
+.version-badge.has-update { color: #ffe08a; font-weight: 800; background: #26200f; border-radius: 6px; padding: 2px 8px; text-decoration: none; }
+.version-badge.update-available { color: var(--ok-strong); font-weight: 800; background: rgba(111,174,143,.12); border-color: var(--ok); }
+.update-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; color: var(--ok-strong);
+  background: rgba(111,174,143,.12); border: 1px solid var(--ok); border-radius: 999px;
+  padding: 3px 10px; white-space: nowrap;
+}
+.update-badge.hidden { display: none !important; }
