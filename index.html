@@ -61,7 +61,7 @@
             </div>
             <div class="home-footer">
               <span id="home-conn-state" class="home-conn-state" data-dev="home-conn-state"><span class="conn-dot"></span>P2P desconectado</span>
-              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.76</span>
+              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.77</span>
 <span id="home-update-badge" class="update-badge hidden" title="Actualización disponible">↑ Nueva versión</span>
             </div>
           </div>
@@ -505,10 +505,6 @@
               <div id="update-console" class="update-console" aria-live="polite"></div>
             </div>
 
-            <div class="update-footnote">
-              <span class="update-footnote-title">Release notes:</span>
-              <a class="update-footnote-link" id="link-release-notes" href="https://github.com/ElalChico/B-Chess-Desktop/releases" target="_blank" rel="noopener noreferrer">Ver en GitHub</a>
-            </div>
           </div>
         </section>
 
@@ -644,7 +640,7 @@
                 <div class="settings-card card-update">
                   <div class="settings-card-title">Actualización</div>
                   <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.76</span>
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.77</span>
                     <span id="update-arrow" style="color:var(--muted);">→</span>
                     <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Checking…</span>
                   </div>
@@ -656,7 +652,7 @@
                     <span id="update-check-status" class="update-check-status" role="status"></span>
                   </div>
                   <div id="update-actions-wrap" style="margin-top:6px;display:none;">
-                    <button id="btn-update-now" class="btn btn-small btn-success" data-dev="btn-update-now">Descargar e instalar</button>
+                    <button id="btn-update-now" class="btn btn-small btn-primary" data-dev="btn-update-now">Descargar e instalar</button>
                     <button id="btn-update-later-settings" class="btn btn-small btn-ghost" data-dev="btn-update-later">Más tarde</button>
                   </div>
                   <div id="settings-progress-wrap" class="update-progress-wrap settings-progress-wrap" style="margin-top:8px;display:none;">
@@ -688,24 +684,6 @@
                   </div>
                 </div>
 
-                <!-- ===== NOTIFICACIÓN DE ACTUALIZACIÓN (coloreada) ===== -->
-                <div class="update-notice-card hidden" id="update-notice-card">
-                  <div class="update-notice-header">
-                    <span class="update-notice-dot"></span>
-                    <span class="update-notice-title">Nueva versión disponible</span>
-                  </div>
-                  <div class="update-notice-body">
-                    <span class="update-notice-current" id="update-notice-current">v2.2.76</span>
-                    <span class="update-notice-arrow">→</span>
-                    <span class="update-notice-latest" id="update-notice-latest">vX.Y.Z</span>
-                  </div>
-                  <div class="update-notice-actions">
-                    <button id="btn-notice-download" class="btn btn-small btn-primary">Descargar e instalar</button>
-                    <button id="btn-notice-notes" class="btn btn-small btn-ghost">Ver notas e instalador</button>
-                    <button id="btn-notice-later" class="btn btn-small btn-ghost">Más tarde</button>
-                  </div>
-                </div>
-
                 <!-- ===== NOTAS DE VERSIÓN (tarjeta coloreada) ===== -->
                 <div class="settings-card card-release">
                   <div class="settings-card-title">Notas de versión</div>
@@ -718,7 +696,7 @@
                 <!-- ===== ACERCA DE (tarjeta coloreada) ===== -->
                 <div class="settings-card card-about">
                   <div class="settings-card-title">Acerca de</div>
-                  <p class="settings-card-text">B-Chess Desktop v2.2.76 — © 2026 Elal Chico</p>
+                  <p class="settings-card-text">B-Chess Desktop v2.2.77 — © 2026 Elal Chico</p>
                   <div class="settings-card-links">
                     <button id="btn-about-developer" class="btn btn-small btn-primary" data-dev="btn-about-developer" style="font-weight:700;">
                       Acerca del desarrollador
@@ -782,7 +760,7 @@
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
-                  <p class="about-text">B-Chess Desktop v2.2.76 — © 2026 Elal Chico</p>
+                  <p class="about-text">B-Chess Desktop v2.2.77 — © 2026 Elal Chico</p>
                 </div>
               </div>
               <div class="about-footer">
@@ -1356,8 +1334,8 @@
   <script src="js/rating/rating-manager.js?v=20261121a"></script>
   <script src="js/tournament/tournament-manager.js?v=20261121a"></script>
   <script src="js/tournament/tournament-ui.js?v=20261120b"></script>
-  <script src="js/app.js?v=20261121f"></script>
-  <script src="js/update.js?v=20261121c"></script>
+  <script src="js/app.js?v=20261203a"></script>
+  <script src="js/update.js?v=20261203a"></script>
   <script>
     // Wire about developer button
     (function() {

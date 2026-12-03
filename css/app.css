@@ -2507,7 +2507,6 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .settings-card.card-about .settings-card-title { color: #d29b24; }
 .settings-card.card-about .settings-card-text { font-size: 13px; color: var(--muted); margin: 0; }
 .settings-card.card-about .settings-card-links { margin-top: 8px; }
-.settings-card.card-about .btn-primary { color: #fff; }
 .settings-card-text { font-size: 13px; color: var(--muted); margin: 0; }
 .settings-card-links { margin-top: 8px; }
 

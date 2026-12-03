@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.76'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.77'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -132,8 +132,11 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Auto-updater: solo verifica al abrir la app (no en segundo plano cada 30 min).' },
     { type: 'fix', text: 'Icono del .exe corregido: usa icono.ico en lugar del genérico de Electron.' },
     { type: 'fix', text: 'Release limpio: solo .exe versionado + latest.yml (sin .blockmap ni duplicados).' },
-    { type: 'fix', text: 'Botón \"Ver Release en GitHub\" en pantalla de actualización + link en pie.' },
-    { type: 'fix', text: 'Contraste mejorado en botón primario (verde más oscuro, texto más legible).' }
+    { type: 'fix', text: 'Botón \"Ver Release en GitHub\" en pantalla de actualización (único acceso, sin duplicados).' },
+    { type: 'fix', text: 'Contraste mejorado en botones primarios (texto oscuro sobre verde, sin blanco ilegible).' },
+    { type: 'fix', text: 'CRÍTICO: corregido error de sintaxis en update.js que impedía arrancar la app (sin barra lateral, sin imágenes ni botones).' },
+    { type: 'fix', text: 'Restaurados barra lateral, imágenes y botones funcionales en web y en el .exe.' },
+    { type: 'fix', text: 'Consolidados los accesos a GitHub Releases: un solo botón visible en cada pantalla.' }
   ];
 
   function registerSW() {
@@ -336,7 +339,7 @@ window.BCHESS_UPDATE = (function () {
     if (cur) cur.textContent = 'v' + currentVer;
     var latest = document.getElementById('update-latest-version');
     if (latest) latest.textContent = 'v' + ver;
-    var link = document.getElementById('link-release-notes');
+    var link = document.getElementById('btn-update-release');
     if (link) link.href = 'https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v' + ver;
     var primary = document.getElementById('btn-update-primary');
     var isDesktop = deskBridge() && deskBridge().isElectron;
@@ -403,9 +406,6 @@ window.BCHESS_UPDATE = (function () {
     if (ok) {
       window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest', '_blank');
     }
-  }
-    if (typeof window.setScreen === 'function') window.setScreen('update');
-    else if (window.__setScreen) window.__setScreen('update');
   }
 
   function statusElVisible() { return !!document.getElementById('update-progress-status'); }
@@ -572,7 +572,7 @@ window.BCHESS_UPDATE = (function () {
       desk.onUpdateAvailable(function (info) {
         var latest = String((info && info.version) || '?').replace(/^v/, '');
         if (latest && latest !== installedVersion()) {
-          badge.textContent = 'v' + installedVersion() + ' ? v' + latest;
+          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
           badge.classList.add('update-available');
           badge.title = 'Descargar v' + latest;
           // Mostrar notificación en el pie (lado izquierdo)
@@ -597,7 +597,7 @@ window.BCHESS_UPDATE = (function () {
       checkForUpdateAPKStyle().then(function (info) {
         if (info && info.available) {
           var latest = info.latest;
-          badge.textContent = 'v' + installedVersion() + ' ? v' + latest;
+          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
           badge.classList.add('update-available');
           badge.title = 'Descargar v' + latest;
           var noticeCard = document.getElementById('update-notice-card');
