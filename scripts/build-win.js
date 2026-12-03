@@ -1,13 +1,13 @@
-﻿/*
- * B-Chess Desktop Â· construye el instalador con el logo incrustado en el .exe
+/*
+ * B-Chess Desktop · construye el instalador con el logo incrustado en el .exe
  * Pasos:
  *   1. Limpia dist/ e INSTALADOR/ (sin versiones viejas acumuladas)
- *   2. electron-builder --dir        â†’ genera dist/win-unpacked (sin firmar ni winCodeSign)
- *   3. rcedit sobre el .exe          â†’ icono del logo + metadatos (producto, versiÃ³n)
- *   4. electron-builder --prepackaged â†’ empaqueta el instalador NSIS ya con el exe editado
- *   5. Copia el instalador a INSTALADOR/ (Ãºnica versiÃ³n, sin residuos)
+ *   2. electron-builder --dir        → genera dist/win-unpacked (sin firmar ni winCodeSign)
+ *   3. rcedit sobre el .exe          → icono del logo + metadatos (producto, versión)
+ *   4. electron-builder --prepackaged → empaqueta el instalador NSIS ya con el exe editado
+ *   5. Copia el instalador a INSTALADOR/ (única versión, sin residuos)
  * El paso 3 es necesario porque signAndEditExecutable:false evita el winCodeSign
- * (falla en PCs sin privilegios de symlink) pero ademÃ¡s congela el icono de Electron.
+ * (falla en PCs sin privilegios de symlink) pero además congela el icono de Electron.
  */
 const { execSync } = require('child_process');
 const path = require('path');
@@ -26,14 +26,14 @@ function run(cmd) {
 }
 
 (async function main() {
-  console.log('> limpiando INSTALADOR/ (sin acumulaciÃ³n)');
+  console.log('> limpiando INSTALADOR/ (sin acumulación)');
   if (fs.existsSync('INSTALADOR')) try { fs.rmSync('INSTALADOR', { recursive: true, force: true }); } catch (e) { console.log('> INSTALADOR bloqueado, se mantiene'); }
   fs.mkdirSync('INSTALADOR', { recursive: true });
 
   run('npx electron-builder --win --x64 --dir --publish never');
 
   // electron-updater NECESITA este archivo en resources/ con, al menos, el
-  // nombre del cachÃ© de actualizaciones; si falta, toda descarga falla en silencio.
+  // nombre del caché de actualizaciones; si falta, toda descarga falla en silencio.
   var resourcesDir = path.join('INSTALADOR', 'win-unpacked', 'resources');
   var appUpdateYml = path.join(resourcesDir, 'app-update.yml');
   var appUpdateContent = 'provider: github\nowner: ElalChico\nrepo: B-Chess-Desktop\ncurrentVersion: ' + version + '\nupdaterCacheDirName: b-chess-desktop-updater\n';
@@ -65,27 +65,27 @@ function run(cmd) {
 
   run('npx electron-builder --prepackaged "' + path.join('INSTALADOR', 'win-unpacked') + '" --win nsis --x64 --publish never');
 
-  // El nombre del instalador lleva la versiÃ³n: B-Chess-Desktop-2.2.25-Setup.exe
+  // El nombre del instalador lleva la versión: B-Chess-Desktop-2.2.25-Setup.exe
   var installerName = 'B-Chess-Desktop-' + version + '-Setup.exe';
   // Los artefactos se generan en INSTALADOR/ (output directory)
   const artifacts = [installerName, installerName + '.blockmap', 'latest.yml'];
   for (var i = 0; i < artifacts.length; i++) {
     var src = path.join('INSTALADOR', artifacts[i]);
     if (!fs.existsSync(src)) {
-      console.error('> ERROR: no se encontrÃ³', src, 'â€” el instalador no estÃ¡ en INSTALADOR/');
+      console.error('> ERROR: no se encontró', src, '— el instalador no está en INSTALADOR/');
       process.exit(1);
     }
     // Files are already in INSTALADOR/, no copy needed
     console.log('> artefacto encontrado:', artifacts[i]);
   }
-  console.log('> instalador ya en INSTALADOR/ (limpio y Ãºnico)');
+  console.log('> instalador ya en INSTALADOR/ (limpio y único)');
 
-  // VerificaciÃ³n final: app-update.yml debe estar tambiÃ©n en el win-unpacked empaquetado
+  // Verificación final: app-update.yml debe estar también en el win-unpacked empaquetado
   if (!fs.existsSync(path.join('INSTALADOR', 'win-unpacked', 'resources', 'app-update.yml'))) {
-    console.error('> ERROR: falta resources/app-update.yml en win-unpacked; el auto-update no funcionarÃ­a');
+    console.error('> ERROR: falta resources/app-update.yml en win-unpacked; el auto-update no funcionaría');
     process.exit(1);
   }
-  console.log('> verificaciÃ³n: resources/app-update.yml presente');
+  console.log('> verificación: resources/app-update.yml presente');
 })().catch(function (err) {
   console.error(err);
   process.exit(1);

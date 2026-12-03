@@ -14,7 +14,7 @@ let updateCheckInProgress = false;
 // ================= Log de auto-update en disco =================
 // Los errores del actualizador no aparecen en consola porque la app se abre
 // sin ninguna terminal. Escribirlos en %APPDATA%\\B-Chess-Desktop\\logs\\main.log
-// permite diagnosticar por quÃ© falla una actualizaciÃ³n.
+// permite diagnosticar por qué falla una actualización.
 function userDataDir() {
   try { return app.getPath('userData'); } catch (e) { return os.tmpdir(); }
 }
@@ -48,8 +48,8 @@ function readMainLog(limit) {
   } catch (e) { return ''; }
 }
 
-// Errores del proceso principal: se escriben en main.log y se reenvÃ­an al
-// renderer para que aparezcan en la consola de diagnÃ³stico de la app.
+// Errores del proceso principal: se escriben en main.log y se reenvían al
+// renderer para que aparezcan en la consola de diagnóstico de la app.
 process.on('uncaughtException', function (err) {
   appendLog('[main][error] uncaughtException: ' + (err && (err.stack || err.message) || err));
   broadcastToRenderer('app-error', { message: (err && err.message) || String(err) });
@@ -61,11 +61,11 @@ process.on('unhandledRejection', function (reason) {
 });
 
 // ================= LAN/TCP state (Host-only server) =================
-// Se admite UNA partida simultÃ¡nea por instancia (como el APK).
+// Se admite UNA partida simultánea por instancia (como el APK).
 let lanServer = null;
-let lanConnections = new Map(); // remoteAddress:port â†’ net.Socket (libro)
+let lanConnections = new Map(); // remoteAddress:port → net.Socket (libro)
 let lanHostGuest = null;        // host: el invitado aceptado (socket activo)
-let lanOutbound = null;         // invitado: nuestro socket hacia el anfitriÃ³n
+let lanOutbound = null;         // invitado: nuestro socket hacia el anfitrión
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -102,10 +102,10 @@ function createWindow() {
   });
 }
 
-// ================= Limpieza mÃ­nima de residuos de actualizaciÃ³n =================
-// Nunca borramos la carpeta `pending` del cachÃ© del auto-updater: puede contener
-// una actualizaciÃ³n ya descargada y esperando al cierre de la app.
-// Solo limpiamos `old-files` (papeleras de una actualizaciÃ³n ya aplicada).
+// ================= Limpieza mínima de residuos de actualización =================
+// Nunca borramos la carpeta `pending` del caché del auto-updater: puede contener
+// una actualización ya descargada y esperando al cierre de la app.
+// Solo limpiamos `old-files` (papeleras de una actualización ya aplicada).
 function cleanupUpdaterCaches() {
   try {
     var localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
@@ -144,12 +144,12 @@ function setupAutoUpdater() {
     repo: 'B-Chess-Desktop'
   });
 
-  // Primero avisa y deja que el usuario decida (botÃ³n "Descargar e instalar").
+  // Primero avisa y deja que el usuario decida (botón "Descargar e instalar").
   // autoDownload=false evita que electron-updater descargue solo y luego falle
   // en silencio por falta de app-update.yml.
   // Instalar SOLO cuando el usuario pulsa "Reiniciar ahora" (IPC update-quit-and-install).
-  // autoInstallOnAppQuit=true provocaba una SEGUNDA instalaciÃ³n silenciosa al cerrar la app
-  // justo despuÃ©s del quitAndInstall explÃ­cito (doble instalaciÃ³n).
+  // autoInstallOnAppQuit=true provocaba una SEGUNDA instalación silenciosa al cerrar la app
+  // justo después del quitAndInstall explícito (doble instalación).
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = false;
 
@@ -158,14 +158,14 @@ function setupAutoUpdater() {
   });
 
   autoUpdater.on('update-not-available', function (info) {
-    appendLog('[updater] no hay actualizaciÃ³n disponible (actual: ' + info.version + ')');
+    appendLog('[updater] no hay actualización disponible (actual: ' + info.version + ')');
     if (mainWindow && !mainWindow.isDestroyed()) {
       try { mainWindow.webContents.send('update-not-available', { version: info.version }); } catch (e) {}
     }
   });
 
   autoUpdater.on('update-available', function (info) {
-    appendLog('[updater] actualizaciÃ³n disponible: ' + info.version);
+    appendLog('[updater] actualización disponible: ' + info.version);
     if (mainWindow && !mainWindow.isDestroyed()) {
       try { mainWindow.webContents.send('update-available', { version: info.version }); } catch (e) {}
     }
@@ -213,7 +213,7 @@ function checkForUpdatesNow(silent) {
     .then(function () { updateCheckInProgress = false; });
 }
 
-// ================= LAN/TCP bridge (Desktop â†” Desktop / Desktop â†” APK) =================
+// ================= LAN/TCP bridge (Desktop ↔ Desktop / Desktop ↔ APK) =================
 const LAN_PORT = 5891;
 
 function broadcastToRenderer(channel, payload) {
@@ -229,7 +229,7 @@ function startLanServer(port) {
     }
     var server = net.createServer(function (socket) {
       var addr = socket.remoteAddress + ':' + socket.remotePort;
-      // Si ya habÃ­a un rival conectado, rechazar extras (una partida simultÃ¡nea)
+      // Si ya había un rival conectado, rechazar extras (una partida simultánea)
       if (lanHostGuest && !lanHostGuest.destroyed) {
         try { socket.destroy(); } catch (e) {}
         return;
@@ -347,7 +347,7 @@ ipcMain.handle('lan-host', async function (event, port) {
   return await startLanServer(port);
 });
 
-// IPs locales (IPv4, sin loopback) para que el anfitriÃ³n pueda compartirlas
+// IPs locales (IPv4, sin loopback) para que el anfitrión pueda compartirlas
 ipcMain.handle('lan-get-addresses', async function () {
   try {
     var out = [];
@@ -374,7 +374,7 @@ ipcMain.handle('lan-connect', async function (event, host, port) {
 });
 
 ipcMain.handle('lan-send', async function (event, target, message) {
-  // target 'client' = el rival activo (hostâ†’invitado aceptado o invitadoâ†’anfitriÃ³n)
+  // target 'client' = el rival activo (host→invitado aceptado o invitado→anfitrión)
   var socket = target === 'client'
     ? (lanHostGuest || lanOutbound || lanConnections.get('client'))
     : (lanConnections.get(target) || lanHostGuest || lanOutbound);
@@ -387,21 +387,21 @@ ipcMain.handle('lan-send', async function (event, target, message) {
   }
 });
 
-// ================= VersiÃ³n vÃ­a IPC sincrÃ³nico (preload aislado) =================
-// El preload no puede llamar app.getVersion() directamente; exponemos un handle aquÃ­.
+// ================= Versión vía IPC sincrónico (preload aislado) =================
+// El preload no puede llamar app.getVersion() directamente; exponemos un handle aquí.
 ipcMain.on('get-version', function (event) {
-  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.68'; }
+  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.71'; }
 });
 
 // State tracking to prevent double-click / concurrent update issues
 let updateInProgress = false;
 
-// Auto-updater â€” dispara descarga y reinicio desde el renderer
+// Auto-updater — dispara descarga y reinicio desde el renderer
 ipcMain.handle('update-download', async () => {
   // Prevent double-click / concurrent execution
   if (updateInProgress) {
     appendLog('[updater] update already in progress, ignoring request');
-    return { ok: false, already: true, message: 'ActualizaciÃ³n ya en progreso' };
+    return { ok: false, already: true, message: 'Actualización ya en progreso' };
   }
   
   try {
@@ -423,7 +423,7 @@ ipcMain.handle('update-quit-and-install', () => {
   // Prevent double-click
   if (updateInProgress) {
     appendLog('[updater] install already pending, ignoring second request');
-    return { ok: false, message: 'InstalaciÃ³n ya en progreso' };
+    return { ok: false, message: 'Instalación ya en progreso' };
   }
   
   setImmediate(() => {
@@ -434,11 +434,11 @@ ipcMain.handle('update-quit-and-install', () => {
   return true;
 });
 
-// Revisar manualmente (botÃ³n "Buscar actualizaciones" / reintento)
+// Revisar manualmente (botón "Buscar actualizaciones" / reintento)
 ipcMain.handle('update-check', async () => {
   if (updateInProgress) {
     appendLog('[updater] update check already in progress, skipping');
-    return { ok: false, message: 'RevisiÃ³n ya en progreso' };
+    return { ok: false, message: 'Revisión ya en progreso' };
   }
   
   try {
@@ -455,7 +455,7 @@ ipcMain.handle('update-check', async () => {
   }
 });
 
-// Devuelve las Ãºltimas lÃ­neas del log del proceso principal para el informe
+// Devuelve las últimas líneas del log del proceso principal para el informe
 ipcMain.handle('get-main-log', async function () {
   return readMainLog(300);
 });
@@ -474,7 +474,7 @@ ipcMain.handle('open-external', async (_event, url) => {
 });
 
 ipcMain.handle('lan-disconnect', async function () {
-  stopLanServer(); // destruye anfitriÃ³n + rival aceptado
+  stopLanServer(); // destruye anfitrión + rival aceptado
   if (lanOutbound) try { lanOutbound.destroy(); } catch (e) {}
   lanOutbound = null;
   var client = lanConnections.get('client');
@@ -486,14 +486,14 @@ ipcMain.handle('lan-disconnect', async function () {
 // ================= App lifecycle =================
 app.whenReady().then(function () {
   createWindow();
-  // Configurar auto-updater DESPUÃ‰S de que la ventana estÃ© lista
+  // Configurar auto-updater DESPUÉS de que la ventana esté lista
   mainWindow.once('ready-to-show', function () {
     setTimeout(setupAutoUpdater, 3000);
   });
   mainWindow.on('focus', function () {
     if (Date.now() - lastUpdateCheck > 10 * 60 * 1000) checkForUpdatesNow();
   });
-  // Borra instaladores de versiones anteriores de la cachÃ© de actualizaciÃ³n
+  // Borra instaladores de versiones anteriores de la caché de actualización
   cleanupUpdaterCaches();
 });
 
