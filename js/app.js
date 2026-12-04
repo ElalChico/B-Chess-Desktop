@@ -610,15 +610,15 @@
     S.shortCode = shortCode;
 
     // Función común para generar QR en un contenedor
-    function renderQrInContainer(qrDivId, shortElId, statusElId, statusMsg) {
+    function renderQrInContainer(qrDivId, statusElId, statusMsg) {
       var qrDiv = $(qrDivId);
       if (qrDiv && window.QRCode) {
         qrDiv.innerHTML = '';
         try {
           new QRCode(qrDiv, {
             text: fullCode,
-            width: qrDivId === 'wait-qr-code' ? 200 : 164,
-            height: qrDivId === 'wait-qr-code' ? 200 : 164,
+            width: qrDivId === 'wait-qr-code' ? 260 : 164,
+            height: qrDivId === 'wait-qr-code' ? 260 : 164,
             colorDark: '#000000',
             colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.M
@@ -627,31 +627,17 @@
           console.warn('QRCode generation failed:', e);
         }
       }
-      var shortEl = $(shortElId);
-      if (shortEl) shortEl.textContent = shortCode;
       var statusEl = $(statusElId);
       if (statusEl) { statusEl.textContent = statusMsg; statusEl.className = 'online-status'; }
     }
 
     // Si estamos en modo wait-QR, mostrar QR en pantalla wait-qr
     if (S.waitQrMode) {
-      renderQrInContainer('wait-qr-code', 'wait-short-code', 'wait-qr-status', 'Sala creada. Esperando que tu rival escanee el QR…');
+      renderQrInContainer('wait-qr-code', 'wait-qr-status', 'Sala creada. Esperando que tu rival escanee el QR…');
       setScreen('wait-qr');
     } else {
-      // Flujo normal: mostrar QR en pantalla create-room
-      var qrSection = $('#create-qr-section');
-      if (qrSection) qrSection.classList.remove('hidden');
-      renderQrInContainer('create-qr-code', 'create-short-code', 'create-status', 'Sala creada. Comparte el código corto o escanea el QR.');
-    }
-
-    // Copiar código corto (solo para compartir) - en create-room
-    var copyShort = $('#btn-copy-short');
-    if (copyShort) {
-      copyShort.onclick = function() {
-        navigator.clipboard.writeText(shortCode).then(function() {
-          if (window.showToast) window.showToast('Código corto copiado');
-        });
-      };
+      // Flujo normal (botón "Crear"): ir directo a lobby, no mostrar QR
+      // El QR solo se muestra en modo "Crear sala con QR" (wait-qr)
     }
   }
 

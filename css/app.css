@@ -212,9 +212,73 @@ body {
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 10px 0; font-size: 12px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 
-.online-status, .lobby-status { margin: 14px 0; padding: 12px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font-size: 13px; min-height: 42px; }
-.online-status.error, .lobby-status.error { border-color: var(--enemy); color: #d9a79f; background: var(--enemy-bg); }
-.online-status.ok, .lobby-status.ok { border-color: var(--ok); color: #a7cdb9; background: var(--ok-bg); }
+.online-status, .lobby-status { 
+  margin: 14px 0; 
+  padding: 14px 18px; 
+  border-radius: 10px; 
+  background: var(--panel-2); 
+  border: 1px solid var(--line); 
+  color: var(--muted); 
+  font-size: 13px; 
+  min-height: 42px;
+  display: flex; 
+  align-items: center; 
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  transition: all .2s ease;
+}
+.online-status::before, .lobby-status::before {
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+.online-status.error, .lobby-status.error { 
+  border-color: var(--enemy); 
+  color: #ffb4a8; 
+  background: var(--enemy-bg);
+  box-shadow: 0 2px 12px rgba(224,82,82,.25);
+}
+.online-status.error::before, .lobby-status.error::before {
+  background: var(--enemy);
+  box-shadow: 0 0 8px var(--enemy);
+  animation: status-pulse-error 1.5s ease-in-out infinite;
+}
+.online-status.ok, .lobby-status.ok { 
+  border-color: var(--ok); 
+  color: #b8e6c9; 
+  background: var(--ok-bg);
+  box-shadow: 0 2px 12px rgba(46,160,67,.25);
+}
+.online-status.ok::before, .lobby-status.ok::before {
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+  animation: status-pulse-ok 2s ease-in-out infinite;
+}
+.online-status.connecting, .lobby-status.connecting {
+  border-color: var(--warn);
+  color: #ffe0a0;
+  background: rgba(216,161,60,.15);
+}
+.online-status.connecting::before, .lobby-status.connecting::before {
+  background: var(--warn);
+  box-shadow: 0 0 8px var(--warn);
+  animation: status-pulse-warn 1s ease-in-out infinite;
+}
+
+@keyframes status-pulse-error {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .6; transform: scale(1.1); }
+}
+@keyframes status-pulse-ok {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .7; transform: scale(1.15); }
+}
+@keyframes status-pulse-warn {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .5; transform: scale(1.2); }
+}
 
 /* ---- Online: barra de estado de conexión (antenas) ---- */
 .conn-status-bar {
@@ -907,9 +971,10 @@ body.full-board .side-rail { display: none !important; }
 }
 
 /* ===== Animación de conexión P2P: gato vectorial, sin fondo ni píxeles ===== */
+/* Fondo completamente negro para TODOS los estados (éxito, fallo, conectando) */
 .conn-anim {
   position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, .72); backdrop-filter: blur(3px); cursor: default;
+  background: #000;  /* Negro puro, sin transparencia */
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
 .conn-anim.show { opacity: 1; pointer-events: auto; }

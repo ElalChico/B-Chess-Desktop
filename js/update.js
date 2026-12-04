@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.83'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.84'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -157,7 +157,12 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'Perfil » Estadísticas: cuadro de resumen a la izquierda + nuevo gráfico «Historial de ELO (Glicko-2)» a la derecha, con rating y RD por partida.' },
     { type: 'feat', text: 'Crear sala: nuevo botón «Crear sala con QR» que muestra QR en pantalla de espera y auto-inicia la partida al conectar el rival.' },
     { type: 'fix', text: 'Código de sala: cuando «Código automático» está seleccionado, el campo se deshabilita (no editable).' },
-    { type: 'feat', text: 'QR: el invitado escanea el QR del anfitrión y se conecta automáticamente sin escribir código.' }
+    { type: 'feat', text: 'QR: el invitado escanea el QR del anfitrión y se conecta automáticamente sin escribir código.' },
+    { type: 'feat', text: 'Top-bar perfil compacto: avatar 34px + username con fuente gaming (Orbitron), estilo neón.' },
+    { type: 'feat', text: 'Conexión: fondo completamente negro en todos los estados (éxito, fallo, conectando).' },
+    { type: 'feat', text: 'Crear sala con QR: QR 280px en pantalla de espera, sin textos ni botones extra.' },
+    { type: 'fix', text: 'Estados de conexión (error/ok/conectando): nuevo estilo app con indicador pulsante y sombras.' },
+    { type: 'fix', text: 'QR en crear sala: se elimina sección previa; ahora solo aparece en modo "Crear sala con QR".' }
   ];
 
   function registerSW() {
