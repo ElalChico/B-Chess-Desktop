@@ -329,9 +329,29 @@
       if (setupBack) setupBack.style.display = S.setupFromGame ? '' : 'none';
     }
     updateRailActive();
-    // Ocultar botón "Mi perfil" cuando estamos en la pantalla de perfil
+    // Top-bar: misma altura (41px) en todas las pantallas.
+    // En home mostramos el perfil compacto (solo avatar + iniciales, sin handle).
+    // En profile/online/setup/history ocultamos el botón completamente.
     var topProfileBtn = $('#btn-top-profile');
-    if (topProfileBtn) topProfileBtn.style.display = (name === 'profile') ? 'none' : 'flex';
+    var isCompactProfile = name === 'home';
+    var hideTopProfile = name === 'profile' || name === 'online' || name === 'setup' || name === 'history';
+    if (topProfileBtn) {
+      if (hideTopProfile) {
+        topProfileBtn.style.display = 'none';
+        topProfileBtn.classList.remove('compact');
+      } else if (isCompactProfile) {
+        topProfileBtn.style.display = 'flex';
+        topProfileBtn.classList.add('compact');
+        // En modo compacto: solo avatar, sin handle
+        var handle = topProfileBtn.querySelector('.top-profile-handle');
+        if (handle) handle.style.display = 'none';
+      } else {
+        topProfileBtn.style.display = 'flex';
+        topProfileBtn.classList.remove('compact');
+        var handle = topProfileBtn.querySelector('.top-profile-handle');
+        if (handle) handle.style.display = '';
+      }
+    }
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 

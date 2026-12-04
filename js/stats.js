@@ -467,6 +467,110 @@ window.BCHESS_STATS = (function () {
     };
   }
 
+  // ================= Historial de ELO Glicko-2 (line + area RD) =================
+  async function optionEloHistory(games, profile) {
+    // Obtener historial de rating desde IndexedDB via BCHESS_RATING_STORE
+    var R = window.BCHESS_RATING_STORE;
+    if (!R || !R.getRatingHistory) return null;
+    try {
+      var history = await R.getRatingHistory();
+      if (!history || !history.length) return null;
+      // Ordenar por fecha
+      history.sort(function (a, b) { return a.ratingDate - b.ratingDate; });
+      var labels = history.map(function (h) {
+        var d = new Date(h.ratingDate);
+        return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+      });
+      var eloData = history.map(function (h) { return h.eloAfter; });
+      var rdData = history.map(function (h) { return h.sigmaAfter; });
+      var minElo = Math.min.apply(null, eloData);
+      var maxElo = Math.max.apply(null, eloData);
+      var range = maxElo - minElo;
+      var padding = Math.max(50, range * 0.2);
+      return {
+        tooltip: {
+          trigger: 'axis',
+          formatter: function (params) {
+            var p = params[0];
+            var idx = p.dataIndex;
+            var h = history[idx];
+            var rd = h.sigmaAfter;
+            var lo = h.eloAfter - rd;
+            var hi = h.eloAfter + rd;
+            return '<b>' + p.axisValue + '</b><br/>' +
+              'ELO: <b>' + h.eloAfter + '</b> (RD ±' + rd + ')<br/>' +
+              'Intervalo: ' + lo + ' – ' + hi + '<br/>' +
+              'Resultado: ' + h.gameResult + ' (' + (h.isBot ? 'vs IA' : 'en línea') + ')';
+          }
+        },
+        legend: { textStyle: { color: C.muted, fontSize: 11 }, top: 0, itemWidth: 18 },
+        grid: { left: '4%', right: '4%', bottom: '10%', top: '20%', containLabel: true },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: labels,
+          axisLine: { lineStyle: { color: C.axis } },
+          axisLabel: { color: C.muted, hideOverlap: true, rotate: 30 }
+        },
+        yAxis: {
+          type: 'value',
+          min: Math.max(100, minElo - padding),
+          max: maxElo + padding,
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: C.axis, type: 'dashed' } },
+          axisLabel: { color: C.muted }
+        },
+        series: [
+          {
+            name: 'Rating',
+            type: 'line',
+            smooth: 0.2,
+            showSymbol: true,
+            symbol: 'circle',
+            symbolSize: 5,
+            data: eloData,
+            lineStyle: { width: 3, color: '#58a6ff' },
+            itemStyle: { color: '#58a6ff' },
+            emphasis: { focus: 'series' },
+            areaStyle: {
+              color: {
+                type: 'linear',
+                x: 0, y: 0, x2: 0, y2: 1,
+                colorStops: [
+                  { offset: 0, color: 'rgba(88,166,255,0.25)' },
+                  { offset: 1, color: 'rgba(88,166,255,0)' }
+                ]
+              }
+            }
+          },
+          {
+            name: 'RD (desviación)',
+            type: 'line',
+            showSymbol: false,
+            lineStyle: { width: 0 },
+            data: eloData.map(function (e, i) { return e + rdData[i]; }),
+            areaStyle: {
+              color: 'rgba(88,166,255,0.08)'
+            }
+          },
+          {
+            name: 'RD (desviación)',
+            type: 'line',
+            showSymbol: false,
+            lineStyle: { width: 0 },
+            data: eloData.map(function (e, i) { return e - rdData[i]; }),
+            areaStyle: {
+              color: 'rgba(88,166,255,0.08)'
+            }
+          }
+        ]
+      };
+    } catch (e) {
+      console.warn('[stats] Error loading ELO history:', e);
+      return null;
+    }
+  }
+
   // ================= Expandir gráfica en grande (modal) =================
   var lastOptions = {};   // id → option (para clonar en el modal)
   var chartTitles = {};   // id → { title, desc }
@@ -551,7 +655,8 @@ window.BCHESS_STATS = (function () {
       rendered = true;
       fillSummaryChips(games);
 
-      var spec = [
+      // Gráficos síncronos
+      var syncSpec = [
         ['chart-summary', summary, 'Sin partidas todavía: juega una y aparecerán aquí'],
         ['chart-flow', games.length ? flow : null, 'Sin datos todavía: juega partidas para ver el flujo'],
         ['chart-openings', openings, 'Sin aperturas registradas: juega partidas con más de una jugada'],
@@ -559,7 +664,7 @@ window.BCHESS_STATS = (function () {
         ['chart-colorform', colorForm, 'Sin datos todavía: juega partidas con ambos colores']
       ];
       lastOptions = {};
-      spec.forEach(function (s) {
+      syncSpec.forEach(function (s) {
         var id = s[0], opt = s[1], emptyMsg = s[2];
         var el = document.getElementById(id);
         if (!el) return;
@@ -567,8 +672,21 @@ window.BCHESS_STATS = (function () {
         lastOptions[id] = opt;
         mount(id, opt);
       });
+
+      // Gráfico asíncrono: historial de ELO (Glicko-2)
+      optionEloHistory(games, profile).then(function (eloOpt) {
+        var id = 'chart-elo-history';
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (!eloOpt) { dispose(id); markEmpty(el, 'Sin historial de ELO todavía: juega partidas para ver tu evolución'); return; }
+        lastOptions[id] = eloOpt;
+        mount(id, eloOpt);
+      }).catch(function (err) {
+        var el = document.getElementById('chart-elo-history');
+        if (el) markEmpty(el, 'No se pudo cargar historial de ELO');
+      });
     }).catch(function (err) {
-      ['chart-summary', 'chart-flow', 'chart-openings', 'chart-progress', 'chart-colorform'].forEach(function (id) {
+      ['chart-summary', 'chart-flow', 'chart-openings', 'chart-progress', 'chart-colorform', 'chart-elo-history'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) markEmpty(el, 'No se pudo cargar ECharts (sin conexión a internet).');
       });

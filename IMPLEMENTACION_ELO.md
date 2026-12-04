@@ -132,3 +132,24 @@ npm start              # arrancar desde código
 ```
 
 ---
+
+## 6. Estado de build (2026-12-04)
+
+- ✅ 
+pm install OK; dependencias QR (jsqr, qrcode) instaladas y vendorizadas en js/vendor/
+- ✅ Permiso de cámara (`media`) en electron-main.js
+- ✅ Escáner QR real (getUserMedia + jsQR, con fallback a archivo)
+- ✅ Parser bchess://pair compartido (js/pairing/qr-payload.js, qr-scanner.js)
+- ✅ Módulo Lichess API (js/lichess.js): evaluación/apertura/puzzle, best-effort con fallback a Stockfish
+- ✅ Aviso flotante de calibración completada (solo 1-2 veces; ELO oculto hasta completar calibración silenciosa)
+- ✅ `B-Chess-Desktop-2.2.81-Setup.exe` generado (91 MB) y arranque verificado
+- ⚠️ Release/publish a GitHub bloqueado: no hay token GH_TOKEN/credenciales en este entorno
+
+## 7. Aviso de calibracion silenciosa (2026-12-04)
+
+- ELO oculto hasta completar calibracion (>=10 partidas). Muestra solo  calibrando... sin revelar cifra.
+- Al completarse, aparece aviso flotante (toast) en el perfil con el ELO asignado.
+- El aviso se muestra como maximo 2 veces (controlado en localStorage bchess-calibration-notice-count).
+- Estilos en css/settings_redesign.css (.calibration-toast).
+- Lichess API integrado como analisis opcional (js/lichess.js).
+- Desktop 2.2.81 compilado y verificado.

@@ -518,13 +518,13 @@ window.BCHESS_PROFILE = (function () {
   }
 
   function renderStatsPanel(stats) {
-    var el = document.getElementById('profile-stats-panel');
-    if (!el) return;
+    var container = document.getElementById('stats-summary-container');
+    if (!container) return;
     var table = document.getElementById('stats-summary-table');
     if (!table) {
       table = document.createElement('div');
       table.id = 'stats-summary-table';
-      el.insertBefore(table, el.firstChild);
+      container.appendChild(table);
     }
     // Indicadores con clases propias: estilo sobrio, sin colores inline
     var wrCls = stats.winRate >= 60 ? 'good' : (stats.winRate >= 40 ? 'mid' : 'bad');
@@ -676,6 +676,9 @@ window.BCHESS_PROFILE = (function () {
     var games = getGames();
     var stats = computeStats(games);
 
+    var CALIBRATION_THRESHOLD = 10;
+    var calibrating = stats.total < CALIBRATION_THRESHOLD;
+
     var R = window.BCHESS_RATING;
     var info = null;
     if (R) {
@@ -683,8 +686,23 @@ window.BCHESS_PROFILE = (function () {
       info = R.getPlayerInfo(getLocalPlayerId());
     }
 
+    if (calibrating) {
+      // Calibración silenciosa: NO mostrar ningún número falso ni el badge.
+      ratingEl.textContent = '· · ·';
+      rdEl.textContent = 'Calibrando…';
+      rdEl.style.color = 'var(--muted)';
+      gamesEl.textContent = stats.total + '/' + CALIBRATION_THRESHOLD + ' partidas de calibración';
+      if (badgeEl) {
+        badgeEl.textContent = 'calibrando';
+        badgeEl.classList.add('is-empty');
+        badgeEl.title = 'Tu ELO de B-Chess se está calibrando en silencio.';
+        badgeEl.setAttribute('aria-label', 'Calibrando ELO de B-Chess');
+      }
+      return;
+    }
+
     if (info) {
-      // ELO real de B-Chess (Glicko-2) como número principal
+      // ELO de B-Chess (ya calibrado)
       ratingEl.textContent = info.rating;
       var isProv = info.rd > 100;
       rdEl.textContent = isProv ? '(provisional ±' + info.rd + ')' : '(estable ±' + info.rd + ')';
@@ -696,6 +714,7 @@ window.BCHESS_PROFILE = (function () {
         badgeEl.title = 'Tu ELO de B-Chess: ' + info.rating + (isProv ? ' (provisional)' : '');
         badgeEl.setAttribute('aria-label', 'ELO de B-Chess: ' + info.rating);
       }
+      maybeShowCalibrationNotice(info.rating);
     } else {
       ratingEl.textContent = '—';
       rdEl.textContent = '(sin rating)';
@@ -707,6 +726,36 @@ window.BCHESS_PROFILE = (function () {
         badgeEl.title = 'Tu ELO de B-Chess todavía no está disponible';
       }
     }
+  }
+
+  // Aviso flotante: aparece solo las 1-2 primeras veces que el ELO está disponible
+  function maybeShowCalibrationNotice(rating) {
+    try {
+      var KEY = 'bchess-calibration-notice-count';
+      var count = parseInt(localStorage.getItem(KEY) || '0', 10);
+      if (count >= 2) return; // máximo 2 avisos
+      var el = document.createElement('div');
+      el.className = 'calibration-toast';
+      el.setAttribute('role', 'status');
+      el.innerHTML =
+        '<div class="calibration-toast-inner">' +
+          '<div class="calibration-toast-icon">🏆</div>' +
+          '<div class="calibration-toast-body">' +
+            '<strong>¡Calibración completada!</strong>' +
+            '<span>Hemos asignado tu <b>ELO B-Chess</b>: <strong>' + rating + '</strong>.</span>' +
+            '<small>Se ha calculado a partir de tus partidas (calibración silenciosa). A partir de ahora tu rating sube y baja según tus resultados. Puedes verlo siempre en tu perfil.</small>' +
+            '<button class="calibration-toast-close" aria-label="Entendido">Entendido</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(el);
+      function close() {
+        el.classList.add('calibration-toast-hide');
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+      }
+      el.querySelector('.calibration-toast-close').addEventListener('click', close);
+      setTimeout(close, 12000);
+      localStorage.setItem(KEY, String(count + 1));
+    } catch (e) { /* no bloquear si falla localStorage */ }
   }
 
   function refreshHistory() {

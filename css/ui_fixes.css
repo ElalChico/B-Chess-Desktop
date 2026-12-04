@@ -98,6 +98,27 @@
   white-space: nowrap;
 }
 
+/* ===== Top Profile Compact (home screen) ===== */
+.top-profile.compact {
+  padding: 0 8px;           /* sin padding vertical → altura = avatar (28px) */
+  border-radius: 8px;
+  gap: 6px;
+  height: 28px;             /* forzar altura igual al logo de la marca */
+}
+.top-profile.compact .top-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  border-width: 1.5px;
+}
+.top-profile.compact .top-profile-handle {
+  display: none !important;
+}
+.top-profile.compact:hover {
+  transform: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+
 /* ===== Profile Avatar (large in profile screen) ===== */
 .profile-avatar {
   width: 120px;
