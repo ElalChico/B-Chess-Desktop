@@ -396,7 +396,7 @@ ipcMain.handle('lan-send', async function (event, target, message) {
 // ================= Versión vía IPC sincrónico (preload aislado) =================
 // El preload no puede llamar app.getVersion() directamente; exponemos un handle aquí.
 ipcMain.on('get-version', function (event) {
-  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.82'; }
+  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.83'; }
 });
 
 // State tracking to prevent double-click / concurrent update issues

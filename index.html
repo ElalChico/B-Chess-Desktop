@@ -64,7 +64,7 @@
             </div>
             <div class="home-footer">
               <span id="home-conn-state" class="home-conn-state" data-dev="home-conn-state"><span class="conn-dot"></span>P2P desconectado</span>
-              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.82</span>
+              <span id="version-badge" class="version-badge">B-Chess Desktop v2.2.83</span>
 <span id="home-update-badge" class="update-badge hidden" title="Actualización disponible">↑ Nueva versión</span>
             </div>
           </div>
@@ -364,10 +364,10 @@
             <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
               <div id="create-qr-code" style="width:180px;height:180px;background:#fff;border-radius:8px;padding:8px;box-shadow:0 2px 8px rgba(0,0,0,.15);"></div>
               <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
-                <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Código corto (6 dígitos)</span>
+                <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Código corto (solo para compartir)</span>
                 <span id="create-short-code" style="font-family:var(--font-mono);font-size:28px;font-weight:800;letter-spacing:6px;color:var(--accent-strong);background:var(--panel-2);padding:8px 24px;border-radius:8px;border:2px dashed var(--accent);"></span>
               </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <div style="display:none;">
                 <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Código completo (Firebase)</span>
                 <span id="create-full-code" style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--text);background:var(--panel-2);padding:6px 16px;border-radius:6px;border:1px solid var(--line);"></span>
               </div>
@@ -380,8 +380,29 @@
           <div id="create-status" class="online-status" data-dev="create-status"></div>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
             <button id="btn-create-confirm" class="btn btn-primary btn-big" data-dev="btn-create-confirm">Crear</button>
+            <button id="btn-create-with-qr" class="btn btn-primary btn-big" style="background:var(--ok);border-color:var(--ok);" data-dev="btn-create-with-qr">Crear sala con QR</button>
             <button id="btn-create-cancel" class="btn btn-warning btn-big hidden" data-dev="btn-create-cancel">Cancelar espera</button>
             <button id="btn-create-back" class="btn btn-ghost" data-dev="btn-create-back">Volver</button>
+          </div>
+        </section>
+        <!-- ============ ESPERANDO CONEXIÓN CON QR (host) ============ -->
+        <section id="screen-wait-qr" class="screen" data-dev="screen-wait-qr">
+          <h2 class="screen-title" data-dev="wait-qr-title">Esperando conexión…</h2>
+          <p class="muted" data-dev="wait-qr-sub">Comparte tu pantalla o deja que tu rival escanee el QR.</p>
+          <div class="wait-qr-container" style="display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:24px;">
+            <div id="wait-qr-code" style="width:220px;height:220px;background:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 20px rgba(0,0,0,.2);"></div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+              <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Código corto (6 dígitos)</span>
+              <span id="wait-short-code" style="font-family:var(--font-mono);font-size:32px;font-weight:800;letter-spacing:8px;color:var(--accent-strong);background:var(--panel-2);padding:12px 32px;border-radius:10px;border:2px dashed var(--accent);"></span>
+            </div>
+            <div style="font-size:13px;color:var(--muted);text-align:center;max-width:320px;">
+              Tu rival puede escanear este QR con la cámara desde <b>"Unirme con código"</b> → <b>"Escanear QR"</b>,<br>o escribir el código corto manualmente.
+            </div>
+            <div id="wait-qr-status" class="online-status" style="margin-top:8px;"></div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px;">
+            <button id="btn-wait-qr-cancel" class="btn btn-warning btn-big" data-dev="btn-wait-qr-cancel">Cancelar espera</button>
+            <button id="btn-wait-qr-back" class="btn btn-ghost" data-dev="btn-wait-qr-back">Volver a crear sala</button>
           </div>
         </section>
         <!-- ============ UNIRSE CON CÓDIGO ============ -->
@@ -661,7 +682,7 @@
               <!-- ===== ACERCA DE (tarjeta coloreada) — en configuración normal ===== -->
               <div class="settings-card card-about" data-dev="settings-about">
                 <div class="settings-card-title">Acerca de</div>
-                <p class="settings-card-text">B-Chess Desktop v2.2.82 — © 2026 Elal Chico</p>
+                <p class="settings-card-text">B-Chess Desktop v2.2.83 — © 2026 Elal Chico</p>
                 <div class="settings-card-links">
                   <button id="btn-about-developer" class="btn btn-small btn-primary" data-dev="btn-about-developer" style="font-weight:700;">
                     Acerca del desarrollador
@@ -674,7 +695,7 @@
                 <div class="settings-card card-update">
                   <div class="settings-card-title">Actualización</div>
                   <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.82</span>
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.2.83</span>
                     <span id="update-arrow" style="color:var(--muted);">→</span>
                     <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Checking…</span>
                   </div>
@@ -769,7 +790,7 @@
                   <h3 class="about-section-title">Contacto</h3>
                   <div class="about-links">
                     <a href="https://github.com/ElalChico" target="_blank" rel="noopener noreferrer" class="about-link">
-                      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" fill="currentColor"/></svg>
+                      <svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.83.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" fill="currentColor"/></svg>
                       GitHub
                     </a>
                     <a href="https://github.com/ElalChico/B-Chess-Desktop" target="_blank" rel="noopener noreferrer" class="about-link">
@@ -784,7 +805,7 @@
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
-                  <p class="about-text">B-Chess Desktop v2.2.82 — © 2026 Elal Chico</p>
+                  <p class="about-text">B-Chess Desktop v2.2.83 — © 2026 Elal Chico</p>
                 </div>
               </div>
               <div class="about-footer">
@@ -1366,7 +1387,7 @@
   <script src="js/engine.js?v=20261121a"></script>
   <script src="js/net.js?v=20261121a"></script>
   <script src="js/lan.js?v=20261121a"></script>
-  <script src="js/profile.js?v=20261203g"></script>
+  <script src="js/profile.js?v=20261203h"></script>
   <script src="js/stats.js?v=20261203c"></script>
   <script src="js/inspector.js?v=20261121a"></script>
   <script src="js/rating/rating-engine.js?v=20261121a"></script>
@@ -1379,7 +1400,7 @@
   <script src="js/lichess.js?v=20261204a"></script>
   <script src="js/tournament/tournament-manager.js?v=20261121a"></script>
   <script src="js/tournament/tournament-ui.js?v=20261203b"></script>
-  <script src="js/app.js?v=20261203g"></script>
+  <script src="js/app.js?v=20261203i"></script>
   <script src="js/update.js?v=20261203a"></script>
   <script>
     // Wire about developer button

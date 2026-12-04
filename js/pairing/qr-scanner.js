@@ -1,6 +1,6 @@
 // qr-scanner.js — Escáner QR en vivo con getUserMedia + jsQR (vendorizado).
-// Expone BCHESS_QR.scan(onDetected) y BCHESS_QR.stop().
-// Fallback a archivo si no hay cámara. Usa el mismo parser bchess://pair.
+// Al detectar un QR válido, conecta automáticamente a la sala P2P.
+// Fallback a archivo si no hay cámara.
 
 (function (global) {
   'use strict';
@@ -9,24 +9,47 @@
   var activeOverlay = null;
   var scanning = false;
 
-  function applyToJoin(code) {
-    var input = document.getElementById('join-code');
-    if (input) {
-      input.value = code;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    var confirm = document.getElementById('btn-join-confirm');
-    if (confirm) confirm.click();
-  }
+  // Conectar al código escaneado usando connectNet de app.js
+  function connectToCode(code) {
+    var codeUpper = (code || '').trim().toUpperCase();
+    if (!codeUpper) return;
 
-  function handle(value) {
-    var payload = global.BCHESS_QR_PAYLOAD && global.BCHESS_QR_PAYLOAD.parse(value);
-    var code = payload && (payload.code || payload.short || payload.mac || payload.ip);
-    if (code) {
-      stop();
-      if (global.showToast) global.showToast('QR detectado: ' + code);
-      applyToJoin(code);
+    // Si el código viene de un payload bchess://pair, extraer el código de sala
+    if (codeUpper.indexOf('BCHESS://PAIR') === 0) {
+      var qs = codeUpper.split('?')[1] || '';
+      var params = {};
+      qs.split('&').forEach(function (kv) {
+        var p = kv.split('=');
+        if (p.length === 2) params[p[0].toLowerCase()] = decodeURIComponent(p[1]);
+      });
+      codeUpper = params.c || params.s || params.m || params.ip || codeUpper;
     }
+
+    // Validar formato de código (4-12 alfanuméricos)
+    if (!/^[A-Za-z0-9]{4,12}$/.test(codeUpper)) {
+      if (global.showToast) global.showToast('Código QR no válido: ' + codeUpper);
+      return;
+    }
+
+    // Detener escáner
+    stop();
+
+    // Conectar como invitado usando connectNet de app.js
+    if (typeof connectNet === 'function') {
+      savePublicHandle(BCHESS_PROFILE.getProfile().handle);
+      connectNet(false, codeUpper);
+    } else {
+      // Fallback: poner en el campo y hacer click en unir
+      var joinInput = document.getElementById('join-code');
+      if (joinInput) {
+        joinInput.value = codeUpper;
+        joinInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      var joinConfirm = document.getElementById('btn-join-confirm');
+      if (joinConfirm) joinConfirm.click();
+    }
+
+    if (global.showToast) global.showToast('Conectando a la sala: ' + codeUpper);
   }
 
   function scan(onDetected) {
@@ -70,7 +93,7 @@
               var qr = global.jsQR && global.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
               if (qr && qr.data) {
                 var value = qr.data;
-                if (onDetected) onDetected(value); else handle(value);
+                if (onDetected) onDetected(value); else connectToCode(value);
                 return;
               }
             }
@@ -104,7 +127,7 @@
           var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
           var qr = global.jsQR && global.jsQR(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' });
           if (qr && qr.data) {
-            if (onDetected) onDetected(qr.data); else handle(qr.data);
+            if (onDetected) onDetected(qr.data); else connectToCode(qr.data);
           } else if (global.showToast) {
             global.showToast('No se detectó código QR');
           }
@@ -129,5 +152,5 @@
     }
   }
 
-  global.BCHESS_QR = { scan: scan, stop: stop, handle: handle };
+  global.BCHESS_QR = { scan: scan, stop: stop };
 })(window);

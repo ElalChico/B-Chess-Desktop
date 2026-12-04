@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.82'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.83'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -154,7 +154,10 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Consola limpia: los módulos de rating ya no lanzan errores al cargarse en la web.' },
     { type: 'fix', text: 'Ajustes: el panel «Acerca de» queda al final de la configuración, debajo de todo lo demás.' },
     { type: 'feat', text: 'Top-bar: misma altura (41px) en todas las pantallas; en Inicio muestra avatar compacto (28px) sin nombre.' },
-    { type: 'feat', text: 'Perfil » Estadísticas: cuadro de resumen a la izquierda + nuevo gráfico «Historial de ELO (Glicko-2)» a la derecha, con rating y RD por partida.' }
+    { type: 'feat', text: 'Perfil » Estadísticas: cuadro de resumen a la izquierda + nuevo gráfico «Historial de ELO (Glicko-2)» a la derecha, con rating y RD por partida.' },
+    { type: 'feat', text: 'Crear sala: nuevo botón «Crear sala con QR» que muestra QR en pantalla de espera y auto-inicia la partida al conectar el rival.' },
+    { type: 'fix', text: 'Código de sala: cuando «Código automático» está seleccionado, el campo se deshabilita (no editable).' },
+    { type: 'feat', text: 'QR: el invitado escanea el QR del anfitrión y se conecta automáticamente sin escribir código.' }
   ];
 
   function registerSW() {

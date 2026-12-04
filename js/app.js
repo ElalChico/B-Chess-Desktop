@@ -603,40 +603,48 @@
   }
 
   // Manejar código corto del host: generar QR y mostrar UI
+  // El QR contiene el código COMPLETO de la sala (fullCode), no el corto.
+  // El código corto se muestra solo como referencia (texto plano, no editable).
   function handleHostShortCode(fullCode, shortCode) {
     S.onlineCode = fullCode;
     S.shortCode = shortCode;
-    
-    // Mostrar sección QR en pantalla de crear sala
-    var qrSection = $('#create-qr-section');
-    if (qrSection) qrSection.classList.remove('hidden');
-    
-    // Generar QR code
-    var qrDiv = $('#create-qr-code');
-    if (qrDiv && window.QRCode) {
-      qrDiv.innerHTML = '';
-      try {
-        new QRCode(qrDiv, {
-          text: shortCode,
-          width: 164,
-          height: 164,
-          colorDark: '#000000',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      } catch (e) {
-        console.warn('QRCode generation failed:', e);
+
+    // Función común para generar QR en un contenedor
+    function renderQrInContainer(qrDivId, shortElId, statusElId, statusMsg) {
+      var qrDiv = $(qrDivId);
+      if (qrDiv && window.QRCode) {
+        qrDiv.innerHTML = '';
+        try {
+          new QRCode(qrDiv, {
+            text: fullCode,
+            width: qrDivId === 'wait-qr-code' ? 200 : 164,
+            height: qrDivId === 'wait-qr-code' ? 200 : 164,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (e) {
+          console.warn('QRCode generation failed:', e);
+        }
       }
+      var shortEl = $(shortElId);
+      if (shortEl) shortEl.textContent = shortCode;
+      var statusEl = $(statusElId);
+      if (statusEl) { statusEl.textContent = statusMsg; statusEl.className = 'online-status'; }
     }
-    
-    // Llenar códigos
-    var shortEl = $('#create-short-code');
-    if (shortEl) shortEl.textContent = shortCode;
-    
-    var fullEl = $('#create-full-code');
-    if (fullEl) fullEl.textContent = fullCode;
-    
-    // Copiar código corto
+
+    // Si estamos en modo wait-QR, mostrar QR en pantalla wait-qr
+    if (S.waitQrMode) {
+      renderQrInContainer('wait-qr-code', 'wait-short-code', 'wait-qr-status', 'Sala creada. Esperando que tu rival escanee el QR…');
+      setScreen('wait-qr');
+    } else {
+      // Flujo normal: mostrar QR en pantalla create-room
+      var qrSection = $('#create-qr-section');
+      if (qrSection) qrSection.classList.remove('hidden');
+      renderQrInContainer('create-qr-code', 'create-short-code', 'create-status', 'Sala creada. Comparte el código corto o escanea el QR.');
+    }
+
+    // Copiar código corto (solo para compartir) - en create-room
     var copyShort = $('#btn-copy-short');
     if (copyShort) {
       copyShort.onclick = function() {
@@ -645,20 +653,6 @@
         });
       };
     }
-    
-    // Copiar código completo
-    var copyFull = $('#btn-copy-full');
-    if (copyFull) {
-      copyFull.onclick = function() {
-        navigator.clipboard.writeText(fullCode).then(function() {
-          if (window.showToast) window.showToast('Código completo copiado');
-        });
-      };
-    }
-    
-    // Ocultar status de "Creando sala…"
-    var st = $('#create-status');
-    if (st) { st.textContent = 'Sala creada. Comparte el código corto o el QR.'; st.className = 'online-status ok'; }
   }
 
   function closeConnAnim() {
@@ -1649,19 +1643,28 @@
     
     var name = S.settings.name || 'Jugador';
     BCHESS_NET.setName(name);
+    var isWaitQrMode = isHost && S.waitQrMode;
     var handlers = {
       onCreated: function (created) {
         S.onlineCode = created;
         S.tournament = null;
         S.onlineLastHostColor = 'w';
-        $('#lobby-code').textContent = created;
-        $('#lobby-status').textContent = 'Esperando al rival…';
-        $('#lobby-status').className = 'lobby-status';
-        $('#lobby-host-controls').classList.remove('hidden');
-        $('#lobby-guest-waiting').classList.add('hidden');
-        $('#btn-start-online').disabled = true;
-        renderLobbyConfigSummary();
-        setScreen('lobby');
+        if (isWaitQrMode) {
+          // En modo wait-QR: ir a pantalla de espera con QR
+          $('#wait-qr-status').textContent = 'Sala creada. Esperando que tu rival escanee el QR…';
+          $('#wait-qr-status').className = 'online-status';
+          setScreen('wait-qr');
+        } else {
+          // Flujo normal: ir a lobby
+          $('#lobby-code').textContent = created;
+          $('#lobby-status').textContent = 'Esperando al rival…';
+          $('#lobby-status').className = 'lobby-status';
+          $('#lobby-host-controls').classList.remove('hidden');
+          $('#lobby-guest-waiting').classList.add('hidden');
+          $('#btn-start-online').disabled = true;
+          renderLobbyConfigSummary();
+          setScreen('lobby');
+        }
       },
       onConnected: function () {
         setConnectingState(false);
@@ -1677,10 +1680,20 @@
         }
         // Ambos envían su perfil (foto, stats e historial) — como el APK
         sendProfileMessage();
-        $('#lobby-status').textContent = 'Rival conectado. Configura la partida.';
-        $('#lobby-status').className = 'lobby-status ok';
-        if (BCHESS_NET.isHost()) $('#btn-start-online').disabled = false;
-        showOnlineRemoteCard();
+        if (isWaitQrMode) {
+          // En modo wait-QR: rival conectado → iniciar partida automáticamente
+          $('#wait-qr-status').textContent = '¡Rival conectado! Iniciando partida…';
+          $('#wait-qr-status').className = 'online-status ok';
+          // Pequeño delay para que se vea el mensaje
+          setTimeout(function () {
+            startOnlineGameFromWaitQr();
+          }, 800);
+        } else {
+          $('#lobby-status').textContent = 'Rival conectado. Configura la partida.';
+          $('#lobby-status').className = 'lobby-status ok';
+          if (BCHESS_NET.isHost()) $('#btn-start-online').disabled = false;
+          showOnlineRemoteCard();
+        }
       },
       onMessage: handleNetMessage,
       onDisconnected: function (reason) {
@@ -1690,9 +1703,10 @@
       onError: function (msg) {
         setConnectingState(false);
         hideOnlineRemoteCard();
-        showLobbyError(msg, isHost ? 'create-status' : 'join-status');
+        var errorScreen = isHost ? (S.waitQrMode ? 'wait-qr-status' : 'create-status') : 'join-status';
+        showLobbyError(msg, errorScreen);
         // Volver a la pantalla de origen (crear/unir) para reintentar
-        if (isHost) setScreen('create-room'); else setScreen('join-room');
+        if (isHost) setScreen(S.waitQrMode ? 'wait-qr' : 'create-room'); else setScreen('join-room');
       }
     };
 
@@ -2142,6 +2156,40 @@
     BCHESS_NET.sendLine(JSON.stringify(startMsg));
     // El host también arranca localmente
     startOnlineGameFromHost(startMsg);
+  }
+
+  // Iniciar partida online desde pantalla wait-QR (cuando rival se conecta automáticamente via QR)
+  function startOnlineGameFromWaitQr() {
+    // Usar la misma lógica que sendOnlineStart pero sin requerir clic en botón
+    var color = S.settings.colorOnline;
+    if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
+    var parsedClock = parseTimeControl(S.settings.clockOnline);
+    var startMsg = {
+      v: 2, type: 'START',
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      timeMs: parsedClock.timeMs, incrementMs: parsedClock.incrementMs,
+      hostColor: color === 'w' ? 'white' : 'black',
+      hostName: S.settings.name || 'Host', guestName: S.remoteName || 'Guest',
+      ts: Date.now()
+    };
+    S.onlineLastHostColor = color;
+    S.mode = 'online';
+    updateBackConfigBtn();
+    S.localColor = color === 'w' ? 'w' : 'b';
+    S.orientation = S.localColor;
+    S.onlineConnected = true;
+    // Resetear estado de partida
+    var tcStr = Math.floor((parsedClock.timeMs || 0) / 1000) + '+' + Math.floor((parsedClock.incrementMs || 0) / 1000);
+    resetCommon(S.localColor, tcStr);
+    S.fens = [new Chess().fen()];
+    S.viewPly = 0;
+    renderBoard();
+    // Enviar START al rival
+    BCHESS_NET.sendLine(JSON.stringify(startMsg));
+    // Arrancar localmente
+    startOnlineGameFromHost(startMsg);
+    // Limpiar flag
+    S.waitQrMode = false;
   }
 
   // Host: preparar una revancha / siguiente ronda
@@ -3173,23 +3221,34 @@
     });
 
     // Toggle: generar código vs crear código propio (switch)
+    // Cuando "Código automático" está seleccionado (switch NO checked), el input se deshabilita
     var switchOwnCode = $('#switch-own-code');
+    var genInput = $('#online-code');
     if (switchOwnCode) {
-      switchOwnCode.addEventListener('change', function () {
+      function updateCodeInputState() {
         var genRow = $('#code-row-gen');
         var ownRow = $('#code-row-own');
         var ownInput = $('#online-code-own');
         if (switchOwnCode.checked) {
+          // Código propio: mostrar fila propia, ocultar automática
           if (genRow) genRow.classList.add('hidden');
           if (ownRow) ownRow.classList.remove('hidden');
           if (ownInput) { ownInput.value = ''; ownInput.focus(); }
+          if (genInput) { genInput.disabled = true; genInput.placeholder = 'Código automático activado'; }
         } else {
+          // Código automático: mostrar fila automática, ocultar propia, DESHABILITAR input
           if (ownRow) ownRow.classList.add('hidden');
           if (genRow) genRow.classList.remove('hidden');
-          var genInput = $('#online-code');
-          if (genInput && !genInput.value.trim()) genInput.value = makeRoomCode();
+          if (genInput) { 
+            genInput.disabled = true; 
+            genInput.placeholder = 'Código se genera al crear la sala';
+            if (!genInput.value.trim()) genInput.value = makeRoomCode();
+          }
         }
-      });
+      }
+      switchOwnCode.addEventListener('change', updateCodeInputState);
+      // Estado inicial
+      updateCodeInputState();
     }
 
     // Confirmar creación de sala
@@ -3212,6 +3271,30 @@
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
       connectNet(true, code);
     });
+
+    // --- Crear sala con QR: crea la sala y muestra pantalla de espera con QR ---
+    var createWithQr = $('#btn-create-with-qr');
+    if (createWithQr) createWithQr.addEventListener('click', function () {
+      var useOwn = switchOwnCode && switchOwnCode.checked;
+      var code = '';
+      if (useOwn) {
+        code = ($('#online-code-own').value || '').trim().toUpperCase();
+      } else {
+        code = ($('#online-code').value || '').trim();
+      }
+      if (code && !/^[A-Za-z0-9]{4,12}$/.test(code)) {
+        var st = $('#create-status');
+        if (st) { st.textContent = 'Código no válido: usa de 4 a 12 letras o números.'; st.className = 'online-status error'; }
+        return;
+      }
+      var st2 = $('#create-status');
+      if (st2) { st2.textContent = 'Creando sala…'; st2.className = 'online-status'; }
+      savePublicHandle(BCHESS_PROFILE.getProfile().handle);
+      // Usar flag para indicar que queremos ir a wait-qr en lugar de lobby
+      S.waitQrMode = true;
+      connectNet(true, code);
+    });
+
     var createBack = $('#btn-create-back');
     if (createBack) createBack.addEventListener('click', function () { 
       BCHESS_NET.cleanup(true); 
@@ -3260,6 +3343,25 @@
       setConnectingState(false);
       var st = $('#join-status');
       if (st) { st.textContent = 'Conexión cancelada.'; st.className = 'online-status'; }
+    });
+
+    // --- Pantalla wait-QR: botones Cancelar espera / Volver ---
+    var waitQrCancel = $('#btn-wait-qr-cancel');
+    if (waitQrCancel) waitQrCancel.addEventListener('click', function () {
+      S.waitQrMode = false;
+      BCHESS_NET.cleanup(true);
+      setConnectingState(false);
+      var st = $('#wait-qr-status');
+      if (st) { st.textContent = 'Espera cancelada.'; st.className = 'online-status error'; }
+      // Volver a create-room tras un breve delay
+      setTimeout(function () { setScreen('create-room'); }, 500);
+    });
+    var waitQrBack = $('#btn-wait-qr-back');
+    if (waitQrBack) waitQrBack.addEventListener('click', function () {
+      S.waitQrMode = false;
+      BCHESS_NET.cleanup(true);
+      setConnectingState(false);
+      setScreen('create-room');
     });
     
     // ===== QR Scanner real: getUserMedia + jsQR (vendorizado) =====
@@ -4179,6 +4281,10 @@
     renderCache.fenKey = fenKey;
     renderCache.legalSig = legalSig;
     renderCache.lastSig = lastSig;
+
+  // Exponer funciones para el escáner QR (qr-scanner.js)
+  window.connectNet = connectNet;
+  window.savePublicHandle = savePublicHandle;
     renderCache.checkSq = checkSq;
     renderCache.pieceSet = pieceSet;
     renderCache.premoveSig = premoveSig;
