@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "vectors": {
+    "clasico": {
+      "color": "white",
+      "base": 1500,
+      "deviation": 400
+    },
+    "blitz": {
+      "color": "white",
+      "base": 1400,
+      "deviation": 600
+    },
+    "rapido": {
+      "color": "white",
+      "base": 1500,
+      "deviation": 400
+    },
+    "bullet": {
+      "color": "white",
+      "base": 1200,
+      "deviation": 800
+    },
+    "correspondencia": {
+      "color": "white",
+      "base": 1600,
+      "deviation": 300
+    }
+  },
+  "description": "Vectores iniciales por modo: color, base ELO y desviación σ inicial. Igual en Android y Desktop.",
+  "config_hash": "b6029ae38861a7181999e4323c7db944bb460530eca0edd0adee920c3fe651e5"
+}

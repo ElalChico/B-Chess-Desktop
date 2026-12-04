@@ -93,6 +93,24 @@ window.BCHESS_RATING = (function () {
     return players.has(userId);
   }
 
+  // Crear o sobrescribir un jugador con valores concretos.
+  // Útil para migrar el ELO guardado bajo otro identificador (@handle antiguo).
+  function setPlayerRating(userId, rating, rd, vol) {
+    if (!userId) return null;
+    var r = Number(rating);
+    if (!isFinite(r)) return null;
+    var rdv = Math.max(30, Math.min(350, Number(rd) || 350));
+    var volv = isFinite(Number(vol)) ? Number(vol) : 0.06;
+    var player = glicko.makePlayer(r, rdv, volv);
+    player.mu = glicko._ratingToMu(r);
+    player.phi = glicko._rdToPhi(rdv);
+    player.vol = volv;
+    players.set(userId, player);
+    if (!currentUserId) currentUserId = userId;
+    save();
+    return getPlayerInfo(userId);
+  }
+
   // Obtener jugador actual
   function getCurrentPlayer() {
     return currentUserId ? players.get(currentUserId) : null;
@@ -281,6 +299,7 @@ window.BCHESS_RATING = (function () {
     // Onboarding
     createPlayer: createPlayer,
     hasPlayer: hasPlayer,
+    setPlayerRating: setPlayerRating,
     setCurrentUser: setCurrentUser,
     
     // Partidas

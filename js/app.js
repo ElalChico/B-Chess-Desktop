@@ -36,6 +36,20 @@
       var lbl = el.querySelector('.ant-state');
       if (lbl) lbl.textContent = antLabel(st);
     });
+    updateConnModeTiles();
+  }
+
+  // Los botones de transporte muestran el ESTADO real de la conexión:
+  // verde solo si está conectado, ámbar conectando, rojo error y gris apagado.
+  // Que esté "seleccionado" no significa que esté verde.
+  function updateConnModeTiles() {
+    [['p2p', 'conn-mode-p2p'], ['lan', 'conn-mode-lan']].forEach(function (pair) {
+      var btn = document.getElementById(pair[1]);
+      if (!btn) return;
+      var st = transportStates[pair[0]] || 'idle';
+      btn.setAttribute('data-conn-state', st);
+      btn.classList.toggle('connected', st === 'connected');
+    });
   }
 
   function setTransportState(mode, connState) {
@@ -550,18 +564,12 @@
     // Toggle connected class on conn-mode buttons for green styling
     var modeBtn = document.getElementById(transport === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
     if (modeBtn) modeBtn.classList.toggle('connected', isConnected);
-    var otherModeBtn = document.getElementById(other === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
-    if (otherModeBtn) otherModeBtn.classList.toggle('connected', transportStates[other] === 'connected');
-    // El otro transporte queda "apagado" salvo que tenga su propio estado guardado
     var other = transport === 'lan' ? 'p2p' : 'lan';
     var otherSub = document.getElementById(other === 'lan' ? 'conn-lan-state' : 'conn-p2p-state');
     if (otherSub) otherSub.textContent = transportStates[other] === 'connected' ? 'Conectado' : (transportStates[other] === 'connecting' ? 'Conexión…' : 'Desconectado');
 
-    // Toggle connected class on conn-mode buttons for green styling
-    var modeBtn = document.getElementById(transport === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
-    if (modeBtn) modeBtn.classList.toggle('connected', S.connState === 'connected');
-    var otherModeBtn = document.getElementById(other === 'lan' ? 'conn-mode-lan' : 'conn-mode-p2p');
-    if (otherModeBtn) otherModeBtn.classList.toggle('connected', transportStates[other] === 'connected');
+    // Color de cada tile según su estado real (verde solo conectado)
+    updateConnModeTiles();
 
     if (S.connState === 'connected') {
       showConnAnim('success', 'Conexión establecida', 'Sincronizando perfiles…');
@@ -955,7 +963,29 @@
     }
     saveGameRecord(resultTag, reason, winner);
     applyAIProgress(winner);
+    updateLocalRatingAfterGame(winner);
     showEndModal(title, msg, winner, reason);
+  }
+
+  // Actualiza el ELO de B-Chess (Glicko-2) tras una partida contra la IA.
+  function updateLocalRatingAfterGame(winner) {
+    try {
+      if (S.mode !== 'ai') return;
+      var R = window.BCHESS_RATING;
+      var P = window.BCHESS_PROFILE;
+      if (!R || !P) return;
+      var userId = P.getLocalPlayerId();
+      if (!userId) return;
+      if (!R.hasPlayer(userId)) P.ensureLocalRatingPlayer();
+      if (!R.hasPlayer(userId)) return;
+      // Elo del nivel elegido (misma escalera que usa el motor)
+      var ladder = window.BCHESS_ENGINE ? window.BCHESS_ENGINE.ladder() : [];
+      var d = Math.max(1, Math.min(10, parseInt(S.settings.difficulty, 10) || 5));
+      var level = ladder[d - 1];
+      var aiElo = (level && level.elo) ? level.elo : 1600;
+      var result = winner === null ? 0.5 : (winner === S.localColor ? 1 : 0);
+      R.recordGameVsAI(userId, aiElo, result);
+    } catch (e) {}
   }
 
   function saveTournamentRecord(t) {
@@ -3212,57 +3242,120 @@
       if (st) { st.textContent = 'Conexión cancelada.'; st.className = 'online-status'; }
     });
     
-    // QR Scanner: input file para capturar foto de cámara o seleccionar imagen
+    // ===== QR Scanner real: getUserMedia + jsQR (vendorizado) =====
+    // Aplica el código leído al campo join-code y conecta automáticamente.
+    // Si la cámara no está disponible o se deniega, cae al input de archivo.
     var scanQrBtn = $('#btn-scan-qr');
     if (scanQrBtn) {
-      scanQrBtn.addEventListener('click', function () {
-        var input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/*';
-        input.capture = 'environment'; // Usar cámara trasera en móvil
-        input.style.display = 'none';
-        input.addEventListener('change', function (e) {
-          var file = e.target.files && e.target.files[0];
-          if (!file) return;
-          var reader = new FileReader();
-          reader.onload = function (evt) {
-            var img = new Image();
-            img.onload = function () {
-              // Intentar usar BarcodeDetector API si está disponible
-              if (window.BarcodeDetector) {
-                var detector = new BarcodeDetector({ formats: ['qr_code'] });
-                detector.detect(img).then(function (barcodes) {
-                  if (barcodes.length > 0) {
-                    var rawCode = barcodes[0].rawValue;
-                    var joinInput = $('#join-code');
-                    if (joinInput) {
-                      joinInput.value = rawCode.toUpperCase();
-                      var joinConfirm = $('#btn-join-confirm');
-                      if (joinConfirm) joinConfirm.click();
-                    }
-                  } else {
-                    if (window.showToast) window.showToast('No se detectó código QR en la imagen');
-                  }
-                }).catch(function(err) {
-                  console.warn('BarcodeDetector failed:', err);
-                  fallbackQrScan(img);
-                });
-              } else {
-                fallbackQrScan(img);
-              }
-            };
-            img.src = evt.target.result;
-          };
-          reader.readAsDataURL(file);
-        });
-        document.body.appendChild(input);
-        input.click();
-      });
+      scanQrBtn.addEventListener('click', startQrScanner);
     }
-    
-    function fallbackQrScan(img) {
-      // Fallback simple: pedir al usuario que ingrese manualmente
-      if (window.showToast) window.showToast('Escaneo automático no disponible. Ingresa el código manualmente.');
+
+    function applyScannedCode(raw) {
+      var code = raw.trim();
+      if (!code) return;
+      // Extraer código de un payload bchess://pair si viniera en el QR
+      if (code.indexOf('bchess://pair') === 0) {
+        var qs = code.split('?')[1] || '';
+        var params = {};
+        qs.split('&').forEach(function (kv) {
+          var p = kv.split('=');
+          if (p.length === 2) params[p[0].toLowerCase()] = decodeURIComponent(p[1]);
+        });
+        code = params.c || params.s || params.m || code;
+      }
+      var joinInput = $('#join-code');
+      if (joinInput) joinInput.value = code.toUpperCase();
+      if (window.showToast) window.showToast('QR detectado: ' + code.toUpperCase());
+      var joinConfirm = $('#btn-join-confirm');
+      if (joinConfirm) joinConfirm.click();
+    }
+
+    function startQrScanner() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        fallbackQrFileScan();
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(function (stream) {
+          var overlay = document.createElement('div');
+          overlay.id = 'bchess-qr-overlay';
+          overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;';
+          var video = document.createElement('video');
+          video.style.cssText = 'width:min(90vw,560px);border-radius:12px;';
+          video.setAttribute('playsinline', '');
+          video.srcObject = stream;
+          var close = document.createElement('button');
+          close.textContent = 'Cancelar';
+          close.className = 'btn btn-warning';
+          close.style.cssText = 'margin-top:16px;';
+          overlay.appendChild(video);
+          overlay.appendChild(close);
+          document.body.appendChild(overlay);
+
+          var canvas = document.createElement('canvas');
+          var ctx = canvas.getContext('2d', { willReadFrequently: true });
+          var scanning = true;
+          function stop() {
+            scanning = false;
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          }
+          close.addEventListener('click', stop);
+
+          video.play().then(function () {
+            function tick() {
+              if (!scanning) return;
+              if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                var qr = window.jsQR && window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+                if (qr && qr.data) {
+                  stop();
+                  applyScannedCode(qr.data);
+                  return;
+                }
+              }
+              requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+          });
+        })
+        .catch(function (err) {
+          console.warn('Camera access denied:', err);
+          if (window.showToast) window.showToast('Sin acceso a cámara. Puedes elegir una imagen o escribir el código.');
+          fallbackQrFileScan();
+        });
+    }
+
+    function fallbackQrFileScan() {
+      var input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.display = 'none';
+      input.addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+          var img = new Image();
+          img.onload = function () {
+            var canvas = document.createElement('canvas');
+            canvas.width = img.width; canvas.height = img.height;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var qr = window.jsQR && window.jsQR(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' });
+            if (qr && qr.data) applyScannedCode(qr.data);
+            else if (window.showToast) window.showToast('No se detectó código QR en la imagen');
+          };
+          img.src = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      document.body.appendChild(input);
+      input.click();
     }
     
     var joinInput = $('#join-code');

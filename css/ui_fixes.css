@@ -2,7 +2,9 @@
    UI FIXES - Connection states, top profile, avatars
    ============================================================ */
 
-/* ===== Connection mode: green when connected ===== */
+/* ===== Connection mode: color SEGÚN el estado real de la conexión =====
+   Verde SOLO cuando está conectado. Conectando = ámbar, error = rojo,
+   apagado/desconectado = gris. Que esté seleccionado no lo pone verde. */
 .conn-mode.connected .conn-mode-sub {
   color: #35c07f !important;
   font-weight: 700;
@@ -14,14 +16,33 @@
   color: #35c07f !important;
 }
 
-/* Inactive transport stays muted */
-.conn-mode:not(.conn-mode-active):not(.connected) .conn-mode-sub {
+/* Estado: conectando → ámbar */
+.conn-mode[data-conn-state="connecting"] .conn-mode-sub { color: #d8a13c !important; font-weight: 700; }
+.conn-mode[data-conn-state="connecting"] svg { color: #d8a13c !important; }
+.conn-mode[data-conn-state="connecting"] .conn-mode-name { color: #e0b768 !important; }
+
+/* Estado: error → rojo */
+.conn-mode[data-conn-state="failed"] .conn-mode-sub { color: #d1655a !important; font-weight: 700; }
+.conn-mode[data-conn-state="failed"] svg { color: #d1655a !important; }
+.conn-mode[data-conn-state="failed"] .conn-mode-name { color: #dd8a80 !important; }
+
+/* Estado: apagado/desconectado → gris (visible, pero apagado) */
+.conn-mode[data-conn-state="idle"] .conn-mode-sub,
+.conn-mode[data-conn-state="disconnected"] .conn-mode-sub { color: var(--muted) !important; }
+.conn-mode[data-conn-state="idle"] svg,
+.conn-mode[data-conn-state="disconnected"] svg { color: #767d86 !important; }
+.conn-mode[data-conn-state="idle"] .conn-mode-name,
+.conn-mode[data-conn-state="disconnected"] .conn-mode-name { color: var(--muted) !important; }
+
+/* Inactive transport stays muted (salvo que tenga un estado real que mostrar:
+   conectado / conectando / error) */
+.conn-mode:not(.conn-mode-active):not(.connected):not([data-conn-state="connecting"]):not([data-conn-state="failed"]) .conn-mode-sub {
   color: var(--muted) !important;
 }
-.conn-mode:not(.conn-mode-active):not(.connected) svg {
-  color: var(--line-2) !important;
+.conn-mode:not(.conn-mode-active):not(.connected):not([data-conn-state="connecting"]):not([data-conn-state="failed"]) svg {
+  color: #767d86 !important;
 }
-.conn-mode:not(.conn-mode-active):not(.connected) .conn-mode-name {
+.conn-mode:not(.conn-mode-active):not(.connected):not([data-conn-state="connecting"]):not([data-conn-state="failed"]) .conn-mode-name {
   color: var(--muted) !important;
 }
 

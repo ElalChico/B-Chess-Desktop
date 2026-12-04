@@ -549,9 +549,13 @@ window.BCHESS_PROFILE = (function () {
       ['Movimientos totales', '<span class="stat-indicator">' + stats.totalMoves + '</span>'],
       ['Media por partida', '<span class="stat-indicator">' + (stats.total ? Math.round(stats.totalMoves / stats.total) : 0) + '</span>']
     ];
-    table.innerHTML = '<table class="stats-table"><tbody>' +
-      rows.map(function (r) { return '<tr><th scope="row">' + escapeHtml(r[0]) + '</th><td>' + r[1] + '</td></tr>'; }).join('') +
-      '</tbody></table>';
+    // Resumen compacto: todo cabe en un cuadrito pequeño (no una tabla ancha)
+    table.className = 'stats-summary-box';
+    table.innerHTML = rows.map(function (r) {
+      return '<div class="stats-summary-row">' +
+        '<span class="stats-summary-label">' + escapeHtml(r[0]) + '</span>' +
+        '<span class="stats-summary-value">' + r[1] + '</span></div>';
+    }).join('');
   }
 
   function setProfileTab(which) {
@@ -618,35 +622,90 @@ window.BCHESS_PROFILE = (function () {
     if (topHandle) topHandle.textContent = profile.name || profile.handle || 'Jugador';
   }
 
+  // ================= ELO de B-Chess (Glicko-2 local) =================
+  // Identificador estable: no depende del @handle, así el ELO se conserva
+  // aunque el usuario cambie su nombre.
+  var LOCAL_PLAYER_ID = 'local_player';
+
+  function getLocalPlayerId() {
+    return LOCAL_PLAYER_ID;
+  }
+
+  // Id antiguo ('local_<handle>') para migrar el ELO ya guardado.
+  function legacyLocalPlayerId() {
+    var handle = '';
+    try { handle = (getProfile() || {}).handle || ''; } catch (e) {}
+    return handle ? 'local_' + handle : '';
+  }
+
+  // Garantiza que exista el jugador local (crea o migra el ELO guardado).
+  function ensureLocalRatingPlayer() {
+    var R = window.BCHESS_RATING;
+    if (!R) return null;
+    var id = LOCAL_PLAYER_ID;
+    if (R.hasPlayer(id)) return id;
+    var legacy = legacyLocalPlayerId();
+    if (legacy && legacy !== id && R.hasPlayer(legacy)) {
+      try {
+        var old = R.getPlayerInfo(legacy);
+        if (old && R.setPlayerRating) {
+          R.setPlayerRating(id, old.rating, old.rd, old.vol);
+          return id;
+        }
+      } catch (e) {}
+    }
+    try { R.createPlayer(id, 'intermediate'); } catch (e) { return null; }
+    return id;
+  }
+
+  // ELO del jugador local (real, no conservador) o null si no hay motor de rating.
+  function getLocalRatingInfo() {
+    var R = window.BCHESS_RATING;
+    if (!R) return null;
+    ensureLocalRatingPlayer();
+    try { return R.getPlayerInfo(LOCAL_PLAYER_ID); } catch (e) { return null; }
+  }
+
   function renderProfileRating(handle) {
-    var userId = 'local_' + handle;
     var ratingEl = document.getElementById('profile-rating-value');
     var rdEl = document.getElementById('profile-rating-rd');
     var gamesEl = document.getElementById('profile-rating-games');
+    var badgeEl = document.getElementById('profile-elo-badge');
     if (!ratingEl || !rdEl || !gamesEl) return;
 
     var games = getGames();
     var stats = computeStats(games);
 
-    if (window.BCHESS_RATING && window.BCHESS_RATING.hasPlayer(userId)) {
-      var info = window.BCHESS_RATING.getPlayerInfo(userId);
-      if (info) {
-        ratingEl.textContent = info.displayRating;
-        var isProv = info.rd > 100;
-        rdEl.textContent = isProv ? '(provisional ±' + info.rd + ')' : '(estable ±' + info.rd + ')';
-        rdEl.style.color = isProv ? 'var(--warn)' : 'var(--ok-strong)';
-        gamesEl.textContent = stats.total + ' partidas';
-      } else {
-        ratingEl.textContent = '—';
-        rdEl.textContent = '(sin partidas)';
-        rdEl.style.color = 'var(--muted)';
-        gamesEl.textContent = '';
+    var R = window.BCHESS_RATING;
+    var info = null;
+    if (R) {
+      ensureLocalRatingPlayer();
+      info = R.getPlayerInfo(getLocalPlayerId());
+    }
+
+    if (info) {
+      // ELO real de B-Chess (Glicko-2) como número principal
+      ratingEl.textContent = info.rating;
+      var isProv = info.rd > 100;
+      rdEl.textContent = isProv ? '(provisional ±' + info.rd + ')' : '(estable ±' + info.rd + ')';
+      rdEl.style.color = isProv ? 'var(--warn)' : 'var(--ok-strong)';
+      gamesEl.textContent = stats.total + ' partidas';
+      if (badgeEl) {
+        badgeEl.textContent = 'ELO ' + info.rating;
+        badgeEl.classList.remove('is-empty');
+        badgeEl.title = 'Tu ELO de B-Chess: ' + info.rating + (isProv ? ' (provisional)' : '');
+        badgeEl.setAttribute('aria-label', 'ELO de B-Chess: ' + info.rating);
       }
     } else {
       ratingEl.textContent = '—';
       rdEl.textContent = '(sin rating)';
       rdEl.style.color = 'var(--muted)';
       gamesEl.textContent = '';
+      if (badgeEl) {
+        badgeEl.textContent = 'ELO —';
+        badgeEl.classList.add('is-empty');
+        badgeEl.title = 'Tu ELO de B-Chess todavía no está disponible';
+      }
     }
   }
 
@@ -1353,6 +1412,10 @@ window.BCHESS_PROFILE = (function () {
     setCurrentSavedGame: setCurrentSavedGame,
     renderFavoritesGrid: renderFavoritesGrid,
     getFavoriteGames: getFavoriteGames,
-    getCurrentSavedGame: getCurrentSavedGame
+    getCurrentSavedGame: getCurrentSavedGame,
+    // ELO local
+    getLocalPlayerId: getLocalPlayerId,
+    ensureLocalRatingPlayer: ensureLocalRatingPlayer,
+    getLocalRatingInfo: getLocalRatingInfo
   };
 })();

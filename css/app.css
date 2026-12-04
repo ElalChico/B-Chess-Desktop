@@ -278,15 +278,17 @@ body {
 .conn-mode-name { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--text); }
 .conn-mode-sub { font-size: 10px; color: var(--muted); }
 .conn-mode-soon { opacity: .55; cursor: default; }
+/* "Seleccionado" solo marca el modo elegido con un borde neutro:
+   el color verde/ámbar/rojo/gris lo decide el estado real de conexión. */
 .conn-mode-active {
   background: var(--panel-3);
-  border-color: var(--accent);
+  border-color: #5a6157;
   color: var(--text);
   box-shadow: none;
 }
-.conn-mode-active svg { color: var(--accent); }
+.conn-mode-active svg { color: #aab2a8; }
 .conn-mode-active .conn-mode-sub { color: var(--muted); }
-.conn-mode:not(.conn-mode-soon):hover { border-color: var(--ok); }
+.conn-mode:not(.conn-mode-soon):hover { border-color: #7d857b; }
 
 /* ---- LAN: panel de conexión ---- */
 .lan-panel { margin-top: 14px; padding: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }

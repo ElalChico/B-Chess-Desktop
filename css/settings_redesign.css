@@ -434,6 +434,11 @@
 }
 #screen-settings .settings-card.card-update .settings-card-title,
 #screen-settings .settings-card.card-release .settings-card-title { color: #d6bd8b; }
+#screen-settings .settings-card.card-about {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+}
 #screen-settings .settings-card.card-about .settings-card-title { color: #d4c897; }
 #screen-settings .settings-card.card-diagnostics .settings-card-title { color: #d6bd8b; }
 #screen-settings .settings-card.card-diagnostics { grid-column: 1 / -1; }
@@ -641,14 +646,14 @@
 
 #screen-profile .profile-card {
   display: grid !important;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 168px minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: 26px;
   width: 100%;
   max-width: 1120px;
   min-height: 0;
   margin: 0 auto;
-  padding: 22px;
+  padding: 24px;
   overflow: hidden;
   border: 1px solid #364239 !important;
   border-radius: 10px !important;
@@ -663,8 +668,8 @@
 #screen-profile .profile-card > * { position: static; z-index: auto; }
 
 #screen-profile .profile-avatar {
-  width: 112px !important;
-  height: 112px !important;
+  width: 168px !important;
+  height: 168px !important;
   border: 1px solid #71674f !important;
   border-radius: 10px !important;
   clip-path: none !important;
@@ -672,7 +677,7 @@
   background-size: cover !important;
   background-position: center !important;
   box-shadow: none !important;
-  font-size: 40px !important;
+  font-size: 60px !important;
 }
 
 #screen-profile .profile-avatar:not(.has-photo) {
@@ -680,7 +685,36 @@
 }
 
 #screen-profile .profile-meta { width: 100%; min-width: 0; }
-#screen-profile .profile-topline { align-items: center; margin-bottom: 4px !important; }
+#screen-profile .profile-topline {
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: 12px;
+  margin-bottom: 4px !important;
+}
+#screen-profile #btn-edit-profile { margin-left: auto; }
+
+/* Badge de ELO de B-Chess junto al @handle */
+#screen-profile .profile-elo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid #4f8065;
+  border-radius: 999px;
+  background: #1d2a22;
+  color: #8fd9ae;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  white-space: nowrap;
+  line-height: 1;
+}
+#screen-profile .profile-elo-badge.is-empty {
+  border-color: #3d443c;
+  background: #1b1e1b;
+  color: #8a938b;
+}
 #screen-profile .profile-handle {
   color: #edf0ec !important;
   font-size: 24px !important;
@@ -746,6 +780,47 @@
 #screen-profile .profile-rating-number { color: #d3bd8f; font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
 #screen-profile .profile-rating-games { margin-left: auto; }
 
+/* Resumen de estadísticas: cuadrito compacto (no tabla ancha) */
+#screen-profile .stats-summary-box {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  margin: 0 0 18px;
+  padding: 10px 13px;
+  border: 1px solid #343d35;
+  border-radius: 8px;
+  background: #141815;
+}
+#screen-profile .stats-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(52,61,53,.6);
+}
+#screen-profile .stats-summary-row:nth-last-child(-n+2) { border-bottom: 0; }
+#screen-profile .stats-summary-label {
+  color: #8e988f;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#screen-profile .stats-summary-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 #screen-profile .profile-tabs { gap: 10px; margin: 20px auto 12px; max-width: 1120px; }
 #screen-profile .profile-tab { padding: 10px 12px; letter-spacing: .4px; }
 #screen-profile .profile-tab.active { color: #ebe6da; border-bottom-color: #6fae8f; }
@@ -781,10 +856,9 @@
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
-  padding: 24px clamp(18px, 3vw, 38px) 34px;
-  gap: 18px;
-  overflow-x: hidden;
-  overflow-y: auto;
+  padding: 20px clamp(18px, 3vw, 38px) 16px;
+  gap: 14px;
+  overflow: hidden;
   box-sizing: border-box;
   --setup-panel: #191918;
   --setup-border: #393832;
@@ -792,7 +866,34 @@
   --setup-accent: #6fae8f;
 }
 
-#screen-setup.active { display: flex !important; flex-direction: column; }
+/* Columna flexible: solo el grid scrollea, el botón "Empezar partida"
+   queda siempre visible (sin barra de desplazamiento hacia abajo). */
+#screen-setup.active {
+  display: flex !important;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+#screen-setup .setup-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #3d443c transparent;
+}
+#screen-setup .setup-grid::-webkit-scrollbar { width: 7px; }
+#screen-setup .setup-grid::-webkit-scrollbar-thumb { background: #3d443c; border-radius: 6px; }
+#screen-setup .setup-hero { flex: 0 0 auto; }
+#screen-setup .setup-actions {
+  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
+  margin-top: 4px;
+  padding: 10px 0 2px;
+  background: linear-gradient(180deg, rgba(12,14,12,0) 0%, #0c0e0c 42%);
+}
 #screen-setup .setup-hero {
   display: flex;
   align-items: center;
@@ -900,14 +1001,17 @@
   #screen-profile .profile-view-toggle button[data-view] { gap: 5px; padding: 8px; }
   #screen-profile .profile-view-toggle button[data-view] span { font-size: 10px; }
   #screen-profile .profile-filters { flex-wrap: wrap; }
-  #screen-profile .profile-card { grid-template-columns: 72px minmax(0, 1fr); gap: 13px; padding: 14px; }
-  #screen-profile .profile-avatar { width: 72px !important; height: 72px !important; font-size: 28px !important; }
+  #screen-profile .profile-card { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; padding: 14px; }
+  #screen-profile .profile-avatar { width: 104px !important; height: 104px !important; font-size: 38px !important; }
   #screen-profile .profile-handle { font-size: 19px !important; }
   #screen-profile .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #screen-profile .profile-stats .stat:nth-child(3) { border-left: 0 !important; }
   #screen-profile .profile-stats .stat:nth-child(n + 3) { border-top: 1px solid #343d35; }
   #screen-profile .profile-stats .stat:first-child { padding-left: 10px !important; }
   #screen-profile .profile-rating-games { margin-left: 0; }
+  #screen-profile .stats-summary-box { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+  #screen-profile .stats-summary-row:nth-last-child(-n+2) { border-bottom: 1px solid rgba(52,61,53,.6); }
+  #screen-profile .stats-summary-row:last-child { border-bottom: 0; }
   #screen-setup { padding: 18px 14px 28px; }
   #screen-setup .setup-grid { grid-template-columns: minmax(0, 1fr); }
   #screen-setup .setup-card[data-dev="setup-color"],
@@ -916,9 +1020,10 @@
 }
 
 @media (max-width: 420px) {
-  #screen-profile .profile-card { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 12px; }
-  #screen-profile .profile-avatar { width: 58px !important; height: 58px !important; font-size: 23px !important; }
+  #screen-profile .profile-card { grid-template-columns: 84px minmax(0, 1fr); gap: 11px; padding: 12px; }
+  #screen-profile .profile-avatar { width: 84px !important; height: 84px !important; font-size: 31px !important; }
   #screen-profile .profile-handle { font-size: 17px !important; }
+  #screen-profile .profile-elo-badge { font-size: 11px; padding: 4px 8px; }
   #screen-setup .setup-hero { gap: 12px; }
   #screen-setup .setup-engine-image { width: 48px; height: 48px; }
   #screen-setup .setup-hero .screen-title { font-size: 20px; }

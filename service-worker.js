@@ -5,7 +5,7 @@
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
  * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.2.79-2026-12-03';
+const VERSION = 'b-chess-desktop-v2.2.80-2026-12-04';
 const CORE = [
   './',
   './index.html',
@@ -20,6 +20,17 @@ const CORE = [
   './js/stats.js',
   './js/firebase-config.js',
   './js/vendor/chess.min.js',
+  './js/vendor/qrcode.min.js',
+  './js/vendor/jsQR.min.js',
+  './js/rating/idb.js',
+  './js/rating/elo-engine.js',
+  './js/rating/rating-store.js',
+  './js/rating/export-rating.js',
+  './js/rating/ratings.json',
+  './js/rating/rating_vectors.json',
+  './js/signing/ed25519.js',
+  './js/pairing/qr-payload.js',
+  './js/pairing/qr-scanner.js',
   './js/vendor/stockfish-19-lite-single.js',
   './js/vendor/stockfish-19-lite-single.wasm',
   './assets/animations/kitten-success.png',

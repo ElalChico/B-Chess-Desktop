@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.79'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.80'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -144,7 +144,14 @@ window.BCHESS_UPDATE = (function () {
     { type: 'fix', text: 'Colores de acento verdes unificados en toda la interfaz.' },
     { type: 'fix', text: 'Auto-updater: instalador en modo per-machine; ahora pide elevación (UAC) y sí puede actualizar en Program Files.' },
     { type: 'fix', text: 'Ajustes: cambio de piezas y temas mucho más rápido (no recarga las 16 imágenes en cada clic).' },
-    { type: 'feat', text: 'Relojes: verde activo más fuerte y visible.' }
+    { type: 'feat', text: 'Relojes: verde activo más fuerte y visible.' },
+    { type: 'feat', text: 'Perfil: foto de perfil más grande y el ELO de B-Chess visible junto al usuario.' },
+    { type: 'feat', text: 'ELO de B-Chess (Glicko-2) real: se crea solo, sube con tus partidas vs IA y no se pierde al cambiar de nombre.' },
+    { type: 'fix', text: 'Perfil: las estadísticas caben en un cuadro compacto en lugar de una tabla ancha.' },
+    { type: 'fix', text: 'Partida vs IA: el botón «Empezar partida» queda siempre visible, sin barra de desplazamiento.' },
+    { type: 'fix', text: 'Conexión P2P/LAN: verde solo cuando está conectado; ámbar conectando, rojo error y gris desconectado.' },
+    { type: 'fix', text: 'Ajustes: el panel «Acerca de» pasa a la pestaña General (ya no está en «Para devs»).' },
+    { type: 'fix', text: 'Consola limpia: los módulos de rating ya no lanzan errores al cargarse en la web.' }
   ];
 
   function registerSW() {

@@ -1,7 +1,7 @@
 {
   "name": "b-chess-desktop",
   "productName": "B-Chess Desktop",
-  "version": "2.2.79",
+  "version": "2.2.80",
   "description": "B-Chess en el escritorio: ajedrez contra la IA o P2P, compatible con el APK. Se actualiza solo vía GitHub Releases.",
   "author": "Elal Chico",
   "license": "MIT",
@@ -62,7 +62,9 @@
     "release": "electron-builder --win --x64 --publish always"
   },
   "dependencies": {
-    "electron-updater": "^6.3.0"
+    "electron-updater": "^6.3.0",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "electron": "^33.0.0",

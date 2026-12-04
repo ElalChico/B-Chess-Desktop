@@ -95,6 +95,15 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
+  // Permiso de cámara para el escáner QR de emparejamiento (getUserMedia).
+  // Solo se autoriza 'media'; el resto se deniega por seguridad.
+  mainWindow.webContents.session.setPermissionRequestHandler(function (webContents, permission, callback) {
+    try {
+      if (permission === 'media') callback(true);
+      else callback(false);
+    } catch (e) { callback(false); }
+  });
+
   mainWindow.webContents.setWindowOpenHandler(function ({ url }) {
     shell.openExternal(url);
     return { action: 'deny' };
@@ -387,7 +396,7 @@ ipcMain.handle('lan-send', async function (event, target, message) {
 // ================= Versión vía IPC sincrónico (preload aislado) =================
 // El preload no puede llamar app.getVersion() directamente; exponemos un handle aquí.
 ipcMain.on('get-version', function (event) {
-  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.79'; }
+  try { event.returnValue = app.getVersion(); } catch (e) { event.returnValue = '2.2.80'; }
 });
 
 // State tracking to prevent double-click / concurrent update issues

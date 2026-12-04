@@ -250,12 +250,19 @@ window.BCHESS_TOURNAMENT_UI = (function () {
       maxPlayers: maxPlayers
     });
     
-    // Añadir jugador actual
+    // Añadir jugador actual (mismo ELO que muestra el perfil)
     const profile = BCHESS_PROFILE.getProfile();
+    let localUserId = 'local_' + profile.handle;
+    let localRating = BCHESS_RATING.getDisplayRating(localUserId);
+    if (BCHESS_PROFILE.getLocalPlayerId) {
+        localUserId = BCHESS_PROFILE.getLocalPlayerId();
+        const info = BCHESS_PROFILE.getLocalRatingInfo();
+        if (info) localRating = info.rating;
+    }
     tournament.addPlayer({
-      userId: 'local_' + profile.handle,
+      userId: localUserId,
       name: profile.name,
-      rating: BCHESS_RATING.getDisplayRating('local_' + profile.handle)
+      rating: localRating
     });
     
     updateLobbyUI();
