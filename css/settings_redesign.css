@@ -435,6 +435,9 @@
 #screen-settings .settings-card.card-update .settings-card-title,
 #screen-settings .settings-card.card-release .settings-card-title { color: #d6bd8b; }
 #screen-settings .settings-card.card-about {
+  /* Los bloques de Ajustes usan `order` explícito (1..13): la tarjeta
+     "Acerca de" va con order 99 para quedar SIEMPRE al final, a lo ancho. */
+  order: 99;
   grid-column: 1 / -1;
   width: 100%;
   box-sizing: border-box;
