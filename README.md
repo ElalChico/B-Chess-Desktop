@@ -13,7 +13,7 @@
 
 [![Descargar B-Chess Desktop](https://img.shields.io/badge/Descargar-B--Chess--Desktop--Setup.exe-2ea043?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe)
 
-**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.72**)
+**Descarga directa →** [**B-Chess-Desktop-Setup.exe**](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) (siempre apunta a la última versión — ahora **v2.2.84**)
 
 [![Última versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/ElalChico/B-Chess-Desktop/total?style=flat-square)](https://github.com/ElalChico/B-Chess-Desktop/releases)
@@ -65,6 +65,13 @@ B-Chess es una aplicación para jugar ajedrez principalmente **por P2P (Internet
 - **Estilo de reloj**: nuevo modo "Relleno" en ajustes — el reloj se pinta de verde en tu turno y rojo al agotarse el tiempo, con letras negras (modo "Borde" clásico disponible).
 - **Al finalizar la partida**, desaparecen los botones "Tablas" y "Rendirse" (no aplican al revisar historial).
 - **Revisión de partidas**: mantén pulsado "Siguiente" para avanzar el historial más rápido; al salir de la revisión vuelves a la pestaña del perfil que estabas viendo.
+- **ELO B-Chess (Glicko-2) real en Perfil** — rating inicial 1200, sube/baja con partidas vs IA y P2P, no se pierde al cambiar nombre (id estable `local_player` + migración automática).
+- **Top-bar 41px fijo** en todas las pantallas; en Inicio muestra avatar compacto 34px + username con fuente gaming (Orbitron) y glow neón.
+- **Crear sala con QR** — nuevo botón que muestra QR 280px en pantalla de espera; el rival escanea y **se conecta automáticamente** (sin escribir código).
+- **Código automático deshabilitado** — en "Crear sala", el switch "Código automático" deshabilita el input (placeholder: "Código se genera al crear la sala").
+- **Conexión: fondo negro total** — todos los estados (éxito, fallo, conectando) usan `#000` puro, inmersión total.
+- **Estados de conexión app-style** — indicador circular pulsante (rojo/verde/ámbar) + sombras coloreadas + transiciones suaves.
+- **QR solo en modo "Crear sala con QR"** — antes no aparece nada; evita que el invitado escanee sala inexistente.
 
 ## Instalación
 

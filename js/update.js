@@ -1,8 +1,8 @@
-/*
- * B-Chess Desktop · Actualizador
+﻿/*
+ * B-Chess Desktop Â· Actualizador
  * - Electron: autoUpdater nativo (GitHub Releases).
- * - Abre la pantalla #screen-update con novedades, progreso, error y botón para reinstalar.
- * - En navegador: misma pantalla para comprobar versión local vs última versión disponible.
+ * - Abre la pantalla #screen-update con novedades, progreso, error y botÃ³n para reinstalar.
+ * - En navegador: misma pantalla para comprobar versiÃ³n local vs Ãºltima versiÃ³n disponible.
  */
 window.BCHESS_UPDATE = (function () {
   'use strict';
@@ -12,22 +12,22 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.84'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.85'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
   var ASSET_PREFIX = 'B-Chess-Desktop-';
   var ASSET_SUFFIX = '-Setup.exe';
 
-  // Registro global: se refleja en TODAS las consolas visibles (actualización,
+  // Registro global: se refleja en TODAS las consolas visibles (actualizaciÃ³n,
   // ajustes) para que el usuario siempre pueda copiar el historial completo.
   var LOG_BUFFER = [];
   var LOG_LIMIT = 400;
-  // Filtro por defecto: el usuario pidió "deben ser solo errores inocentes".
+  // Filtro por defecto: el usuario pidiÃ³ "deben ser solo errores inocentes".
   var diagLevel = 'errors'; // 'errors' | 'all'
   var updateState = null; // { state, version } del update screen visible
 
-  // Versión real instalada (IPC síncrono definido en preload.js).
+  // VersiÃ³n real instalada (IPC sÃ­ncrono definido en preload.js).
   // Fallback: CURRENT_VERSION de este archivo.
   function installedVersion() {
     var d = deskBridge();
@@ -35,44 +35,44 @@ window.BCHESS_UPDATE = (function () {
     return v || CURRENT_VERSION;
   }
 
-  // Notas de la versión v2.2.67 (editar en cada release)
+  // Notas de la versiÃ³n v2.2.67 (editar en cada release)
   var RELEASE_NOTES = [
-    { type: 'feat', text: 'Conexión P2P: gato 100% vectorial (SVG) sin fondo ni píxeles — respirando, parpadeando, cola móvil y orejas vivas; verde/ámbar/rojo según estado.' },
-    { type: 'feat', text: 'Conexión exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
-    { type: 'feat', text: 'Conexión perdida/fallida: GIF del gato con el cable roto sobre fondo negro (#000).' },
-    { type: 'fix', text: 'Conexión P2P: el overlay se cierra SIEMPRE con el botón × (o clic), aunque se muestre por otra vía; botón de cerrar con icono SVG profesional.' },
-    { type: 'feat', text: 'Perfil: botón IMPORTAR HISTORIAL — compatible con B-Chess Desktop/APK/PWA, GM-3000 y GM-2000 (JSON o PGN), con deduplicación y vista previa.' },
-    { type: 'feat', text: 'Tarjetas de partidas: botón de favoritos es un alfiler y el footer indica "vs <rival>".' },
-    { type: 'fix', text: 'Estadísticas: tabla con indicadores propios (píldoras V/T/D, winrate coloreado) — sin neón ni brillos, y cero fuentes itálicas.' },
-    { type: 'fix', text: 'Setup: 4 iconos SVG en lugar de emojis; botón "Configurar IA" en píldora de una línea; pantalla de setup ya no se cuela sobre Ajustes.' },
-    { type: 'feat', text: 'Acerca de: sin neón en el marco del avatar (scan sutil), alias s4møth con animación hack (glitch + flicker).' },
-    { type: 'feat', text: 'README con botón en MAYÚSCULAS a la versión web (GitHub Pages) y notas de importación/favoritos.' },
-    { type: 'fix', text: 'Toast de actualización: al detectar nueva versión, sale una notificación flotante (facebook-style) abajo a la derecha; clic lleva a la pantalla de actualización.' },
-    { type: 'fix', text: 'Tars de partidas: el tablerito ya no está tapado; badge y footer ahora son franjas estáticas (arriba y abajo del board).' },
-    { type: 'fix', text: 'Tars de partidas: el botón de favoritos es un alfiler, más grande (28px).' },
-    { type: 'fix', text: 'Ajustes: tarjeta de Notas de versión (card-release) mantiene barra de desplazamiento.' },
-    { type: 'fix', text: 'Diagnóstico: consola muestra solo errores inocentes por defecto (URLs y rutas sanitizadas).' },
-    { type: 'fix', text: 'Diagnóstico: toggle "Solo errores" en la consola, por pantalla y en Ajustes.' },
+    { type: 'feat', text: 'ConexiÃ³n P2P: gato 100% vectorial (SVG) sin fondo ni pÃ­xeles â€” respirando, parpadeando, cola mÃ³vil y orejas vivas; verde/Ã¡mbar/rojo segÃºn estado.' },
+    { type: 'feat', text: 'ConexiÃ³n exitosa: GIF del gatito conectando el Wi-Fi sobre fondo negro (#000).' },
+    { type: 'feat', text: 'ConexiÃ³n perdida/fallida: GIF del gato con el cable roto sobre fondo negro (#000).' },
+    { type: 'fix', text: 'ConexiÃ³n P2P: el overlay se cierra SIEMPRE con el botÃ³n Ã— (o clic), aunque se muestre por otra vÃ­a; botÃ³n de cerrar con icono SVG profesional.' },
+    { type: 'feat', text: 'Perfil: botÃ³n IMPORTAR HISTORIAL â€” compatible con B-Chess Desktop/APK/PWA, GM-3000 y GM-2000 (JSON o PGN), con deduplicaciÃ³n y vista previa.' },
+    { type: 'feat', text: 'Tarjetas de partidas: botÃ³n de favoritos es un alfiler y el footer indica "vs <rival>".' },
+    { type: 'fix', text: 'EstadÃ­sticas: tabla con indicadores propios (pÃ­ldoras V/T/D, winrate coloreado) â€” sin neÃ³n ni brillos, y cero fuentes itÃ¡licas.' },
+    { type: 'fix', text: 'Setup: 4 iconos SVG en lugar de emojis; botÃ³n "Configurar IA" en pÃ­ldora de una lÃ­nea; pantalla de setup ya no se cuela sobre Ajustes.' },
+    { type: 'feat', text: 'Acerca de: sin neÃ³n en el marco del avatar (scan sutil), alias s4mÃ¸th con animaciÃ³n hack (glitch + flicker).' },
+    { type: 'feat', text: 'README con botÃ³n en MAYÃšSCULAS a la versiÃ³n web (GitHub Pages) y notas de importaciÃ³n/favoritos.' },
+    { type: 'fix', text: 'Toast de actualizaciÃ³n: al detectar nueva versiÃ³n, sale una notificaciÃ³n flotante (facebook-style) abajo a la derecha; clic lleva a la pantalla de actualizaciÃ³n.' },
+    { type: 'fix', text: 'Tars de partidas: el tablerito ya no estÃ¡ tapado; badge y footer ahora son franjas estÃ¡ticas (arriba y abajo del board).' },
+    { type: 'fix', text: 'Tars de partidas: el botÃ³n de favoritos es un alfiler, mÃ¡s grande (28px).' },
+    { type: 'fix', text: 'Ajustes: tarjeta de Notas de versiÃ³n (card-release) mantiene barra de desplazamiento.' },
+    { type: 'fix', text: 'DiagnÃ³stico: consola muestra solo errores inocentes por defecto (URLs y rutas sanitizadas).' },
+    { type: 'fix', text: 'DiagnÃ³stico: toggle "Solo errores" en la consola, por pantalla y en Ajustes.' },
     { type: 'fix', text: 'Ajustes: sin barras de desplazamiento en controles; la pantalla entera hace scroll.' },
     { type: 'fix', text: 'Ajustes: el label "Vista previa" y la lista de temas ahora quedan arriba/a la derecha del tablero.' },
     { type: 'fix', text: 'Ajustes: fuente normal de la tarjeta de Privacidad (sin cursiva).' },
-    { type: 'fix', text: 'Tarjetas de partidas: badge de derrota más grande, franja negra al lado a lado del tablerito y rojo potente.' },
+    { type: 'fix', text: 'Tarjetas de partidas: badge de derrota mÃ¡s grande, franja negra al lado a lado del tablerito y rojo potente.' },
     { type: 'fix', text: 'Tarjetas de partidas: datos del footer en una franja negra; tableros de derrotas en tono gris apagado.' },
-    { type: 'fix', text: 'Perfil: card del perfil con estilo hero e avatares más grandes y hermosos.' },
+    { type: 'fix', text: 'Perfil: card del perfil con estilo hero e avatares mÃ¡s grandes y hermosos.' },
     { type: 'feat', text: 'Favoritos en tars de partidas: estrella que marca partidas favoritas con notas opcionales.' },
     { type: 'feat', text: 'Favoritos: boton "Guardar en favoritos" al revisar una partida guardada por PGN.' },
     { type: 'fix', text: 'Tars de partidas: badge "Derrota" en franja negra para contraste con su marco rojo.' },
     { type: 'fix', text: 'Ajustes: en la vista previa la lista de temas del tablero queda a la derecha del tablero.' },
-    { type: 'fix', text: 'Volumen: indicador visible al lado del slider; aplicación real al moverlo.' },
+    { type: 'fix', text: 'Volumen: indicador visible al lado del slider; aplicaciÃ³n real al moverlo.' },
     { type: 'fix', text: 'Barra lateral: el boton de Ajustes queda en la parte inferior del rail.' },
-    { type: 'fix', text: 'Descripciones de gráficos: fuentes diferentes y colores por gráfico.' },
+    { type: 'fix', text: 'Descripciones de grÃ¡ficos: fuentes diferentes y colores por grÃ¡fico.' },
     { type: 'fix', text: 'Avatar del perfil: las fotos ahora se ven en la pantalla de perfil (override HUD solucionado).' },
     { type: 'fix', text: 'Pantalla del juego: botones del panel (status) no se cortan ni se empujan hacia la derecha con textos largos.' },
-    { type: 'fix', text: 'Pantalla de actualización: al descargar, el botón de reinstalar se mantiene visible ("Reinicia para instalar") y "Más tarde" no cierra la pantalla.' },
-    { type: 'fix', text: 'Pantalla de actualización: el panel de Novedades ya queda debajo del botón de descargar e instalar.' },
+    { type: 'fix', text: 'Pantalla de actualizaciÃ³n: al descargar, el botÃ³n de reinstalar se mantiene visible ("Reinicia para instalar") y "MÃ¡s tarde" no cierra la pantalla.' },
+    { type: 'fix', text: 'Pantalla de actualizaciÃ³n: el panel de Novedades ya queda debajo del botÃ³n de descargar e instalar.' },
     { type: 'fix', text: 'Acerca de: avatar mas grande y eliminado el handle de Facebook/handle mencionado.' },
-    { type: 'feat', text: 'Ajustes: mueve Notas de versión, Acerca de, Actualización y Consola de diagnóstico a una base con tarjetas coloreadas debajo de los controles.' },
-    { type: 'feat', text: 'Diagnóstico: consola global que captura errores de la interfaz y del proceso principal.' },
+    { type: 'feat', text: 'Ajustes: mueve Notas de versiÃ³n, Acerca de, ActualizaciÃ³n y Consola de diagnÃ³stico a una base con tarjetas coloreadas debajo de los controles.' },
+    { type: 'feat', text: 'DiagnÃ³stico: consola global que captura errores de la interfaz y del proceso principal.' },
     { type: 'feat', text: 'Diagnostico: botones para copiar y descargar el log completo en un archivo de texto.' },
     { type: 'feat', text: 'Actualizaciones: boton "Buscar actualizacion" siempre visible con animacion de busqueda.' },
     { type: 'fix', text: 'Actualizaciones: corregido el error de arranque que impedia detectar versiones nuevas.' },
@@ -87,82 +87,82 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'Rating Glicko-2 propio con RD y volatilidad, visible en el perfil.' },
     { type: 'feat', text: 'Pestana Favoritos en el historial, con notas opcionales y estilo diferenciado.' },
     { type: 'feat', text: 'Compatibilidad P2P Desktop con el APK mediante Firebase y WebRTC.' },
-    { type: 'fix', text: 'Premove: ahora permite defender sobre una pieza propia (si el rival la come, tu pieza queda en esa casilla) y el jaque se calcula sobre la posición visual real.' },
+    { type: 'fix', text: 'Premove: ahora permite defender sobre una pieza propia (si el rival la come, tu pieza queda en esa casilla) y el jaque se calcula sobre la posiciÃ³n visual real.' },
     { type: 'fix', text: 'Pantalla completa + Tablero completo: ya no se mezclan modos; al activar Tablero completo se sale de pantalla completa y el tablero deja de ponerse vertical.' },
-    { type: 'fix', text: 'Panel de juego: el botón "Configurar IA" es ahora un engranaje compacto que no tapa los botones de ocultar panel ni acciones.' },
+    { type: 'fix', text: 'Panel de juego: el botÃ³n "Configurar IA" es ahora un engranaje compacto que no tapa los botones de ocultar panel ni acciones.' },
     { type: 'fix', text: 'Final de partida: al terminar, desaparecen los botones "Tablas" y "Rendirse" (no aplican al revisar historial).' },
-    { type: 'feat', text: 'Revisión de partidas: mantén pulsado "Siguiente" para avanzar el historial más rápido.' },
-    { type: 'fix', text: 'Pmove ilimitado: ahora se pueden hacer tantos premoves como se quiera (sin límite de 4-5).' },
+    { type: 'feat', text: 'RevisiÃ³n de partidas: mantÃ©n pulsado "Siguiente" para avanzar el historial mÃ¡s rÃ¡pido.' },
+    { type: 'fix', text: 'Pmove ilimitado: ahora se pueden hacer tantos premoves como se quiera (sin lÃ­mite de 4-5).' },
     { type: 'fix', text: 'Pmove: se cancela al hacer clic fuera del tablero.' },
-    { type: 'fix', text: 'Pmove: se cancela automáticamente si el rival te pone en jaque (lichess/chess.com behavior).' },
-    { type: 'fix', text: 'Pmove: defensa sobre pieza propia permitida; jaque calculado sobre posición visual real.' },
-    { type: 'fix', text: 'Salir de revisión: vuelve a la pestaña del perfil que se estaba viendo (Partidas/Favoritos/Estadísticas).' },
-    { type: 'fix', text: 'Botón "Configurar IA" (engranaje) movido al panel de botones abajo; botón "Ocultar panel" ahora visible.' },
-    { type: 'fix', text: 'SVG del engranaje corregido (path válido, sin errores de renderizado).' },
-    { type: 'feat', text: 'Botón de reproducción automática: ahora se convierte en pausa al reproducir (icono de dos barras).' },
-    { type: 'feat', text: 'Estilo de reloj: nueva opción en ajustes (Borde / Relleno) con vista previa; en modo Relleno el reloj se pinta de verde en tu turno y rojo al agotarse el tiempo, con letras negras.' },
-    { type: 'fix', text: 'Botones más grandes en toda la app para mejor usabilidad táctil y de escritorio.' },
+    { type: 'fix', text: 'Pmove: se cancela automÃ¡ticamente si el rival te pone en jaque (lichess/chess.com behavior).' },
+    { type: 'fix', text: 'Pmove: defensa sobre pieza propia permitida; jaque calculado sobre posiciÃ³n visual real.' },
+    { type: 'fix', text: 'Salir de revisiÃ³n: vuelve a la pestaÃ±a del perfil que se estaba viendo (Partidas/Favoritos/EstadÃ­sticas).' },
+    { type: 'fix', text: 'BotÃ³n "Configurar IA" (engranaje) movido al panel de botones abajo; botÃ³n "Ocultar panel" ahora visible.' },
+    { type: 'fix', text: 'SVG del engranaje corregido (path vÃ¡lido, sin errores de renderizado).' },
+    { type: 'feat', text: 'BotÃ³n de reproducciÃ³n automÃ¡tica: ahora se convierte en pausa al reproducir (icono de dos barras).' },
+    { type: 'feat', text: 'Estilo de reloj: nueva opciÃ³n en ajustes (Borde / Relleno) con vista previa; en modo Relleno el reloj se pinta de verde en tu turno y rojo al agotarse el tiempo, con letras negras.' },
+    { type: 'fix', text: 'Botones mÃ¡s grandes en toda la app para mejor usabilidad tÃ¡ctil y de escritorio.' },
     { type: 'fix', text: 'Perfil superior sin brillos ni neones (estilo plano y profesional).' },
-    { type: 'fix', text: 'Alias s4møth más grande y verde lima, sin brillo ni animación.' },
-    { type: 'fix', text: 'About reescrito: la función principal es P2P/LAN; la IA es opción secundaria para practicar.' },
+    { type: 'fix', text: 'Alias s4mÃ¸th mÃ¡s grande y verde lima, sin brillo ni animaciÃ³n.' },
+    { type: 'fix', text: 'About reescrito: la funciÃ³n principal es P2P/LAN; la IA es opciÃ³n secundaria para practicar.' },
     { type: 'fix', text: 'Ajustes: conjunto de piezas movido al lado derecho junto al tema del tablero.' },
-    { type: 'fix', text: 'README reestructurado: info del APK primero, cuadro de versiones (desktop/web/apk) abajo de descargas, IA como opción secundaria.' },
+    { type: 'fix', text: 'README reestructurado: info del APK primero, cuadro de versiones (desktop/web/apk) abajo de descargas, IA como opciÃ³n secundaria.' },
     { type: 'fix', text: 'Tablero completo + Pantalla completa: el tablero ahora mantiene la perspectiva cuadrada (lado menor del contenedor), ya no se ensancha ni vertical.' },
     { type: 'fix', text: 'Ajustes: vista previa responsive - preview del tablero y columna de temas se adaptan al ancho disponible.' },
     { type: 'fix', text: 'Ajustes: grid de piezas con contenedor escalable - los botones se adaptan al ancho del panel.' },
     { type: 'fix', 'text': 'Fullscreen+Full-board: side-rail visible a la derecha (no tapa relojes).' },
     { type: 'fix', 'text': 'Perfil: grid de juegos muestra jugadores con colores - ganador en verde, perdedor en rojo.' },
-    { type: 'fix', 'text': 'Perfil: footer del grid muestra "Jugador1 vs Jugador2" con colores según resultado.' },
-    { type: 'fix', text: 'Corregida codificación de textos: todos los acentos y caracteres especiales de la app vuelven a verse correctamente.' },
+    { type: 'fix', 'text': 'Perfil: footer del grid muestra "Jugador1 vs Jugador2" con colores segÃºn resultado.' },
+    { type: 'fix', text: 'Corregida codificaciÃ³n de textos: todos los acentos y caracteres especiales de la app vuelven a verse correctamente.' },
     { type: 'fix', text: 'Ajustes: Conjunto de piezas ahora DEBAJO del tablero (a lo ancho); tema del tablero queda al lado derecho.' },
     { type: 'fix', text: 'Ajustes: tablero de vista previa cuadrado garantizado (170x170, aspect-ratio 1, no se estira).' },
     { type: 'fix', text: 'Barra lateral: tooltips (nombres) solo visibles al pasar el mouse; por defecto solo iconos.' },
     { type: 'fix', text: 'Tablero completo + Pantalla completa: relojes con z-index alto - nunca quedan debajo de la barra lateral ni de otros elementos.' },
-    { type: 'feat', text: 'Setup: "Volver" regresa a la partida si entraste con el engranaje; si entraste desde el panel lateral, el botón no aparece.' },
+    { type: 'feat', text: 'Setup: "Volver" regresa a la partida si entraste con el engranaje; si entraste desde el panel lateral, el botÃ³n no aparece.' },
     { type: 'fix', text: 'Barra lateral: ahora visible en Pantalla completa (es parte esencial del software) y oculta solo en Tablero completo.' },
     { type: 'fix', text: 'Barra lateral: el punto verde de "partida en curso" ya no se pierde al re-renderizar el rail.' },
-    { type: 'feat', text: 'Modal de fin de partida: el botón "Nuevo color" es ahora "Configurar partida" (color, reloj y dificultad).' },
-    { type: 'fix', text: 'Cache del navegador/service worker actualizado: la web carga siempre la versión nueva sin archivos viejos.' },
+    { type: 'feat', text: 'Modal de fin de partida: el botÃ³n "Nuevo color" es ahora "Configurar partida" (color, reloj y dificultad).' },
+    { type: 'fix', text: 'Cache del navegador/service worker actualizado: la web carga siempre la versiÃ³n nueva sin archivos viejos.' },
     { type: 'fix', text: 'Jugador local ahora siempre aparece DEBAJO del tablero (antes se mostraba arriba en algunas resoluciones).' },
     { type: 'feat', text: '"Tablero completo" solo se activa con "Pantalla completa" activa; el side-rail se oculta en ese modo.' },
-    { type: 'feat', text: 'About: alias s4møth con animación hacking + verde limón, sintaxis terminal estilo zsh.' },
-    { type: 'feat', text: 'Ajustes rediseñados: estilo profesional con acentos de color por sección, sin neón.' },
-    { type: 'fix', text: 'Tablero preview más grande (230px) y botones de piezas de tamaño uniforme (92×72px).' },
-    { type: 'fix', text: 'Selección de piezas y temas siempre visible con borde azul y fondo destacado.' },
+    { type: 'feat', text: 'About: alias s4mÃ¸th con animaciÃ³n hacking + verde limÃ³n, sintaxis terminal estilo zsh.' },
+    { type: 'feat', text: 'Ajustes rediseÃ±ados: estilo profesional con acentos de color por secciÃ³n, sin neÃ³n.' },
+    { type: 'fix', text: 'Tablero preview mÃ¡s grande (230px) y botones de piezas de tamaÃ±o uniforme (92Ã—72px).' },
+    { type: 'fix', text: 'SelecciÃ³n de piezas y temas siempre visible con borde azul y fondo destacado.' },
     { type: 'fix', text: 'Auto-updater: solo verifica al abrir la app (no en segundo plano cada 30 min).' },
-    { type: 'fix', text: 'Icono del .exe corregido: usa icono.ico en lugar del genérico de Electron.' },
+    { type: 'fix', text: 'Icono del .exe corregido: usa icono.ico en lugar del genÃ©rico de Electron.' },
     { type: 'fix', text: 'Release limpio: solo .exe versionado + latest.yml (sin .blockmap ni duplicados).' },
-    { type: 'fix', text: 'Botón \"Ver Release en GitHub\" en pantalla de actualización (único acceso, sin duplicados).' },
+    { type: 'fix', text: 'BotÃ³n \"Ver Release en GitHub\" en pantalla de actualizaciÃ³n (Ãºnico acceso, sin duplicados).' },
     { type: 'fix', text: 'Contraste mejorado en botones primarios (texto oscuro sobre verde, sin blanco ilegible).' },
-    { type: 'fix', text: 'CRÍTICO: corregido error de sintaxis en update.js que impedía arrancar la app (sin barra lateral, sin imágenes ni botones).' },
-    { type: 'fix', text: 'Restaurados barra lateral, imágenes y botones funcionales en web y en el .exe.' },
-    { type: 'fix', text: 'Consolidados los accesos a GitHub Releases: un solo botón visible en cada pantalla.' },
-    { type: 'feat', text: 'Ajustes rediseñados con pestañas "General" y "Para devs".' },
-    { type: 'feat', text: 'Nuevos estilos de reloj: Clásico, Relleno, Minimal y Panel.' },
-    { type: 'feat', text: 'Pantalla "Partida vs IA" con imagen del motor y textos más claros.' },
-    { type: 'feat', text: 'Perfil: vista de estadísticas limpia (solo datos, sin ruido visual).' },
+    { type: 'fix', text: 'CRÃTICO: corregido error de sintaxis en update.js que impedÃ­a arrancar la app (sin barra lateral, sin imÃ¡genes ni botones).' },
+    { type: 'fix', text: 'Restaurados barra lateral, imÃ¡genes y botones funcionales en web y en el .exe.' },
+    { type: 'fix', text: 'Consolidados los accesos a GitHub Releases: un solo botÃ³n visible en cada pantalla.' },
+    { type: 'feat', text: 'Ajustes rediseÃ±ados con pestaÃ±as "General" y "Para devs".' },
+    { type: 'feat', text: 'Nuevos estilos de reloj: ClÃ¡sico, Relleno, Minimal y Panel.' },
+    { type: 'feat', text: 'Pantalla "Partida vs IA" con imagen del motor y textos mÃ¡s claros.' },
+    { type: 'feat', text: 'Perfil: vista de estadÃ­sticas limpia (solo datos, sin ruido visual).' },
     { type: 'fix', text: 'Colores de acento verdes unificados en toda la interfaz.' },
-    { type: 'fix', text: 'Auto-updater: instalador en modo per-machine; ahora pide elevación (UAC) y sí puede actualizar en Program Files.' },
-    { type: 'fix', text: 'Ajustes: cambio de piezas y temas mucho más rápido (no recarga las 16 imágenes en cada clic).' },
-    { type: 'feat', text: 'Relojes: verde activo más fuerte y visible.' },
-    { type: 'feat', text: 'Perfil: foto de perfil más grande y el ELO de B-Chess visible junto al usuario.' },
+    { type: 'fix', text: 'Auto-updater: instalador en modo per-machine; ahora pide elevaciÃ³n (UAC) y sÃ­ puede actualizar en Program Files.' },
+    { type: 'fix', text: 'Ajustes: cambio de piezas y temas mucho mÃ¡s rÃ¡pido (no recarga las 16 imÃ¡genes en cada clic).' },
+    { type: 'feat', text: 'Relojes: verde activo mÃ¡s fuerte y visible.' },
+    { type: 'feat', text: 'Perfil: foto de perfil mÃ¡s grande y el ELO de B-Chess visible junto al usuario.' },
     { type: 'feat', text: 'ELO de B-Chess (Glicko-2) real: se crea solo, sube con tus partidas vs IA y no se pierde al cambiar de nombre.' },
-    { type: 'fix', text: 'Perfil: las estadísticas caben en un cuadro compacto en lugar de una tabla ancha.' },
-    { type: 'fix', text: 'Partida vs IA: el botón «Empezar partida» queda siempre visible, sin barra de desplazamiento.' },
-    { type: 'fix', text: 'Conexión P2P/LAN: verde solo cuando está conectado; ámbar conectando, rojo error y gris desconectado.' },
-    { type: 'fix', text: 'Ajustes: el panel «Acerca de» pasa a la pestaña General (ya no está en «Para devs»).' },
-    { type: 'fix', text: 'Consola limpia: los módulos de rating ya no lanzan errores al cargarse en la web.' },
-    { type: 'fix', text: 'Ajustes: el panel «Acerca de» queda al final de la configuración, debajo de todo lo demás.' },
+    { type: 'fix', text: 'Perfil: las estadÃ­sticas caben en un cuadro compacto en lugar de una tabla ancha.' },
+    { type: 'fix', text: 'Partida vs IA: el botÃ³n Â«Empezar partidaÂ» queda siempre visible, sin barra de desplazamiento.' },
+    { type: 'fix', text: 'ConexiÃ³n P2P/LAN: verde solo cuando estÃ¡ conectado; Ã¡mbar conectando, rojo error y gris desconectado.' },
+    { type: 'fix', text: 'Ajustes: el panel Â«Acerca deÂ» pasa a la pestaÃ±a General (ya no estÃ¡ en Â«Para devsÂ»).' },
+    { type: 'fix', text: 'Consola limpia: los mÃ³dulos de rating ya no lanzan errores al cargarse en la web.' },
+    { type: 'fix', text: 'Ajustes: el panel Â«Acerca deÂ» queda al final de la configuraciÃ³n, debajo de todo lo demÃ¡s.' },
     { type: 'feat', text: 'Top-bar: misma altura (41px) en todas las pantallas; en Inicio muestra avatar compacto (28px) sin nombre.' },
-    { type: 'feat', text: 'Perfil » Estadísticas: cuadro de resumen a la izquierda + nuevo gráfico «Historial de ELO (Glicko-2)» a la derecha, con rating y RD por partida.' },
-    { type: 'feat', text: 'Crear sala: nuevo botón «Crear sala con QR» que muestra QR en pantalla de espera y auto-inicia la partida al conectar el rival.' },
-    { type: 'fix', text: 'Código de sala: cuando «Código automático» está seleccionado, el campo se deshabilita (no editable).' },
-    { type: 'feat', text: 'QR: el invitado escanea el QR del anfitrión y se conecta automáticamente sin escribir código.' },
-    { type: 'feat', text: 'Top-bar perfil compacto: avatar 34px + username con fuente gaming (Orbitron), estilo neón.' },
-    { type: 'feat', text: 'Conexión: fondo completamente negro en todos los estados (éxito, fallo, conectando).' },
+    { type: 'feat', text: 'Perfil Â» EstadÃ­sticas: cuadro de resumen a la izquierda + nuevo grÃ¡fico Â«Historial de ELO (Glicko-2)Â» a la derecha, con rating y RD por partida.' },
+    { type: 'feat', text: 'Crear sala: nuevo botÃ³n Â«Crear sala con QRÂ» que muestra QR en pantalla de espera y auto-inicia la partida al conectar el rival.' },
+    { type: 'fix', text: 'CÃ³digo de sala: cuando Â«CÃ³digo automÃ¡ticoÂ» estÃ¡ seleccionado, el campo se deshabilita (no editable).' },
+    { type: 'feat', text: 'QR: el invitado escanea el QR del anfitriÃ³n y se conecta automÃ¡ticamente sin escribir cÃ³digo.' },
+    { type: 'feat', text: 'Top-bar perfil compacto: avatar 34px + username con fuente gaming (Orbitron), estilo neÃ³n.' },
+    { type: 'feat', text: 'ConexiÃ³n: fondo completamente negro en todos los estados (Ã©xito, fallo, conectando).' },
     { type: 'feat', text: 'Crear sala con QR: QR 280px en pantalla de espera, sin textos ni botones extra.' },
-    { type: 'fix', text: 'Estados de conexión (error/ok/conectando): nuevo estilo app con indicador pulsante y sombras.' },
-    { type: 'fix', text: 'QR en crear sala: se elimina sección previa; ahora solo aparece en modo "Crear sala con QR".' }
+    { type: 'fix', text: 'Estados de conexiÃ³n (error/ok/conectando): nuevo estilo app con indicador pulsante y sombras.' },
+    { type: 'fix', text: 'QR en crear sala: se elimina secciÃ³n previa; ahora solo aparece en modo "Crear sala con QR".' }
   ];
 
   function registerSW() {
@@ -186,8 +186,8 @@ window.BCHESS_UPDATE = (function () {
   function checkForUpdate() {
     updateConsole('info', 'Verificando actualizaciones en GitHub...');
     updateConsole('debug', 'URL: ' + CHECK_URL);
-    updateConsole('debug', 'Versión actual (installedVersion): ' + installedVersion());
-    updateConsole('debug', 'Versión actual (CURRENT_VERSION fallback): ' + CURRENT_VERSION);
+    updateConsole('debug', 'VersiÃ³n actual (installedVersion): ' + installedVersion());
+    updateConsole('debug', 'VersiÃ³n actual (CURRENT_VERSION fallback): ' + CURRENT_VERSION);
     return fetch(CHECK_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
       .then(function (r) { 
         updateConsole('debug', 'Respuesta HTTP: ' + r.status + ' ' + r.statusText);
@@ -195,16 +195,16 @@ window.BCHESS_UPDATE = (function () {
       })
       .then(function (data) {
         if (!data || !data.tag_name) {
-          updateConsole('warn', 'No se encontró tag_name en la respuesta');
+          updateConsole('warn', 'No se encontrÃ³ tag_name en la respuesta');
           updateConsole('debug', 'Respuesta completa: ' + JSON.stringify(data).substring(0, 200));
           return null;
         }
         var latest = String(data.tag_name).replace(/^v/, '');
         var current = installedVersion();
         var available = compareSemver(latest, current) > 0;
-        updateConsole('info', 'Versión disponible (GitHub): ' + latest);
-        updateConsole('info', 'Versión instalada: ' + current);
-        updateConsole('info', '¿Actualización disponible? ' + (available ? 'SÍ' : 'NO'));
+        updateConsole('info', 'VersiÃ³n disponible (GitHub): ' + latest);
+        updateConsole('info', 'VersiÃ³n instalada: ' + current);
+        updateConsole('info', 'Â¿ActualizaciÃ³n disponible? ' + (available ? 'SÃ' : 'NO'));
         updateConsole('debug', 'URL del release: ' + (data.html_url || 'N/A'));
         updateConsole('debug', 'Prerelease: ' + data.prerelease + ', Draft: ' + data.draft);
         if (data.body) {
@@ -233,7 +233,7 @@ window.BCHESS_UPDATE = (function () {
           return null;
         }
         var current = installedVersion();
-        updateConsole('debug', 'Versión instalada: ' + current);
+        updateConsole('debug', 'VersiÃ³n instalada: ' + current);
         
         var bestMatch = null;
         var bestVersion = null;
@@ -291,7 +291,7 @@ window.BCHESS_UPDATE = (function () {
         }
         
         if (bestMatch) {
-          updateConsole('info', 'Actualización disponible: ' + bestMatch.latest);
+          updateConsole('info', 'ActualizaciÃ³n disponible: ' + bestMatch.latest);
           updateConsole('info', 'Asset URL: ' + bestMatch.assetUrl);
           return bestMatch;
         }
@@ -317,8 +317,8 @@ window.BCHESS_UPDATE = (function () {
     var hosts = document.querySelectorAll('.update-notes-list');
     if (!hosts.length) return;
     var html = RELEASE_NOTES.map(function (n) {
-      var prefix = n.type === 'fix' ? '<strong>Corrección</strong>' : (n.type === 'exp' ? '<strong>Experimental</strong>' : '<strong>Nuevo</strong>');
-      return '<div class="update-note-item">' + prefix + ' — ' + escapeHtml(n.text) + '</div>';
+      var prefix = n.type === 'fix' ? '<strong>CorrecciÃ³n</strong>' : (n.type === 'exp' ? '<strong>Experimental</strong>' : '<strong>Nuevo</strong>');
+      return '<div class="update-note-item">' + prefix + ' â€” ' + escapeHtml(n.text) + '</div>';
     }).join('');
     Array.prototype.forEach.call(hosts, function (host) { host.innerHTML = html; });
   }
@@ -343,7 +343,7 @@ window.BCHESS_UPDATE = (function () {
       if (bar) bar.style.width = p + '%';
       if (pctEl) pctEl.textContent = Math.round(p) + '%';
       if (bytesEl) bytesEl.textContent = formatBytes(transferred || 0) + ' / ' + formatBytes(total || 0);
-      if (statusEl) statusEl.textContent = p >= 100 ? 'Instalando…' : 'Descargando desde GitHub…';
+      if (statusEl) statusEl.textContent = p >= 100 ? 'Instalandoâ€¦' : 'Descargando desde GitHubâ€¦';
     });
   }
 
@@ -371,7 +371,7 @@ window.BCHESS_UPDATE = (function () {
     var isDesktop = deskBridge() && deskBridge().isElectron;
     if (primary) {
       primary.classList.add('hidden');
-      // Reiniciar estilo cuando ya esté descargada
+      // Reiniciar estilo cuando ya estÃ© descargada
     }
     var pWrap = document.getElementById('update-progress-wrap');
     var errWrap = document.getElementById('update-error-wrap');
@@ -394,12 +394,12 @@ window.BCHESS_UPDATE = (function () {
       if (pWrap) pWrap.classList.add('hidden');
       if (errWrap) errWrap.classList.remove('hidden');
       var detail = document.getElementById('update-error-detail');
-      if (detail) detail.textContent = opts.message || 'Fallo al descargar. Revisa la conexión o inténtalo de nuevo.';
+      if (detail) detail.textContent = opts.message || 'Fallo al descargar. Revisa la conexiÃ³n o intÃ©ntalo de nuevo.';
       if (primary) primary.classList.remove('hidden');
       var label2 = primary ? primary.querySelector('.update-btn-label') : null;
       if (label2) label2.textContent = 'Reintentar ahora';
     } else {
-      // Estado inicial: mostrar botón "Descargar e instalar" (Desktop) o "Descargar Desktop" (Web)
+      // Estado inicial: mostrar botÃ³n "Descargar e instalar" (Desktop) o "Descargar Desktop" (Web)
       if (pWrap) pWrap.classList.add('hidden');
       if (errWrap) errWrap.classList.add('hidden');
       if (primary) {
@@ -410,7 +410,7 @@ window.BCHESS_UPDATE = (function () {
             label3.textContent = 'Descargar e instalar';
             primary.onclick = function() { startInstalling(); };
           } else {
-            // Web: mostrar botón que abre diálogo con información
+            // Web: mostrar botÃ³n que abre diÃ¡logo con informaciÃ³n
             label3.textContent = 'Ver versiones';
             primary.onclick = function() {
               showWebDownloadDialog(ver);
@@ -423,12 +423,12 @@ window.BCHESS_UPDATE = (function () {
     else if (window.__setScreen) window.__setScreen('update');
   }
 
-  // Diálogo para web: muestra opciones de descarga
+  // DiÃ¡logo para web: muestra opciones de descarga
   function showWebDownloadDialog(latestVer) {
-    var ok = confirm('La versión web ya está actualizada (v' + latestVer + ').' +
-      '\n\n¿Quieres descargar la versión Desktop para Windows?\n\n' +
+    var ok = confirm('La versiÃ³n web ya estÃ¡ actualizada (v' + latestVer + ').' +
+      '\n\nÂ¿Quieres descargar la versiÃ³n Desktop para Windows?\n\n' +
       'Esta es una app independiente que puedes ejecutar offline.' +
-      '\n\nPulsa Aceptar para abrir la página de releases en GitHub.');
+      '\n\nPulsa Aceptar para abrir la pÃ¡gina de releases en GitHub.');
     if (ok) {
       window.open('https://github.com/ElalChico/B-Chess-Desktop/releases/latest', '_blank');
     }
@@ -440,10 +440,10 @@ window.BCHESS_UPDATE = (function () {
   function wireButtons() {
     var later = document.getElementById('btn-update-later');
     if (later) later.addEventListener('click', function () {
-      // Al descargar, no navegar: el botón de reinstalar debe quedarse visible.
+      // Al descargar, no navegar: el botÃ³n de reinstalar debe quedarse visible.
       if (updateState && updateState.state === 'downloaded') {
         if (later) later.classList.add('hidden');
-        statusText('La actualización está descargada. Usa el botón de reiniciar para instalarla.');
+        statusText('La actualizaciÃ³n estÃ¡ descargada. Usa el botÃ³n de reiniciar para instalarla.');
         return;
       }
       if (typeof window.__setScreen === 'function') window.__setScreen('home');
@@ -486,13 +486,13 @@ window.BCHESS_UPDATE = (function () {
           p.then(function (res) {
             if (res && res.ok === false && !res.already) {
               updateConsole('error', 'No se pudo descargar: ' + (res.message || 'error desconocido'));
-              showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: res.message || 'No se pudo descargar la actualización.' });
+              showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: res.message || 'No se pudo descargar la actualizaciÃ³n.' });
             } else if (res && res.already) {
               updateConsole('info', 'La descarga ya estaba en curso');
             }
           }).catch(function (err) {
             updateConsole('error', 'Error de descarga: ' + (err && err.message ? err.message : err));
-            showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: (err && err.message) || 'No se pudo descargar la actualización.' });
+            showUpdateScreen({ state: 'error', version: CURRENT_VERSION, message: (err && err.message) || 'No se pudo descargar la actualizaciÃ³n.' });
           });
         }
       } catch (e) {
@@ -504,7 +504,7 @@ window.BCHESS_UPDATE = (function () {
     }
   }
 
-  // Estado "Instalando…": spinner, barra llena animada e instrucciones antes de cerrar la app
+  // Estado "Instalandoâ€¦": spinner, barra llena animada e instrucciones antes de cerrar la app
   function startInstalling(label) {
     var desk = deskBridge();
     var primary = document.getElementById('btn-update-primary');
@@ -518,12 +518,12 @@ window.BCHESS_UPDATE = (function () {
       primary.classList.add('installing');
       primary.setAttribute('aria-disabled', 'true');
       var labelEl = primary.querySelector('.update-btn-label');
-      if (labelEl) labelEl.innerHTML = '<span class="spinner"></span>Instalando…';
+      if (labelEl) labelEl.innerHTML = '<span class="spinner"></span>Instalandoâ€¦';
     }
     if (bar) { bar.classList.add('installing'); bar.style.width = '100%'; }
     if (pctEl) pctEl.textContent = '100%';
     if (bytesEl) bytesEl.textContent = '';
-    if (statusEl) statusEl.textContent = 'Instalando la actualización. La app se cerrará y volverá a abrir sola.';
+    if (statusEl) statusEl.textContent = 'Instalando la actualizaciÃ³n. La app se cerrarÃ¡ y volverÃ¡ a abrir sola.';
     setTimeout(function () {
       try { if (desk && typeof desk.quitAndInstall === 'function') desk.quitAndInstall(); } catch (e) {}
     }, 2600);
@@ -533,19 +533,19 @@ window.BCHESS_UPDATE = (function () {
   function wireElectronUpdater() {
     var desk = window.BCHESS_DESKTOP;
     if (!desk || !desk.isElectron) {
-      updateConsole('info', 'No es Electron - usando verificación web');
+      updateConsole('info', 'No es Electron - usando verificaciÃ³n web');
       return false;
     }
     updateConsole('info', 'Iniciando wireElectronUpdater (Electron detectado)');
-    updateConsole('debug', 'Versión instalada: ' + (desk.version || 'N/A'));
+    updateConsole('debug', 'VersiÃ³n instalada: ' + (desk.version || 'N/A'));
 
     desk.onUpdateAvailable && desk.onUpdateAvailable(function (info) {
       var ver = (info && info.version) || CURRENT_VERSION;
-      updateConsole('download', 'Actualización disponible: v' + ver);
+      updateConsole('download', 'ActualizaciÃ³n disponible: v' + ver);
       updateConsole('info', 'Toast visible abajo a la derecha; clic para instalar.');
       showUpdateAvailableToast(ver, installedVersion());
       updateSettingsStatus({ available: true, latest: ver });
-      setCheckBusy(false, 'Versión v' + ver + ' disponible', 'ok');
+      setCheckBusy(false, 'VersiÃ³n v' + ver + ' disponible', 'ok');
     });
     desk.onUpdateProgress && desk.onUpdateProgress(function (p) {
       var pct = Number(p && p.percent) || 0;
@@ -553,25 +553,25 @@ window.BCHESS_UPDATE = (function () {
       setProgress(pct, Number(p && p.transferred) || 0, Number(p && p.total) || 0);
     });
     desk.onUpdateDownloaded && desk.onUpdateDownloaded(function (info) {
-      updateConsole('install', 'Actualización descargada: ' + (info && info.version || 'N/A'));
+      updateConsole('install', 'ActualizaciÃ³n descargada: ' + (info && info.version || 'N/A'));
       var ver = (info && info.version) || CURRENT_VERSION;
       showUpdateScreen({ state: 'downloaded', version: ver });
     });
     desk.onUpdateError && desk.onUpdateError(function (err) {
-      updateConsole('error', 'Error de actualización: ' + ((err && err.message) || 'error desconocido'));
+      updateConsole('error', 'Error de actualizaciÃ³n: ' + ((err && err.message) || 'error desconocido'));
       showUpdateScreen({ state: 'error', version: (err && err.version) || CURRENT_VERSION, message: (err && err.message) || 'error desconocido' });
-      setCheckBusy(false, 'Error de actualización', 'error');
+      setCheckBusy(false, 'Error de actualizaciÃ³n', 'error');
     });
-    // También escuchar update-not-available
+    // TambiÃ©n escuchar update-not-available
     desk.onUpdateNotAvailable && desk.onUpdateNotAvailable(function (info) {
-      updateConsole('info', 'No hay actualización disponible (versión actual: ' + (info && info.version || 'N/A') + ')');
+      updateConsole('info', 'No hay actualizaciÃ³n disponible (versiÃ³n actual: ' + (info && info.version || 'N/A') + ')');
       updateSettingsStatus({ available: false });
       setCheckBusy(false, 'Sin novedades');
     });
     return true;
   }
 
-  // ---------- Navegador: chequeo periódico al arrancar ----------
+  // ---------- Navegador: chequeo periÃ³dico al arrancar ----------
   function wireBrowserAutoCheck() {
     if (typeof window.BCHESS_DESKTOP !== 'undefined' && window.BCHESS_DESKTOP.isElectron) return;
     var t = setTimeout(function () {
@@ -592,16 +592,16 @@ window.BCHESS_UPDATE = (function () {
     badge.addEventListener('click', function () {
       window.BCHESS_UPDATE.showUpdateScreen && window.BCHESS_UPDATE.showUpdateScreen({ state: 'initial' });
     });
-    // Si hay update disponible, mostrar notificación en el pie (lado izquierdo)
+    // Si hay update disponible, mostrar notificaciÃ³n en el pie (lado izquierdo)
     var desk = deskBridge();
     if (desk && typeof desk.onUpdateAvailable === 'function') {
       desk.onUpdateAvailable(function (info) {
         var latest = String((info && info.version) || '?').replace(/^v/, '');
         if (latest && latest !== installedVersion()) {
-          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
+          badge.textContent = 'v' + installedVersion() + ' â†’ v' + latest;
           badge.classList.add('update-available');
           badge.title = 'Descargar v' + latest;
-          // Mostrar notificación en el pie (lado izquierdo)
+          // Mostrar notificaciÃ³n en el pie (lado izquierdo)
           var noticeCard = document.getElementById('update-notice-card');
           var noticeCurrent = document.getElementById('update-notice-current');
           var noticeLatest = document.getElementById('update-notice-latest');
@@ -615,15 +615,15 @@ window.BCHESS_UPDATE = (function () {
         }
       });
     }
-    // En Electron la única fuente de verdad es electron-updater (eventos del main
+    // En Electron la Ãºnica fuente de verdad es electron-updater (eventos del main
     // process). La consulta directa a la API de GitHub se usa solo en el navegador:
-    // si las dos fuentes se mezclan, el renderer puede anunciar una versión que
-    // electron-updater no tiene cacheada y el botón de descarga falla.
+    // si las dos fuentes se mezclan, el renderer puede anunciar una versiÃ³n que
+    // electron-updater no tiene cacheada y el botÃ³n de descarga falla.
     if (!desk || !desk.isElectron) {
       checkForUpdateAPKStyle().then(function (info) {
         if (info && info.available) {
           var latest = info.latest;
-          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
+          badge.textContent = 'v' + installedVersion() + ' â†’ v' + latest;
           badge.classList.add('update-available');
           badge.title = 'Descargar v' + latest;
           var noticeCard = document.getElementById('update-notice-card');
@@ -639,7 +639,7 @@ window.BCHESS_UPDATE = (function () {
   }
 
   // ---------- Chequeo desde Configurciones (llamado desde renderer) ----------
-  // Retorna la promesa con info de actualización para que el renderer pueda mostrarla
+  // Retorna la promesa con info de actualizaciÃ³n para que el renderer pueda mostrarla
   function checkForUpdateFromSettings() {
     var desk = deskBridge();
     if (desk && desk.isElectron && typeof desk.checkForUpdates === 'function') {
@@ -649,7 +649,7 @@ window.BCHESS_UPDATE = (function () {
     return checkForUpdateAPKStyle();
   }
 
-  // Estado visual del botón "Buscar actualización": spinner real, brillo
+  // Estado visual del botÃ³n "Buscar actualizaciÃ³n": spinner real, brillo
   // animado y texto de estado. Se limpia con el evento que llega del main.
   var checkTimeout = null;
   function setCheckBusy(busy, message, kind) {
@@ -659,7 +659,7 @@ window.BCHESS_UPDATE = (function () {
       btn.classList.toggle('busy', !!busy);
       btn.disabled = !!busy;
       var label = btn.querySelector('.check-label');
-      if (label) label.textContent = busy ? 'Buscando…' : 'Buscar actualización';
+      if (label) label.textContent = busy ? 'Buscandoâ€¦' : 'Buscar actualizaciÃ³n';
     }
     if (status) {
       status.className = 'update-check-status' + (busy ? ' busy' : (kind ? ' ' + kind : ''));
@@ -668,13 +668,13 @@ window.BCHESS_UPDATE = (function () {
     if (checkTimeout) { clearTimeout(checkTimeout); checkTimeout = null; }
     if (busy) {
       checkTimeout = setTimeout(function () {
-        setCheckBusy(false, 'La búsqueda tardó demasiado. Revisa tu conexión.', 'error');
-        updateConsole('warn', 'La búsqueda de actualizaciones superó el tiempo de espera');
+        setCheckBusy(false, 'La bÃºsqueda tardÃ³ demasiado. Revisa tu conexiÃ³n.', 'error');
+        updateConsole('warn', 'La bÃºsqueda de actualizaciones superÃ³ el tiempo de espera');
       }, 20000);
     }
   }
 
-  // Mostrar estado en la sección de Configurciones
+  // Mostrar estado en la secciÃ³n de Configurciones
   function updateSettingsStatus(info) {
     var curEl = document.getElementById('update-current-v');
     var latestEl = document.getElementById('update-latest-v');
@@ -684,17 +684,17 @@ window.BCHESS_UPDATE = (function () {
     
     if (!curEl || !latestEl) return;
     
-    // Mostrar versión actual
+    // Mostrar versiÃ³n actual
     curEl.textContent = 'v' + installedVersion();
     
     if (info && info.available) {
       latestEl.textContent = 'v' + info.latest;
-      // Mostrar acciones de actualización
+      // Mostrar acciones de actualizaciÃ³n
       if (actionsWrap) actionsWrap.style.display = 'block';
-      if (statusMsg) statusMsg.textContent = 'Actualización disponible v' + info.latest + ' - Haz clic en "Descargar e instalar"';
+      if (statusMsg) statusMsg.textContent = 'ActualizaciÃ³n disponible v' + info.latest + ' - Haz clic en "Descargar e instalar"';
       // Ocultar progreso si estaba mostrando
       if (progressWrap) progressWrap.style.display = 'none';
-      // Mostrar notificación en el pie (lado izquierdo)
+      // Mostrar notificaciÃ³n en el pie (lado izquierdo)
       var noticeCard = document.getElementById('update-notice-card');
       var noticeCurrent = document.getElementById('update-notice-current');
       var noticeLatest = document.getElementById('update-notice-latest');
@@ -703,16 +703,16 @@ window.BCHESS_UPDATE = (function () {
       if (noticeLatest) noticeLatest.textContent = 'v' + info.latest;
     } else if (info && !info.available) {
       var curVer = installedVersion();
-      latestEl.textContent = 'v' + curVer + ' (última)';
+      latestEl.textContent = 'v' + curVer + ' (Ãºltima)';
       if (actionsWrap) actionsWrap.style.display = 'none';
-      if (statusMsg) statusMsg.textContent = 'Ya tienes la última versión v' + curVer;
+      if (statusMsg) statusMsg.textContent = 'Ya tienes la Ãºltima versiÃ³n v' + curVer;
       var noticeCard = document.getElementById('update-notice-card');
       if (noticeCard) noticeCard.classList.add('hidden');
     } else {
-      // Error o aún comprobando
-      latestEl.textContent = 'Checking…';
+      // Error o aÃºn comprobando
+      latestEl.textContent = 'Checkingâ€¦';
       if (actionsWrap) actionsWrap.style.display = 'none';
-      if (statusMsg) statusMsg.textContent = 'No se pudo verificar la actualización. Revisa tu conexión.';
+      if (statusMsg) statusMsg.textContent = 'No se pudo verificar la actualizaciÃ³n. Revisa tu conexiÃ³n.';
       if (progressWrap) progressWrap.style.display = 'none';
     }
   }
@@ -732,20 +732,20 @@ window.BCHESS_UPDATE = (function () {
     
     btnCheck.addEventListener('click', function () {
       setCheckBusy(true);
-      updateConsole('info', 'Búsqueda manual de actualizaciones iniciada');
+      updateConsole('info', 'BÃºsqueda manual de actualizaciones iniciada');
       var latestEl = document.getElementById('update-latest-v');
-      if (latestEl) latestEl.textContent = 'Buscando…';
+      if (latestEl) latestEl.textContent = 'Buscandoâ€¦';
       var statusMsg = document.getElementById('update-status-msg');
-      if (statusMsg) statusMsg.textContent = 'Consultando el servidor de actualizaciones…';
+      if (statusMsg) statusMsg.textContent = 'Consultando el servidor de actualizacionesâ€¦';
 
       window.BCHESS_UPDATE.checkForUpdateFromSettings().then(function (info) {
         if (!info) return; // En Electron el resultado llega por eventos
         updateSettingsStatus(info);
-        setCheckBusy(false, info.available ? ('Versión v' + info.latest + ' disponible') : 'Sin novedades', info.available ? 'ok' : '');
+        setCheckBusy(false, info.available ? ('VersiÃ³n v' + info.latest + ' disponible') : 'Sin novedades', info.available ? 'ok' : '');
       }).catch(function (err) {
         setCheckBusy(false, 'No se pudo consultar', 'error');
         updateConsole('error', 'Error al buscar actualizaciones: ' + (err && err.message ? err.message : err));
-        if (statusMsg) statusMsg.textContent = 'Error al verificar actualización. Revisa el diagnóstico.';
+        if (statusMsg) statusMsg.textContent = 'Error al verificar actualizaciÃ³n. Revisa el diagnÃ³stico.';
       });
     });
     
@@ -796,7 +796,7 @@ window.BCHESS_UPDATE = (function () {
       });
     }
     
-    // Botón notas de versión en settings
+    // BotÃ³n notas de versiÃ³n en settings
     var btnReleaseNotes = document.getElementById('btn-release-notes');
     if (btnReleaseNotes) {
       btnReleaseNotes.addEventListener('click', function () {
@@ -845,8 +845,8 @@ window.BCHESS_UPDATE = (function () {
     setDiagLevel(diagLevel);
 
     // Inicializar consola
-    updateConsole('info', 'Consola de diagnóstico inicializada');
-    updateConsole('info', 'Versión actual: v' + installedVersion());
+    updateConsole('info', 'Consola de diagnÃ³stico inicializada');
+    updateConsole('info', 'VersiÃ³n actual: v' + installedVersion());
     updateConsole('info', 'URL de releases: https://github.com/ElalChico/B-Chess-Desktop/releases');
     updateConsole('debug', 'Bridge disponible: ' + (!!deskBridge()));
     if (deskBridge()) {
@@ -854,7 +854,7 @@ window.BCHESS_UPDATE = (function () {
     }
   }
 
-  // ===== Console Logging para diagnóstico =====
+  // ===== Console Logging para diagnÃ³stico =====
   function consoleEntryHtml(entry) {
     var div = document.createElement('div');
     div.className = 'update-console-line';
@@ -873,7 +873,7 @@ window.BCHESS_UPDATE = (function () {
     return div;
   }
 
-  // Sanitiza una línea de log: quita credenciales, rutas y urls largas.
+  // Sanitiza una lÃ­nea de log: quita credenciales, rutas y urls largas.
   function sanitizeLine(str) {
     var s = String(str == null ? '' : str);
     s = s.replace(/(?:[A-Za-z]:\\[^\s'"\)\]\}]+|\/Users\/[^\s'"\)\]\}]+|file:\/\/[^\s'"\)\]\}]+)/g, '[ruta]');
@@ -1007,12 +1007,12 @@ window.BCHESS_UPDATE = (function () {
     document.body.removeChild(ta);
   }
   
-  // Toast flotante de "actualización disponible" — ícono pequeño, dos líneas.
+  // Toast flotante de "actualizaciÃ³n disponible" â€” Ã­cono pequeÃ±o, dos lÃ­neas.
   function showUpdateAvailableToast(latest, current) {
     var el = document.getElementById('update-available-toast');
     if (!el) return;
     var versionEl = el.querySelector('.toast-version');
-    if (versionEl) versionEl.textContent = 'Nueva versión disponible: v' + String(latest).replace(/^v/, '');
+    if (versionEl) versionEl.textContent = 'Nueva versiÃ³n disponible: v' + String(latest).replace(/^v/, '');
     el.classList.remove('hidden');
     var handle = function (e) {
       var close = e.target.closest('.toast-close');
@@ -1033,7 +1033,7 @@ window.BCHESS_UPDATE = (function () {
     if (el) el.classList.add('hidden');
   }
 
-  // Toast global flotante (para avisos post-actualización)
+  // Toast global flotante (para avisos post-actualizaciÃ³n)
   function showGlobalToast(msg) {
     var t = document.getElementById('update-toast');
     if (!t) {
@@ -1048,7 +1048,7 @@ window.BCHESS_UPDATE = (function () {
     showGlobalToast._t = setTimeout(function () { t.classList.remove('show'); }, 3800);
   }
 
-  // Versión vista en el arranque anterior: si cambió, acabamos de actualizar ? avisar
+  // VersiÃ³n vista en el arranque anterior: si cambiÃ³, acabamos de actualizar ? avisar
   function notifyIfUpdated() {
     try {
       var key = 'bchess-last-seen-version';
@@ -1095,8 +1095,8 @@ window.BCHESS_UPDATE = (function () {
   function boot() {
     renderReleaseNotes(); wireButtons(); wireElectronUpdater(); wireBrowserAutoCheck(); wireBadge(); wireSettingsUpdateButtons(); wireGlobalErrorCapture();
     notifyIfUpdated();
-    // Pedir una revisión desde el renderer garantiza que los listeners ya estén
-    // registrados cuando llegue update-available (el main también revisa solo).
+    // Pedir una revisiÃ³n desde el renderer garantiza que los listeners ya estÃ©n
+    // registrados cuando llegue update-available (el main tambiÃ©n revisa solo).
     var desk = deskBridge();
     if (desk && desk.isElectron && typeof desk.checkForUpdates === 'function') {
       setTimeout(function () {

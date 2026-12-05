@@ -1,7 +1,7 @@
-/*
- * B-Chess V2 · Lógica principal
+﻿/*
+ * B-Chess V2 Â· LÃ³gica principal
  * Tablero con temas/piezas, reloj, IA (Stockfish/Atlas) y P2P (Firebase + WebRTC).
- * Sin sonido de colocación de pieza. Reloj siempre con sonidos lichess.
+ * Sin sonido de colocaciÃ³n de pieza. Reloj siempre con sonidos lichess.
  */
 (function () {
   'use strict';
@@ -11,7 +11,7 @@
   var _lanNet = window.BCHESS_LAN;
   var currentTransport = 'p2p'; // 'p2p' | 'lan'
 
-  // Estado de conexión por transporte (lo que muestras las antenas: no depende del modo elegido)
+  // Estado de conexiÃ³n por transporte (lo que muestras las antenas: no depende del modo elegido)
   var transportStates = { p2p: 'idle', lan: 'idle' };
 
   function antStateFor(connState) {
@@ -22,7 +22,7 @@
 
   function antLabel(state) {
     if (state === 'connected') return 'Conectado';
-    if (state === 'connecting') return 'Conectando…';
+    if (state === 'connecting') return 'Conectandoâ€¦';
     if (state === 'failed') return 'Error';
     return 'Apagado';
   }
@@ -39,9 +39,9 @@
     updateConnModeTiles();
   }
 
-  // Los botones de transporte muestran el ESTADO real de la conexión:
-  // verde solo si está conectado, ámbar conectando, rojo error y gris apagado.
-  // Que esté "seleccionado" no significa que esté verde.
+  // Los botones de transporte muestran el ESTADO real de la conexiÃ³n:
+  // verde solo si estÃ¡ conectado, Ã¡mbar conectando, rojo error y gris apagado.
+  // Que estÃ© "seleccionado" no significa que estÃ© verde.
   function updateConnModeTiles() {
     [['p2p', 'conn-mode-p2p'], ['lan', 'conn-mode-lan']].forEach(function (pair) {
       var btn = document.getElementById(pair[1]);
@@ -57,7 +57,7 @@
     updateAntennas();
   }
 
-  // En la PWA (navegador) no hay sockets TCP crudos → LAN solo en el .exe (Electron)
+  // En la PWA (navegador) no hay sockets TCP crudos â†’ LAN solo en el .exe (Electron)
   function isDesktopApp() {
     return !!(window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.platform) ||
            !!(window.BCHESS_LAN && window.BCHESS_LAN.isElectron === true);
@@ -83,7 +83,7 @@
     if (lanPanel) lanPanel.classList.add('hidden');
   }
 
-  // Activa un transporte swappando la implementación global BCHESS_NET
+  // Activa un transporte swappando la implementaciÃ³n global BCHESS_NET
   function applyTransport(mode) {
     if (mode === 'lan' && !lanAvailable()) mode = 'p2p';
     currentTransport = mode;
@@ -100,7 +100,7 @@
     if (lanBtn) lanBtn.classList.toggle('conn-mode-active', mode === 'lan');
     updateAntennas();
 
-    // Estado en Home (opacidad del indicador) — según transporte actual
+    // Estado en Home (opacidad del indicador) â€” segÃºn transporte actual
     var homeDot = document.querySelector('#home-conn-state .conn-dot');
     var isConn = transportStates[mode] === 'connected';
     if (homeDot) homeDot.classList.toggle('on', isConn);
@@ -151,28 +151,28 @@
     connecting: false,
     rematchCount: 0,
     currentScreen: 'home',
-    // Para reproducción automática y guardado de tiempos
+    // Para reproducciÃ³n automÃ¡tica y guardado de tiempos
     autoPlaying: false,
     autoPlayTimer: null,
     playbackSpeed: 1,
     moveTimes: [], // [{ply, whiteMs, blackMs}] para PGN con tiempos
     reviewingGame: false,
     lastProfileTab: 'games',
-    // Premove - ahora es una COLA (array) para múltiples premoves como chess.com
+    // Premove - ahora es una COLA (array) para mÃºltiples premoves como chess.com
     premoveQueue: [], // [{from, to, promotion}]
     // Conteo regresivo antes de empezar (como el APK)
     countdownTick: null,     // 3, 2, 1 o null
     countdownTimer: null,
-    onlineLastHostColor: 'w', // último hostColor (alternancia en torneo)
+    onlineLastHostColor: 'w', // Ãºltimo hostColor (alternancia en torneo)
     remoteProfile: null,      // perfil del rival recibido por PROFILE
     // Torneo / online
     roomMode: 'individual',  // 'individual' | 'torneo'
     roomRounds: 3,
     tournament: null,        // {games, timeMs, incrementMs, played, localWins, remoteWins, draws, active, finished}
-    clockSyncTs: 0,          // último envío CLOCK (anfitrión)
+    clockSyncTs: 0,          // Ãºltimo envÃ­o CLOCK (anfitriÃ³n)
     lastLowtimeSec: 99,      // para beeps de bajo tiempo
-    // === Sistema pausa + reanudación ante corte de comunicación ===
-    intentionalDisconnect: false, // true SOLO en desconexión manual (nunca reanuda)
+    // === Sistema pausa + reanudaciÃ³n ante corte de comunicaciÃ³n ===
+    intentionalDisconnect: false, // true SOLO en desconexiÃ³n manual (nunca reanuda)
     paused: false,
     pendingReconnect: false,
     resumable: false,
@@ -185,9 +185,9 @@
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
 
   // ============================================================
-  // Sistema pausa + reanudación (corte de comunicación)
-  // - Desconexión ACCIDENTAL: guarda snapshot, congela reloj, espera reconexión
-  // - Desconexión MANUAL (intentionalDisconnect): destruye el snapshot, NUNCA reanuda
+  // Sistema pausa + reanudaciÃ³n (corte de comunicaciÃ³n)
+  // - DesconexiÃ³n ACCIDENTAL: guarda snapshot, congela reloj, espera reconexiÃ³n
+  // - DesconexiÃ³n MANUAL (intentionalDisconnect): destruye el snapshot, NUNCA reanuda
   // ============================================================
   function clearSavedGame() {
     try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
@@ -231,17 +231,17 @@
     setScreen('online');
   }
 
-  // Se llama desde el transporte cuando se cae la conexión.
-  // Decisión en UN solo sitio: la red solo dice "se cayó", nunca "reanuda" ni "destruye".
+  // Se llama desde el transporte cuando se cae la conexiÃ³n.
+  // DecisiÃ³n en UN solo sitio: la red solo dice "se cayÃ³", nunca "reanuda" ni "destruye".
   function pauseGameOnDisconnect(reason) {
     if (S.intentionalDisconnect) {
-      // El usuario tocó "Salir/Desconectar": destruir todo, jamás reanudar
+      // El usuario tocÃ³ "Salir/Desconectar": destruir todo, jamÃ¡s reanudar
       resetForNewSession();
       return;
     }
     if (!S.hasBoard || !S.game || S.gameOver) {
-      // Partida no empezó o ya terminó: solo aviso, sin snapshot
-      showToast('Se perdió la conexión');
+      // Partida no empezÃ³ o ya terminÃ³: solo aviso, sin snapshot
+      showToast('Se perdiÃ³ la conexiÃ³n');
       S.onlineConnected = false;
       return;
     }
@@ -257,10 +257,10 @@
     S.disconnectedSide = 'remote';
     hideOnlineRemoteCard();
     updateStatusLine();
-    showToast('Rival desconectado · reintentando conexión…');
+    showToast('Rival desconectado Â· reintentando conexiÃ³nâ€¦');
   }
 
-  // Reconstruye el estado exacto del snapshot. Devuelve true si reanudó.
+  // Reconstruye el estado exacto del snapshot. Devuelve true si reanudÃ³.
   function resumeSavedGame() {
     if (!S.resumable) return false;
     var snap = null;
@@ -271,7 +271,7 @@
     if (!snap || !snap.saved || !snap.fen) { clearSavedGame(); return false; }
     try {
       S.game = new Chess();
-      if (!S.game.load(snap.fen)) throw new Error('FEN inválido');
+      if (!S.game.load(snap.fen)) throw new Error('FEN invÃ¡lido');
       S.fens = [S.game.fen()];
       S.viewPly = 0;
       S.hasBoard = true;
@@ -292,7 +292,7 @@
       updateClockDisplay();
       updateStatusLine();
       updateMoveList();
-      showToast('¡Partida reanudada! Continúa donde la dejaste.');
+      showToast('Â¡Partida reanudada! ContinÃºa donde la dejaste.');
       return true;
     } catch (e) {
       clearSavedGame();
@@ -323,15 +323,15 @@
     if (name === 'game') updateBackConfigBtn();
     if (name === 'setup') {
       syncSetupClockChips();
-      // El botón "Volver" solo existe si se llegó a setup desde la partida (engranaje).
-      // Si se entró desde el panel lateral o desde Inicio, no se muestra.
+      // El botÃ³n "Volver" solo existe si se llegÃ³ a setup desde la partida (engranaje).
+      // Si se entrÃ³ desde el panel lateral o desde Inicio, no se muestra.
       var setupBack = $('#btn-setup-back');
       if (setupBack) setupBack.style.display = S.setupFromGame ? '' : 'none';
     }
     updateRailActive();
     // Top-bar: misma altura (41px) en todas las pantallas.
     // En home mostramos el perfil compacto (solo avatar + iniciales, sin handle).
-    // En profile/online/setup/history ocultamos el botón completamente.
+    // En profile/online/setup/history ocultamos el botÃ³n completamente.
     var topProfileBtn = $('#btn-top-profile');
     var isCompactProfile = name === 'home';
     var hideTopProfile = name === 'profile' || name === 'online' || name === 'setup' || name === 'history';
@@ -382,10 +382,10 @@
     if (label) label.textContent = active ? 'Salir de pantalla' : 'Pantalla completa';
   }
 
-  // Sincroniza el estado del botón con la clase fullscreen incluso cuando cambia por otra vía (atajo F11, F, click)
+  // Sincroniza el estado del botÃ³n con la clase fullscreen incluso cuando cambia por otra vÃ­a (atajo F11, F, click)
   function toggleFullscreen() {
     var isFull = document.body.classList.toggle('fullscreen');
-    // Al salir de pantalla completa también salir de tablero completo
+    // Al salir de pantalla completa tambiÃ©n salir de tablero completo
     if (!isFull) document.body.classList.remove('full-board');
     if (S.hasBoard) renderBoard();
     syncGameLayout();
@@ -398,7 +398,7 @@
   // (para que queden exactamente pegadas como en chess.com).
   function syncGameLayout() {
     var isFullBoard = document.body.classList.contains('full-board');
-    // En modo Tablero completo los relojes ya están columna izquierda; no forzar ancho
+    // En modo Tablero completo los relojes ya estÃ¡n columna izquierda; no forzar ancho
     if (!isFullBoard) {
       var board = S.hasBoard ? $('#board') : null;
       var bw = board ? Math.round(board.getBoundingClientRect().width) : 0;
@@ -431,10 +431,10 @@
   var RAIL_CATALOG = [
     { id: 'home', label: 'Inicio', svg: '<path d="M4 11l8-7 8 7M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
     { id: 'ai', label: 'vs IA', svg: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
-    { id: 'online', label: 'Conexión', svg: '<path d="M2.5 9.5a14.5 14.5 0 0 1 19 0M5.5 13a10 10 0 0 1 13 0M8.5 16.5a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/>' },
+    { id: 'online', label: 'ConexiÃ³n', svg: '<path d="M2.5 9.5a14.5 14.5 0 0 1 19 0M5.5 13a10 10 0 0 1 13 0M8.5 16.5a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/>' },
     { id: 'board', label: 'Tablero', svg: '<rect x="3.5" y="3.5" width="17" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 3.5v17M14.5 3.5v17" stroke="currentColor" stroke-width="1.4"/>' },
     { id: 'history', label: 'Historial', svg: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
-    { id: 'stats', label: 'Estadísticas', svg: '<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+    { id: 'stats', label: 'EstadÃ­sticas', svg: '<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
     { id: 'profile', label: 'Perfil', svg: '<circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
     { id: 'settings', label: 'Ajustes', svg: '<path d="M4 4h16M4 12h16M4 20h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 4v16M16 4v16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' }
   ];
@@ -444,7 +444,7 @@
     profile: 'profile', history: 'history', stats: 'profile', settings: 'settings'
   };
 
-  // Estado "activo" real: stats/perfil dependen de la pestaña visible; tablero requiere partida
+  // Estado "activo" real: stats/perfil dependen de la pestaÃ±a visible; tablero requiere partida
   function railActiveFor(id) {
     var cur = S.currentScreen;
     if (!cur) return false;
@@ -523,8 +523,8 @@
       if (!item) return;
       var active = railActiveFor(id) ? ' active' : '';
       var disabled = (id === 'board' && !S.hasBoard) ? ' disabled' : '';
-      var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexión"></span>' : '';
-      // Punto "partida en curso": calcular el estado real AQUÍ para que el rail
+      var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexiÃ³n"></span>' : '';
+      // Punto "partida en curso": calcular el estado real AQUÃ para que el rail
       // nunca pierda el indicador si se re-renderiza en medio de una partida.
       var live = !!(S.hasBoard && S.game && !S.gameOver && !S.reviewingGame && S.currentScreen !== 'game');
       var liveDot = id === 'board' ? '<span class="rail-live-dot' + (live ? '' : ' hidden') + '" title="Partida en curso"></span>' : '';
@@ -558,7 +558,7 @@
     });
   }
 
-  // ================= Estado de conexión =================
+  // ================= Estado de conexiÃ³n =================
   function applyConnState(state) {
     var prev = S.connState;
     S.connState = state.state || 'idle';
@@ -578,7 +578,7 @@
     if (homeTxt) homeTxt.innerHTML = '<span class="conn-dot' + (isConnected ? ' on' : '') + '"></span>' + transportName + (isConnected ? ' conectado' : ' desconectado');
     if (modeSub) {
       if (isConnected) modeSub.textContent = 'Conectado';
-      else if (S.connState === 'connecting' || S.connState === 'failed') modeSub.textContent = 'Conexión…';
+      else if (S.connState === 'connecting' || S.connState === 'failed') modeSub.textContent = 'ConexiÃ³nâ€¦';
       else modeSub.textContent = 'Desconectado';
     }
     // Toggle connected class on conn-mode buttons for green styling
@@ -586,30 +586,30 @@
     if (modeBtn) modeBtn.classList.toggle('connected', isConnected);
     var other = transport === 'lan' ? 'p2p' : 'lan';
     var otherSub = document.getElementById(other === 'lan' ? 'conn-lan-state' : 'conn-p2p-state');
-    if (otherSub) otherSub.textContent = transportStates[other] === 'connected' ? 'Conectado' : (transportStates[other] === 'connecting' ? 'Conexión…' : 'Desconectado');
+    if (otherSub) otherSub.textContent = transportStates[other] === 'connected' ? 'Conectado' : (transportStates[other] === 'connecting' ? 'ConexiÃ³nâ€¦' : 'Desconectado');
 
-    // Color de cada tile según su estado real (verde solo conectado)
+    // Color de cada tile segÃºn su estado real (verde solo conectado)
     updateConnModeTiles();
 
     if (S.connState === 'connected') {
-      showConnAnim('success', 'Conexión establecida', 'Sincronizando perfiles…');
+      showConnAnim('success', 'ConexiÃ³n establecida', 'Sincronizando perfilesâ€¦');
     } else if (S.connState === 'failed') {
-      showConnAnim('static-red', 'Conexión fallida', 'Revisa la red, el código o que la sala no haya expirado (12 h)');
+      showConnAnim('static-red', 'ConexiÃ³n fallida', 'Revisa la red, el cÃ³digo o que la sala no haya expirado (12 h)');
     } else if (S.connState === 'disconnected' && prev === 'connected') {
-      showConnAnim('static-red', 'Conexión perdida', 'El rival se desconectó');
+      showConnAnim('static-red', 'ConexiÃ³n perdida', 'El rival se desconectÃ³');
     } else if (S.connState === 'connecting') {
-      showConnAnim('connecting', 'Conectando…', 'Estableciendo enlace P2P');
+      showConnAnim('connecting', 'Conectandoâ€¦', 'Estableciendo enlace P2P');
     }
   }
 
-  // Manejar código corto del host: generar QR y mostrar UI
-  // El QR contiene el código COMPLETO de la sala (fullCode), no el corto.
-  // El código corto se muestra solo como referencia (texto plano, no editable).
+  // Manejar cÃ³digo corto del host: generar QR y mostrar UI
+  // El QR contiene el cÃ³digo COMPLETO de la sala (fullCode), no el corto.
+  // El cÃ³digo corto se muestra solo como referencia (texto plano, no editable).
   function handleHostShortCode(fullCode, shortCode) {
     S.onlineCode = fullCode;
     S.shortCode = shortCode;
 
-    // Función común para generar QR en un contenedor
+    // FunciÃ³n comÃºn para generar QR en un contenedor
     function renderQrInContainer(qrDivId, statusElId, statusMsg) {
       var qrDiv = $(qrDivId);
       if (qrDiv && window.QRCode) {
@@ -617,8 +617,8 @@
         try {
           new QRCode(qrDiv, {
             text: fullCode,
-            width: qrDivId === 'wait-qr-code' ? 260 : 164,
-            height: qrDivId === 'wait-qr-code' ? 260 : 164,
+            width: qrDivId === 'wait-qr-code' ? 248 : 164,
+            height: qrDivId === 'wait-qr-code' ? 248 : 164,
             colorDark: '#000000',
             colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.M
@@ -633,10 +633,10 @@
 
     // Si estamos en modo wait-QR, mostrar QR en pantalla wait-qr
     if (S.waitQrMode) {
-      renderQrInContainer('wait-qr-code', 'wait-qr-status', 'Sala creada. Esperando que tu rival escanee el QR…');
+      renderQrInContainer('wait-qr-code', 'wait-qr-status', 'Sala creada. Esperando que tu rival escanee el QRâ€¦');
       setScreen('wait-qr');
     } else {
-      // Flujo normal (botón "Crear"): ir directo a lobby, no mostrar QR
+      // Flujo normal (botÃ³n "Crear"): ir directo a lobby, no mostrar QR
       // El QR solo se muestra en modo "Crear sala con QR" (wait-qr)
     }
   }
@@ -670,8 +670,8 @@
     bindConnAnimClose();
   }
 
-  // El overlay se cierra siempre: botón × y clic en la tarjeta (ligado al cargar,
-  // no dentro de showConnAnim, para que funcione aunque se muestre por otra vía)
+  // El overlay se cierra siempre: botÃ³n Ã— y clic en la tarjeta (ligado al cargar,
+  // no dentro de showConnAnim, para que funcione aunque se muestre por otra vÃ­a)
   function bindConnAnimClose() {
     var host = document.getElementById('conn-anim');
     if (!host || host.dataset.clickBound) return;
@@ -796,7 +796,7 @@
       });
     }
 
-    // Sonidos (sin sonido de colocación)
+    // Sonidos (sin sonido de colocaciÃ³n)
     var san = result.san || '';
     var isMate = san.indexOf('#') !== -1;
     var isCheck = !isMate && san.indexOf('+') !== -1;
@@ -806,18 +806,18 @@
     if (isMate) BCHESS_SOUNDS.play('mate');
     else if (isCheck) BCHESS_SOUNDS.play('check');
 
-    // Reloj: suma incremento al bando que movió
+    // Reloj: suma incremento al bando que moviÃ³
     if (S.timeMs > 0) {
       var mover = S.game.turn() === 'w' ? 'b' : 'w';
       S.clocks[mover] = Math.min(S.clocks[mover] + S.incrementMs, 9999999);
     }
 
-    // Anfitrión: emitir CLOCK inmediatamente tras la jugada (el invitado reconcilia en <1 tick)
+    // AnfitriÃ³n: emitir CLOCK inmediatamente tras la jugada (el invitado reconcilia en <1 tick)
     if (S.mode === 'online' && BCHESS_NET.isHost()) emitClockNow();
 
     updateMoveList();
     checkGameEnd(result, fromRemote);
-    // Si el rival movió y nos deja en jaque, cancelar todos los premoves (lichess/chess.com behavior)
+    // Si el rival moviÃ³ y nos deja en jaque, cancelar todos los premoves (lichess/chess.com behavior)
     if (fromRemote && S.game.in_check() && S.premoveQueue.length > 0) {
       S.premoveQueue = [];
       renderBoard();
@@ -833,10 +833,10 @@
 
     // Ejecutar cola de premoves si existe y ahora es nuestro turno
     if (S.premoveQueue.length > 0 && isLocalTurn() && !S.gameOver) {
-      // Pequeño delay para que se vea fluido; la cola se ejecuta en cadena
+      // PequeÃ±o delay para que se vea fluido; la cola se ejecuta en cadena
       setTimeout(function() {
         if (S.gameOver || !isLocalTurn()) return;
-        // Ejecutamos en cadena sin límite artificial; si una jugada se vuelve ilegal,
+        // Ejecutamos en cadena sin lÃ­mite artificial; si una jugada se vuelve ilegal,
         // executeMove/makeMove ya limpian la cola.
         var guard = 0;
         while (S.premoveQueue.length > 0 && isLocalTurn() && !S.gameOver && guard < 1000) {
@@ -870,7 +870,7 @@
       var bCls = 'mv-cell ' + (bMove && bMove.color === S.localColor ? 'own' : 'opp') + (highlight === i + 1 ? ' highlight' : '');
       html += '<div class="mv-row"><span class="mv-num">' + num + '.</span><span class="' + wCls + '">' + w + '</span><span class="' + bCls + '">' + b + '</span></div>';
     }
-    list.innerHTML = html || '<span class="muted">Sin jugadas todavía.</span>';
+    list.innerHTML = html || '<span class="muted">Sin jugadas todavÃ­a.</span>';
     if (S.viewPly === S.fens.length - 1) list.scrollTop = list.scrollHeight;
   }
 
@@ -905,7 +905,7 @@
 
     if (S.game.in_checkmate()) { winner = mover; reason = 'Jaque mate'; }
     else if (S.game.in_stalemate()) { reason = 'Ahogado'; }
-    else if (S.game.in_threefold_repetition()) { reason = 'Triple repetición'; }
+    else if (S.game.in_threefold_repetition()) { reason = 'Triple repeticiÃ³n'; }
     else if (S.game.insufficient_material()) { reason = 'Material insuficiente'; }
     else if (S.game.in_fifty_move && S.game.in_fifty_move()) { reason = 'Regla de los 50 movimientos'; }
     else if (S.game.in_draw()) { reason = 'Tablas'; }
@@ -937,7 +937,7 @@
       var oppName = S.mode === 'ai'
         ? 'Stockfish'
         : (S.remoteName || 'el rival');
-      title = localWon ? '¡Ganaste!' : ('Ganó ' + oppName);
+      title = localWon ? 'Â¡Ganaste!' : ('GanÃ³ ' + oppName);
       msg = reason;
       BCHESS_SOUNDS.play(localWon ? 'victory' : 'defeat');
     }
@@ -994,7 +994,7 @@
       var list = [];
       try { list = JSON.parse(raw || '[]'); } catch (e) { list = []; }
       var profile = BCHESS_PROFILE.getProfile();
-      var winnerName = t.localWins > t.remoteWins ? (profile.handle || profile.name || 'Tú') : (S.remoteName || 'Rival');
+      var winnerName = t.localWins > t.remoteWins ? (profile.handle || profile.name || 'TÃº') : (S.remoteName || 'Rival');
       list.push({
         id: 't-' + Date.now(),
         date: new Date().toISOString(),
@@ -1043,13 +1043,13 @@
     var el = $('#game-status');
     if (!el || !S.game) return;
     if (S.countdownTick !== null && S.countdownTick !== undefined) {
-      el.textContent = 'Comenzando en ' + S.countdownTick + '…';
+      el.textContent = 'Comenzando en ' + S.countdownTick + 'â€¦';
       el.classList.remove('yours');
       return;
     }
     if (S.gameOver) { el.textContent = 'Partida terminada'; el.classList.remove('yours'); return; }
     if (S.pendingReconnect) {
-      el.textContent = 'Rival desconectado · esperando rival…';
+      el.textContent = 'Rival desconectado Â· esperando rivalâ€¦';
       el.classList.remove('yours');
       return;
     }
@@ -1059,7 +1059,7 @@
       return;
     }
     var yours = isLocalTurn();
-    el.textContent = yours ? 'Tu turno' : (S.mode === 'ai' ? 'La IA piensa…' : 'Turno del rival');
+    el.textContent = yours ? 'Tu turno' : (S.mode === 'ai' ? 'La IA piensaâ€¦' : 'Turno del rival');
     el.classList.toggle('yours', yours);
   }
 
@@ -1072,7 +1072,7 @@
     return { timeMs: base * 1000, incrementMs: inc * 1000 };
   }
 
-  // Emisión inmediata del estado de relojes (autoridad = anfitrión)
+  // EmisiÃ³n inmediata del estado de relojes (autoridad = anfitriÃ³n)
   function emitClockNow(ts) {
     if (S.mode !== 'online' || !BCHESS_NET.isHost()) return;
     try {
@@ -1094,8 +1094,8 @@
 
   function tickClock() {
     if (S.gameOver || !S.game) return;
-    // El anfitrión es dueño del reloj (como el APK); el invitado cuenta en local
-    // pero se reconcilia con cada CLOCK que emite el anfitrión (1 Hz).
+    // El anfitriÃ³n es dueÃ±o del reloj (como el APK); el invitado cuenta en local
+    // pero se reconcilia con cada CLOCK que emite el anfitriÃ³n (1 Hz).
     var isOnlineGuest = S.mode === 'online' && !BCHESS_NET.isHost();
     if (isOnlineGuest) {
       if (S.timeMs > 0) {
@@ -1126,7 +1126,7 @@
       if (side === S.localColor) BCHESS_SOUNDS.play('lowtime');
     }
 
-    // Anfitrión online: emitir CLOCK cada 1 s
+    // AnfitriÃ³n online: emitir CLOCK cada 1 s
     if (S.mode === 'online' && BCHESS_NET.isHost()) {
       var now = Date.now();
       if (!S.clockSyncTs || now - S.clockSyncTs >= 1000) {
@@ -1166,12 +1166,12 @@
     }
 
     if (usEl) {
-      if (S.timeMs <= 0) usEl.textContent = '∞';
+      if (S.timeMs <= 0) usEl.textContent = 'âˆž';
       else usEl.textContent = formatTime(S.clocks[us]);
       clockCls(usEl, S.clocks[us], turnUs);
     }
     if (themEl) {
-      if (S.timeMs <= 0) themEl.textContent = '∞';
+      if (S.timeMs <= 0) themEl.textContent = 'âˆž';
       else themEl.textContent = formatTime(S.clocks[them]);
       clockCls(themEl, S.clocks[them], !turnUs);
     }
@@ -1201,7 +1201,7 @@
         S.aiThinking = false;
         if (S.gameOver) return;
         if (!move) {
-          // Motor no respondió (timeout): hacer un movimiento legal aleatorio para no bloquear la partida
+          // Motor no respondiÃ³ (timeout): hacer un movimiento legal aleatorio para no bloquear la partida
           try {
             var moves = S.game.moves({ verbose: true });
             if (moves.length) {
@@ -1237,7 +1237,7 @@
     });
   }
 
-  // ================= Promoción / modales =================
+  // ================= PromociÃ³n / modales =================
   function showPromotionModal(color) {
     var modal = $('#promotion-modal');
     var opts = $('#promotion-options');
@@ -1295,7 +1295,7 @@
     var meAvatar = $('#end-avatar-me');
     renderOwnAvatarInto(meAvatar);
     var meName = $('#end-name-me');
-    if (meName) meName.textContent = profile.handle || profile.name || 'Tú';
+    if (meName) meName.textContent = profile.handle || profile.name || 'TÃº';
 
     var oppAvatar = $('#end-avatar-opp');
     if (oppAvatar) {
@@ -1317,7 +1317,7 @@
     if (meBtn) meBtn.classList.toggle('winner', outcome === 'win' || outcome === 'draw');
     if (oppBtn) oppBtn.classList.toggle('winner', outcome === 'loss' || outcome === 'draw');
 
-    // Animación de jaque mate
+    // AnimaciÃ³n de jaque mate
     var mateAlert = $('#end-mate-alert');
     if (mateAlert) {
       if (reason === 'Jaque mate') {
@@ -1326,14 +1326,14 @@
         mateAlert.innerHTML = ''; // reiniciar
         mateAlert.innerHTML =
           '<div class="mt-root">' +
-            '<div class="mt-scene"><span class="mt-ring' + (isWin ? ' win' : '') + '"></span><span class="mt-k' + (isWin ? ' win' : '') + '">♚</span></div>' +
+            '<div class="mt-scene"><span class="mt-ring' + (isWin ? ' win' : '') + '"></span><span class="mt-k' + (isWin ? ' win' : '') + '">â™š</span></div>' +
             '<div class="mt-floor"></div>' +
             '<div class="mt-t">' +
-              '<b class="' + (isWin ? 'win' : '') + '">' + (isWin ? 'JAQUE MATE — VICTORIA' : 'JAQUE MATE — PARTIDA PERDIDA') + '</b>' +
-              '<small>mate en la jugada ' + Math.ceil(S.game.history().length / 2) + ' · vs ' + oppName + '</small>' +
+              '<b class="' + (isWin ? 'win' : '') + '">' + (isWin ? 'JAQUE MATE â€” VICTORIA' : 'JAQUE MATE â€” PARTIDA PERDIDA') + '</b>' +
+              '<small>mate en la jugada ' + Math.ceil(S.game.history().length / 2) + ' Â· vs ' + oppName + '</small>' +
             '</div>' +
           '</div>';
-        // Forzar reflow para reiniciar animación
+        // Forzar reflow para reiniciar animaciÃ³n
         void mateAlert.offsetWidth;
       } else {
         mateAlert.classList.add('hidden');
@@ -1361,10 +1361,10 @@
     var isOnline = S.mode === 'online';
     backTitle.textContent = isOnline ? 'Volver a la sala' : 'Volver al menu';
     backSub.textContent = isOnline ? 'Continuar en el lobby del rival' : 'Salir y volver al inicio';
-    sameBtn.querySelector('.end-option-sub').textContent = isOnline ? 'Mismo color — misma cuenta' : 'Revancha vs IA — mismo color';
+    sameBtn.querySelector('.end-option-sub').textContent = isOnline ? 'Mismo color â€” misma cuenta' : 'Revancha vs IA â€” mismo color';
     randomBtn.querySelector('.end-option-title').textContent = isOnline ? 'Nuevo color' : 'Configurar partida';
     var randomSub = document.getElementById('btn-random-game-sub') || randomBtn.querySelector('.end-option-sub');
-    randomSub.textContent = isOnline ? 'Aleatorio — siguiente partida' : 'Color, reloj y dificultad';
+    randomSub.textContent = isOnline ? 'Aleatorio â€” siguiente partida' : 'Color, reloj y dificultad';
 
     var banner = $('#end-tournament-banner');
     var t = S.tournament;
@@ -1372,18 +1372,18 @@
       if (t.finished) {
         nextBtn.classList.add('hidden');
         if (banner) {
-          var verdict = t.localWins > t.remoteWins ? 'Ganaste el torneo' : (t.localWins < t.remoteWins ? 'El rival ganó el torneo' : 'Torneo empatado');
+          var verdict = t.localWins > t.remoteWins ? 'Ganaste el torneo' : (t.localWins < t.remoteWins ? 'El rival ganÃ³ el torneo' : 'Torneo empatado');
           banner.classList.remove('hidden');
-          banner.innerHTML = '<strong>Torneo finalizado</strong><span>' + t.localWins + ' – ' + t.remoteWins +
-            ' · Tablas: ' + t.draws + ' · ' + verdict + '</span>';
+          banner.innerHTML = '<strong>Torneo finalizado</strong><span>' + t.localWins + ' â€“ ' + t.remoteWins +
+            ' Â· Tablas: ' + t.draws + ' Â· ' + verdict + '</span>';
         }
       } else {
         nextBtn.classList.remove('hidden');
-        if (nextSub) nextSub.textContent = 'Partida ' + (t.played + 2) + ' de ' + t.games + ' · color alternado';
+        if (nextSub) nextSub.textContent = 'Partida ' + (t.played + 2) + ' de ' + t.games + ' Â· color alternado';
         if (banner) {
           banner.classList.remove('hidden');
           banner.innerHTML = '<strong>Torneo en curso</strong><span>Partida ' + (t.played + 1) + ' de ' + t.games +
-            ' · Vas ' + t.localWins + '–' + t.remoteWins + ' (tablas ' + t.draws + ')</span>';
+            ' Â· Vas ' + t.localWins + 'â€“' + t.remoteWins + ' (tablas ' + t.draws + ')</span>';
         }
       }
     } else {
@@ -1396,7 +1396,7 @@
     hideEndModal();
     stopClock();
     stopAutoPlay();
-    // Recordar la pestaña del perfil activa para volver al salir de revisión
+    // Recordar la pestaÃ±a del perfil activa para volver al salir de revisiÃ³n
     var gt = document.getElementById('profile-tab-games');
     var ft = document.getElementById('profile-tab-favorites');
     var st = document.getElementById('profile-tab-stats');
@@ -1468,7 +1468,7 @@
     S.clocks = { w: S.timeMs, b: S.timeMs };
     $('#game-title').innerHTML = S.mode === 'ai'
       ? '<img class="gt-sf" src="assets/img/stockfish.png" alt="">D. Stockfish'
-      : 'Partida en línea';
+      : 'Partida en lÃ­nea';
 
     // UI jugadores
     $('#role-us').textContent = localColor === 'w' ? 'Blancas' : 'Negras';
@@ -1500,7 +1500,7 @@
     updateClockDisplay();
     updateStatusLine();
     updatePlaybackUI();
-    // Mostrar acciones de juego en vivo, ocultar revisión
+    // Mostrar acciones de juego en vivo, ocultar revisiÃ³n
     $('#game-actions-live').classList.remove('hidden');
     $('#btn-offer-draw').classList.remove('hidden');
     $('#btn-resign').classList.remove('hidden');
@@ -1521,7 +1521,7 @@
       if (numEl) {
         numEl.textContent = String(S.countdownTick);
         numEl.style.animation = 'none';
-        void numEl.offsetWidth; // forzar reinicio de la animación
+        void numEl.offsetWidth; // forzar reinicio de la animaciÃ³n
         numEl.style.animation = '';
       }
       if (S.countdownTick === 3) BCHESS_SOUNDS.play('countdown3');
@@ -1586,7 +1586,7 @@
   }
 
   // ================= P2P =================
-  // Código de sala amigable (evita confusos: 0/O, 1/I/L)
+  // CÃ³digo de sala amigable (evita confusos: 0/O, 1/I/L)
   function makeRoomCode() {
     var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     var out = '';
@@ -1636,14 +1636,28 @@
         S.tournament = null;
         S.onlineLastHostColor = 'w';
         if (isWaitQrMode) {
-          // En modo wait-QR: ir a pantalla de espera con QR
-          $('#wait-qr-status').textContent = 'Sala creada. Esperando que tu rival escanee el QR…';
-          $('#wait-qr-status').className = 'online-status';
+          // En modo wait-QR: ir a pantalla de espera con QR y renderizarlo aqui
           setScreen('wait-qr');
+          var qrDiv = $('#wait-qr-code');
+          if (qrDiv) {
+            qrDiv.innerHTML = '';
+            var qrRendered = false;
+            if (window.QRCode) {
+              try {
+                new QRCode(qrDiv, { text: created, width: 248, height: 248, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                qrRendered = !!(qrDiv.querySelector('img,canvas,table') || qrDiv.children.length);
+              } catch (e) { console.warn('QRCode generation failed:', e); }
+            }
+            if (!qrRendered) {
+              qrDiv.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:28px;font-weight:800;color:#111;letter-spacing:3px;word-break:break-all;text-align:center;">' + created + '</div>';
+            }
+          }
+          var wst = $('#wait-qr-status');
+          if (wst) { wst.textContent = 'Sala creada. Esperando que tu rival escanee el QR...'; wst.className = 'online-status'; }
         } else {
           // Flujo normal: ir a lobby
           $('#lobby-code').textContent = created;
-          $('#lobby-status').textContent = 'Esperando al rival…';
+          $('#lobby-status').textContent = 'Esperando al rivalâ€¦';
           $('#lobby-status').className = 'lobby-status';
           $('#lobby-host-controls').classList.remove('hidden');
           $('#lobby-guest-waiting').classList.add('hidden');
@@ -1656,21 +1670,21 @@
         setConnectingState(false);
         S.intentionalDisconnect = false;
         S.onlineConnected = true;
-        // Reanudación exacta: cualquier transporte que vuelva a conectar rehidrata el snapshot
+        // ReanudaciÃ³n exacta: cualquier transporte que vuelva a conectar rehidrata el snapshot
         if (S.resumable) resumeSavedGame();
         BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'HELLO', name: name, isHost: BCHESS_NET.isHost(), color: S.settings.colorOnline === 'b' ? 'black' : 'white' }));
-        // El host envía la configuración (LOBBY) — como el APK
+        // El host envÃ­a la configuraciÃ³n (LOBBY) â€” como el APK
         if (BCHESS_NET.isHost()) {
           var parsedClock = parseTimeControl(S.settings.clockOnline);
           BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'LOBBY', hostName: name, guestName: S.remoteName || 'Guest', timeMs: parsedClock.timeMs, incrementMs: parsedClock.incrementMs, hostColor: S.settings.colorOnline === 'b' ? 'black' : 'white' }));
         }
-        // Ambos envían su perfil (foto, stats e historial) — como el APK
+        // Ambos envÃ­an su perfil (foto, stats e historial) â€” como el APK
         sendProfileMessage();
         if (isWaitQrMode) {
-          // En modo wait-QR: rival conectado → iniciar partida automáticamente
-          $('#wait-qr-status').textContent = '¡Rival conectado! Iniciando partida…';
+          // En modo wait-QR: rival conectado â†’ iniciar partida automÃ¡ticamente
+          $('#wait-qr-status').textContent = 'Â¡Rival conectado! Iniciando partidaâ€¦';
           $('#wait-qr-status').className = 'online-status ok';
-          // Pequeño delay para que se vea el mensaje
+          // PequeÃ±o delay para que se vea el mensaje
           setTimeout(function () {
             startOnlineGameFromWaitQr();
           }, 800);
@@ -1700,7 +1714,7 @@
     else {
       $('#lobby-host-controls').classList.add('hidden');
       $('#lobby-guest-waiting').classList.remove('hidden');
-      $('#lobby-status').textContent = 'Conectando con la sala…';
+      $('#lobby-status').textContent = 'Conectando con la salaâ€¦';
       $('#lobby-code').textContent = code;
       setScreen('lobby');
       BCHESS_NET.joinRoom(code, handlers);
@@ -1716,7 +1730,7 @@
       var el = document.getElementById(id);
       if (el) { el.textContent = msg; el.className = 'online-status error'; }
     });
-    // También mostrar un toast con el error para que sea más visible
+    // TambiÃ©n mostrar un toast con el error para que sea mÃ¡s visible
     showToast(msg);
   }
 
@@ -1726,12 +1740,12 @@
     var clockLabel = $('#clock-online') ? ($('#clock-online').options[$('#clock-online').selectedIndex] || {}).textContent || '' : '';
     var colorSel = document.querySelector('#seg-color-online button.selected');
     var colorLabel = colorSel ? colorSel.textContent : '';
-    var modeLabel = S.roomMode === 'torneo' ? 'Torneo · ' + ($('#room-rounds') ? $('#room-rounds').value : '3') + ' rondas' : 'Individual';
-    el.textContent = modeLabel + ' · ' + clockLabel + ' · Color: ' + colorLabel;
+    var modeLabel = S.roomMode === 'torneo' ? 'Torneo Â· ' + ($('#room-rounds') ? $('#room-rounds').value : '3') + ' rondas' : 'Individual';
+    el.textContent = modeLabel + ' Â· ' + clockLabel + ' Â· Color: ' + colorLabel;
     el.classList.remove('hidden');
   }
 
-  // Tarjeta de rival conectado en la pantalla de Conexión
+  // Tarjeta de rival conectado en la pantalla de ConexiÃ³n
   function showOnlineRemoteCard() {
     var card = $('#online-remote-card');
     if (!card) return;
@@ -1756,9 +1770,9 @@
     if (statsEl) {
       if (rp) {
         var wr = rp.total ? Math.round((rp.wins / rp.total) * 100) : 0;
-        statsEl.textContent = rp.total + ' partidas · ' + rp.wins + 'V · ' + rp.draws + 'T · ' + rp.losses + 'D · ' + wr + '% WR';
+        statsEl.textContent = rp.total + ' partidas Â· ' + rp.wins + 'V Â· ' + rp.draws + 'T Â· ' + rp.losses + 'D Â· ' + wr + '% WR';
       } else {
-        statsEl.textContent = 'Esperando perfil del rival…';
+        statsEl.textContent = 'Esperando perfil del rivalâ€¦';
       }
     }
     card.classList.remove('hidden');
@@ -1854,7 +1868,7 @@
         lw: r.myResult === 'win' ? true : (r.myResult === 'loss' ? false : undefined),
         n: r.moves || 0,
         t: t,
-        me: p.handle || p.name || 'Tú',
+        me: p.handle || p.name || 'TÃº',
         opp: opp || 'Rival',
         white: r.localColor !== 'b',
         san: (r.movesSan || []).slice(0, 200),
@@ -1974,10 +1988,10 @@
         break;
 
       case 'CLOCK':
-        // El invitado sincroniza los relojes desde el anfitrión (autoridad).
+        // El invitado sincroniza los relojes desde el anfitriÃ³n (autoridad).
         // Entre paquetes cuenta en local (ver tickClock); al recibir CLOCK:
-        //  - deriva grande (>1.2 s) → salta al valor del anfitrión (snap)
-        //  - deriva pequeña → fusión 50% (suave, sin saltos visibles)
+        //  - deriva grande (>1.2 s) â†’ salta al valor del anfitriÃ³n (snap)
+        //  - deriva pequeÃ±a â†’ fusiÃ³n 50% (suave, sin saltos visibles)
         if (S.mode === 'online' && !BCHESS_NET.isHost()) {
           var w = parseInt(msg.whiteMs, 10) || 0;
           var b = parseInt(msg.blackMs, 10) || 0;
@@ -1995,7 +2009,7 @@
             S.lastLowtimeSec = 99;
           }
           updateClockDisplay();
-          // Si un reloj llegó a 0, el anfitrión envía END; el invitado también muestra 0
+          // Si un reloj llegÃ³ a 0, el anfitriÃ³n envÃ­a END; el invitado tambiÃ©n muestra 0
           if (S.clocks.w <= 0 || S.clocks.b <= 0) {
             updateClockDisplay();
           }
@@ -2042,7 +2056,7 @@
         if (!S.game) return;
         S.applyingRemote = true;
         var from = (msg.uci || '').substring(0, 2), to = (msg.uci || '').substring(2, 4);
-        // Aceptar la promoción del UCI (e7e8n) y del campo promotion del APK ("N")
+        // Aceptar la promociÃ³n del UCI (e7e8n) y del campo promotion del APK ("N")
         var promoRaw = (msg.uci || '').charAt(4) || (msg.promotion || '');
         promoRaw = String(promoRaw || '').toLowerCase();
         var promotion = (promoRaw === 'q' || promoRaw === 'r' || promoRaw === 'b' || promoRaw === 'n') ? promoRaw : undefined;
@@ -2065,7 +2079,7 @@
       case 'DRAW_ACCEPT':
         if (S.game && !S.gameOver) {
           if (msg.accepted) endGame(null, 'Tablas acordadas', true);
-          else showToast('El rival rechazó las tablas');
+          else showToast('El rival rechazÃ³ las tablas');
         }
         $('#draw-modal').classList.remove('show');
         break;
@@ -2092,7 +2106,7 @@
         break;
 
       case 'DISCONNECT':
-        if (S.game && !S.gameOver) endGame(null, 'El rival se desconectó', true);
+        if (S.game && !S.gameOver) endGame(null, 'El rival se desconectÃ³', true);
         break;
     }
   }
@@ -2119,7 +2133,7 @@
     renderBoard();
   }
 
-  // Envío de START (host) unificado: usado por el botón «Empezar partida» y la revancha
+  // EnvÃ­o de START (host) unificado: usado por el botÃ³n Â«Empezar partidaÂ» y la revancha
   function sendOnlineStart(hostColorArg) {
     var color = hostColorArg || S.onlineLastHostColor || 'w';
     var t = S.tournament;
@@ -2140,13 +2154,13 @@
       BCHESS_NET.sendLine(JSON.stringify(tMsg));
     }
     BCHESS_NET.sendLine(JSON.stringify(startMsg));
-    // El host también arranca localmente
+    // El host tambiÃ©n arranca localmente
     startOnlineGameFromHost(startMsg);
   }
 
-  // Iniciar partida online desde pantalla wait-QR (cuando rival se conecta automáticamente via QR)
+  // Iniciar partida online desde pantalla wait-QR (cuando rival se conecta automÃ¡ticamente via QR)
   function startOnlineGameFromWaitQr() {
-    // Usar la misma lógica que sendOnlineStart pero sin requerir clic en botón
+    // Usar la misma lÃ³gica que sendOnlineStart pero sin requerir clic en botÃ³n
     var color = S.settings.colorOnline;
     if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
     var parsedClock = parseTimeControl(S.settings.clockOnline);
@@ -2183,7 +2197,7 @@
     if (!BCHESS_NET.isHost()) {
       // El invitado pide la revancha al host
       BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'REMATCH', mode: mode || 'same', by: S.settings.name || 'Guest' }));
-      showToast('Solicitando revancha…');
+      showToast('Solicitando revanchaâ€¦');
       return;
     }
     var newHostColor = S.onlineLastHostColor || 'w';
@@ -2196,7 +2210,7 @@
     startOnlineRematch('tournament');
   }
 
-  // Volver a la sala conservando la conexión P2P (sin cerrarla)
+  // Volver a la sala conservando la conexiÃ³n P2P (sin cerrarla)
   function backToRoom() {
     clearSavedGame(); // volver a la salaDescarta cualquier partida reanudable
     stopClock();
@@ -2289,16 +2303,16 @@
       var streak = Math.max(0, Math.min(6, S.settings.aiWinStreak | 0));
       var enabled = S.settings.aiProgressEnabled !== false;
       if (!enabled) {
-        streakEl.textContent = 'Modo progresivo desactivado — la dificultad se mantiene como la elijas.';
+        streakEl.textContent = 'Modo progresivo desactivado â€” la dificultad se mantiene como la elijas.';
       } else if (d >= 10) {
-        streakEl.textContent = 'Dificultad máxima (≈3190). Racha actual: ' + streak + '/6.';
+        streakEl.textContent = 'Dificultad mÃ¡xima (â‰ˆ3190). Racha actual: ' + streak + '/6.';
       } else {
-        streakEl.textContent = 'Racha vs IA: ' + streak + '/6 — gana 6 seguidas y sube un peldaño.';
+        streakEl.textContent = 'Racha vs IA: ' + streak + '/6 â€” gana 6 seguidas y sube un peldaÃ±o.';
       }
     }
   }
 
-  // Progreso automático: 6 victorias seguidas vs IA suben la dificultad un nivel (solo si está activado)
+  // Progreso automÃ¡tico: 6 victorias seguidas vs IA suben la dificultad un nivel (solo si estÃ¡ activado)
   function applyAIProgress(winner) {
     if (S.mode !== 'ai') return;
     if (!S.settings.aiProgressEnabled) {
@@ -2318,12 +2332,12 @@
     }
     saveSettings();
     renderSetupDifficulty();
-    if (bumped) showToast('¡6 victorias seguidas! Dificultad subida a ' + difficultyLabel(S.settings.difficulty));
+    if (bumped) showToast('Â¡6 victorias seguidas! Dificultad subida a ' + difficultyLabel(S.settings.difficulty));
   }
 
   function speedLabelFor(v) {
-    if (v === 'instant') return 'Instantánea';
-    if (v === 'fast') return 'Rápida';
+    if (v === 'instant') return 'InstantÃ¡nea';
+    if (v === 'fast') return 'RÃ¡pida';
     if (v === 'slow') return 'Pensativa';
     return 'Normal';
   }
@@ -2519,8 +2533,8 @@
   function renderPieceGrid() {
     var grid = $('#piece-set-grid');
     if (!grid) return;
-    // Solo se construye una vez: al cambiar de piezas únicamente se actualiza
-    // la clase "selected", evitando recargar las 16 imágenes en cada clic.
+    // Solo se construye una vez: al cambiar de piezas Ãºnicamente se actualiza
+    // la clase "selected", evitando recargar las 16 imÃ¡genes en cada clic.
     if (grid.childElementCount !== BCHESS_PIECES.sets.length) {
       grid.innerHTML = '';
       BCHESS_PIECES.sets.forEach(function (set) {
@@ -2596,7 +2610,7 @@
     var FILES = 'abcdefgh';
 
     // Ejemplos: caballo f3 seleccionado con sus movimientos legales,
-    // último movimiento e2→e4 y jaque de muestra sobre el rey negro (e8).
+    // Ãºltimo movimiento e2â†’e4 y jaque de muestra sobre el rey negro (e8).
     var selectedSq = S.settings.showLegalMoves !== false ? 'f3' : null;
     var lastFrom = S.settings.showLastMove !== false ? 'e2' : null;
     var lastTo = S.settings.showLastMove !== false ? 'e4' : null;
@@ -2653,7 +2667,7 @@
         img.src = BCHESS_PIECES.pieceUrl(S.settings.pieceSet, piece.color, piece.type);
         img.alt = '';
         img.decoding = 'async';
-        // Fix para PNG (Gatos 1/2/3) - escalar mejor (CSS maneja el tamaño)
+        // Fix para PNG (Gatos 1/2/3) - escalar mejor (CSS maneja el tamaÃ±o)
         if (isPngSet) {
           img.style.objectFit = 'contain';
         }
@@ -2663,7 +2677,7 @@
     }
   }
 
-  // ================= Revisión de partida guardada =================
+  // ================= RevisiÃ³n de partida guardada =================
   var START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
   window.BCHESS_OPEN_SAVED_GAME = function (record) {
@@ -2721,7 +2735,7 @@
       $('#avatar-them').style.backgroundImage = '';
       $('#avatar-them').classList.remove('has-photo', 'stockfish-avatar');
     }
-    $('#name-us').textContent = profile.handle || profile.name || 'Tú';
+    $('#name-us').textContent = profile.handle || profile.name || 'TÃº';
     $('#name-them').textContent = oppName;
     $('#game-status').textContent = 'Partida terminada';
     $('#game-status').classList.remove('yours');
@@ -2731,13 +2745,13 @@
     renderBoard();
     updateClockDisplay();
     updateRailActive();
-    // Mostrar acciones de revisión, ocultar en vivo
+    // Mostrar acciones de revisiÃ³n, ocultar en vivo
     $('#game-actions-live').classList.add('hidden');
     $('#game-actions-review').classList.remove('hidden');
     window.updateFavReviewState && window.updateFavReviewState();
   };
 
-  // ================= Playback automático =================
+  // ================= Playback automÃ¡tico =================
   function toggleAutoPlay() {
     if (S.autoPlaying) {
       stopAutoPlay();
@@ -2808,7 +2822,7 @@
     });
   }
 
-  // Versión global (scope del IIFE): la usan startAIGame, setScreen y el arranque.
+  // VersiÃ³n global (scope del IIFE): la usan startAIGame, setScreen y el arranque.
   function updateBackConfigBtn() {
     var btn = document.getElementById('btn-back-config');
     if (!btn) return;
@@ -2825,7 +2839,7 @@
     }
   }
 
-  // Declaración en scope IIFE para que toggleFullscreen pueda llamarla
+  // DeclaraciÃ³n en scope IIFE para que toggleFullscreen pueda llamarla
   var syncFullBoardBtn = function () {};
 
   // Envolver en try/catch: si un elemento falta en el HTML no debe impedir que la app arranque
@@ -2844,13 +2858,13 @@
     BCHESS_SOUNDS.setVolume(S.settings.volume);
     renderSettingsUI();
 
-    // Navegación
+    // NavegaciÃ³n
     S.currentScreen = 'home';
     $('#btn-play-ai').addEventListener('click', function () { S.setupFromGame = false; renderSetupDifficulty(); setScreen('setup'); });
     $('#btn-play-online').addEventListener('click', function () { setScreen('online'); });
     var topProfile = $('#btn-top-profile');
     if (topProfile) topProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
-    // Mostrar presentación solo una vez
+    // Mostrar presentaciÃ³n solo una vez
     var showWelcome = $('#btn-show-welcome');
     if (showWelcome) {
       showWelcome.addEventListener('click', function () {
@@ -2863,8 +2877,8 @@
       });
     }
     $('#btn-setup-back').addEventListener('click', function () {
-      // Si se llegó a setup desde la partida (engranaje "Configurar IA"),
-      // Volver regresa a la partida. Si no, el botón está oculto (defensa extra).
+      // Si se llegÃ³ a setup desde la partida (engranaje "Configurar IA"),
+      // Volver regresa a la partida. Si no, el botÃ³n estÃ¡ oculto (defensa extra).
       if (S.setupFromGame) setScreen('game'); else setScreen('home');
     });
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
@@ -2888,7 +2902,7 @@
         btnFullBoard.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
     };
-    // "Tablero completo" solo se puede activar si ya está en "Pantalla completa".
+    // "Tablero completo" solo se puede activar si ya estÃ¡ en "Pantalla completa".
     syncFullBoardBtn = function () {
       if (!btnFullBoard) return;
       var isFs = document.body.classList.contains('fullscreen');
@@ -2897,7 +2911,7 @@
       btnFullBoard.setAttribute('aria-disabled', isFs ? 'false' : 'true');
     };
     if (btnFullBoard) btnFullBoard.addEventListener('click', function () {
-      // Solo permitir si ya está en pantalla completa
+      // Solo permitir si ya estÃ¡ en pantalla completa
       if (!document.body.classList.contains('fullscreen')) {
         syncFullBoardBtn();
         return;
@@ -2937,12 +2951,12 @@
       setPanelCollapsed(!isCollapsed);
     });
 
-    // Botón "Volver a configuración" contextual según modo de juego
+    // BotÃ³n "Volver a configuraciÃ³n" contextual segÃºn modo de juego
     var backConfigBtn = $('#btn-back-config');
     if (backConfigBtn) backConfigBtn.addEventListener('click', function () {
       if (S.mode === 'ai') {
         hideEndModal();
-        // La pantalla real de configuración es 'setup' ('ai' no existe → dejaba todo vacío)
+        // La pantalla real de configuraciÃ³n es 'setup' ('ai' no existe â†’ dejaba todo vacÃ­o)
         S.setupFromGame = true; // "Volver" en setup regresa a la partida
         renderSetupDifficulty();
         setScreen('setup');
@@ -2975,7 +2989,7 @@
     }
     try { if (localStorage.getItem('bchess-panel-collapsed') === '1') setPanelCollapsed(true); } catch (e) {}
 
-    // Ocultar botón pantalla completa cuando no hay partida activa
+    // Ocultar botÃ³n pantalla completa cuando no hay partida activa
     function updateFullscreenBtnVisibility() {
       if (!btnFullscreenGame) return;
       btnFullscreenGame.style.display = (S.hasBoard && !S.reviewingGame) ? 'flex' : 'none';
@@ -2988,7 +3002,7 @@
     // Ocultar por defecto al iniciar
     updateFullscreenBtnVisibility();
 
-    // Online: pantalla de elección
+    // Online: pantalla de elecciÃ³n
     var createTile = $('#btn-create-room');
     if (createTile) createTile.addEventListener('click', function () {
       var st = $('#create-status');
@@ -3008,7 +3022,7 @@
       if (jc) { jc.value = ''; jc.focus(); }
     });
 
-    // ---------- Transporte (P2P / LAN, si está disponible) ----------
+    // ---------- Transporte (P2P / LAN, si estÃ¡ disponible) ----------
     var connP2pBtn = $('#conn-mode-p2p');
     var connLanBtn = $('#conn-mode-lan');
     if (connP2pBtn) connP2pBtn.addEventListener('click', function () { applyTransport('p2p'); });
@@ -3020,7 +3034,7 @@
       applyTransport('lan');
     });
 
-    // LAN: cargar IPs locales en el panel del anfitrión
+    // LAN: cargar IPs locales en el panel del anfitriÃ³n
     function loadLanLocalIps() {
       var host = $('#lan-local-ips');
       if (!host) return;
@@ -3028,10 +3042,10 @@
         host.innerHTML = '<span class="muted" style="font-size:12px;">La IP local solo se detecta en el .exe de escritorio (Electron). En el navegador no hay acceso a la red.</span>';
         return;
       }
-      host.innerHTML = '<span class="muted" style="font-size:12px;">Detectando…</span>';
+      host.innerHTML = '<span class="muted" style="font-size:12px;">Detectandoâ€¦</span>';
       window.BCHESS_LAN.getLocalAddresses().then(function (list) {
         if (!list || !list.length) {
-          host.innerHTML = '<span class="muted" style="font-size:12px;">No se detectaron IPs (¿sin red?). Comprueba tu WiFi/Ethernet.</span>';
+          host.innerHTML = '<span class="muted" style="font-size:12px;">No se detectaron IPs (Â¿sin red?). Comprueba tu WiFi/Ethernet.</span>';
           return;
         }
         var port = ($('#lan-port') && $('#lan-port').value) || '5891';
@@ -3065,22 +3079,22 @@
       }
     });
 
-    // LAN: arrancar el servidor cuando el anfitrión confirma
+    // LAN: arrancar el servidor cuando el anfitriÃ³n confirma
     var lanStartBtn = $('#btn-lan-start');
     if (lanStartBtn) lanStartBtn.addEventListener('click', function () {
       var port = parseInt(($('#lan-port').value || '5891'), 10);
       if (!port || port < 1024 || port > 65535) {
-        showToast('Puerto no válido (1024–65535)');
+        showToast('Puerto no vÃ¡lido (1024â€“65535)');
         return;
       }
       var st = $('#create-status');
-      if (st) { st.textContent = 'Iniciando LAN…'; st.className = 'online-status'; }
+      if (st) { st.textContent = 'Iniciando LANâ€¦'; st.className = 'online-status'; }
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
       var hostLabel = 'LAN:' + port;
       var handlers = {
         onCreated: function (code) {
-          if (st) { st.textContent = 'Sala LAN activa — comparte tu IP:puerto'; st.className = 'online-status ok'; }
-          // Mostrar IP:puerto real en el lobby (no solo el número de puerto)
+          if (st) { st.textContent = 'Sala LAN activa â€” comparte tu IP:puerto'; st.className = 'online-status ok'; }
+          // Mostrar IP:puerto real en el lobby (no solo el nÃºmero de puerto)
           var ipText = hostLabel;
           if (window.BCHESS_LAN && window.BCHESS_LAN.getLocalAddresses) {
             window.BCHESS_LAN.getLocalAddresses().then(function (list) {
@@ -3132,7 +3146,7 @@
       if (inp) inp.focus();
     });
 
-    // LAN: el campo "IP del anfitrión" acepta pegar "ip:puerto" y separa al puerto
+    // LAN: el campo "IP del anfitriÃ³n" acepta pegar "ip:puerto" y separa al puerto
     var lanIpInput = $('#lan-host-ip');
     var lanPortInput = $('#lan-join-port');
     if (lanIpInput && lanPortInput) {
@@ -3155,17 +3169,17 @@
       var port = parseInt(($('#lan-join-port').value || '5891'), 10);
       if (!hostIP) {
         var st = $('#create-status');
-        if (st) { st.textContent = 'Introduce la IP del anfitrión'; st.className = 'online-status error'; }
+        if (st) { st.textContent = 'Introduce la IP del anfitriÃ³n'; st.className = 'online-status error'; }
         return;
       }
       if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(hostIP)) {
         var stIp = $('#create-status');
-        if (stIp) { stIp.textContent = 'Formato de IP no válido (ej. 192.168.1.50)'; stIp.className = 'online-status error'; }
+        if (stIp) { stIp.textContent = 'Formato de IP no vÃ¡lido (ej. 192.168.1.50)'; stIp.className = 'online-status error'; }
         return;
       }
       if (!port || port < 1024 || port > 65535) {
         var st2 = $('#create-status');
-        if (st2) { st2.textContent = 'Puerto no válido'; st2.className = 'online-status error'; }
+        if (st2) { st2.textContent = 'Puerto no vÃ¡lido'; st2.className = 'online-status error'; }
         return;
       }
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
@@ -3199,15 +3213,15 @@
       S.roomMode = v;
     });
 
-    // Generar código automático
+    // Generar cÃ³digo automÃ¡tico
     var genBtn = $('#btn-gen-code');
     if (genBtn) genBtn.addEventListener('click', function () {
       var inp = $('#online-code') || $('#online-code-own');
       if (inp) { inp.value = makeRoomCode(); inp.focus(); }
     });
 
-    // Toggle: generar código vs crear código propio (switch)
-    // Cuando "Código automático" está seleccionado (switch NO checked), el input se deshabilita
+    // Toggle: generar cÃ³digo vs crear cÃ³digo propio (switch)
+    // Cuando "CÃ³digo automÃ¡tico" estÃ¡ seleccionado (switch NO checked), el input se deshabilita
     var switchOwnCode = $('#switch-own-code');
     var genInput = $('#online-code');
     if (switchOwnCode) {
@@ -3216,18 +3230,18 @@
         var ownRow = $('#code-row-own');
         var ownInput = $('#online-code-own');
         if (switchOwnCode.checked) {
-          // Código propio: mostrar fila propia, ocultar automática
+          // CÃ³digo propio: mostrar fila propia, ocultar automÃ¡tica
           if (genRow) genRow.classList.add('hidden');
           if (ownRow) ownRow.classList.remove('hidden');
           if (ownInput) { ownInput.value = ''; ownInput.focus(); }
-          if (genInput) { genInput.disabled = true; genInput.placeholder = 'Código automático activado'; }
+          if (genInput) { genInput.disabled = true; genInput.placeholder = 'CÃ³digo automÃ¡tico activado'; }
         } else {
-          // Código automático: mostrar fila automática, ocultar propia, DESHABILITAR input
+          // CÃ³digo automÃ¡tico: mostrar fila automÃ¡tica, ocultar propia, DESHABILITAR input
           if (ownRow) ownRow.classList.add('hidden');
           if (genRow) genRow.classList.remove('hidden');
           if (genInput) { 
             genInput.disabled = true; 
-            genInput.placeholder = 'Código se genera al crear la sala';
+            genInput.placeholder = 'CÃ³digo se genera al crear la sala';
             if (!genInput.value.trim()) genInput.value = makeRoomCode();
           }
         }
@@ -3237,7 +3251,7 @@
       updateCodeInputState();
     }
 
-    // Confirmar creación de sala
+    // Confirmar creaciÃ³n de sala
     var createConfirm = $('#btn-create-confirm');
     if (createConfirm) createConfirm.addEventListener('click', function () {
       var useOwn = switchOwnCode && switchOwnCode.checked;
@@ -3249,11 +3263,11 @@
       }
       if (code && !/^[A-Za-z0-9]{4,12}$/.test(code)) {
         var st = $('#create-status');
-        if (st) { st.textContent = 'Código no válido: usa de 4 a 12 letras o números.'; st.className = 'online-status error'; }
+        if (st) { st.textContent = 'CÃ³digo no vÃ¡lido: usa de 4 a 12 letras o nÃºmeros.'; st.className = 'online-status error'; }
         return;
       }
       var st2 = $('#create-status');
-      if (st2) { st2.textContent = 'Creando sala…'; st2.className = 'online-status'; }
+      if (st2) { st2.textContent = 'Creando salaâ€¦'; st2.className = 'online-status'; }
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
       connectNet(true, code);
     });
@@ -3270,11 +3284,11 @@
       }
       if (code && !/^[A-Za-z0-9]{4,12}$/.test(code)) {
         var st = $('#create-status');
-        if (st) { st.textContent = 'Código no válido: usa de 4 a 12 letras o números.'; st.className = 'online-status error'; }
+        if (st) { st.textContent = 'CÃ³digo no vÃ¡lido: usa de 4 a 12 letras o nÃºmeros.'; st.className = 'online-status error'; }
         return;
       }
       var st2 = $('#create-status');
-      if (st2) { st2.textContent = 'Creando sala…'; st2.className = 'online-status'; }
+      if (st2) { st2.textContent = 'Creando salaâ€¦'; st2.className = 'online-status'; }
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
       // Usar flag para indicar que queremos ir a wait-qr en lugar de lobby
       S.waitQrMode = true;
@@ -3294,26 +3308,26 @@
       var st = $('#create-status');
       if (st) { st.textContent = 'Espera cancelada.'; st.className = 'online-status'; }
     });
-    // Convertir a mayúsculas al escribir en código propio
+    // Convertir a mayÃºsculas al escribir en cÃ³digo propio
     var ownCodeInput = $('#online-code-own');
     if (ownCodeInput) ownCodeInput.addEventListener('input', function () { this.value = this.value.toUpperCase(); });
 
-    // Confirmar unirse con código
+    // Confirmar unirse con cÃ³digo
     var joinConfirm = $('#btn-join-confirm');
     if (joinConfirm) joinConfirm.addEventListener('click', function () {
       var code = ($('#join-code').value || '').trim().toUpperCase();
       if (!code) {
         var st = $('#join-status');
-        if (st) { st.textContent = 'Introduce el código del anfitrión.'; st.className = 'online-status error'; }
+        if (st) { st.textContent = 'Introduce el cÃ³digo del anfitriÃ³n.'; st.className = 'online-status error'; }
         return;
       }
       if (!/^[A-Za-z0-9]{4,12}$/.test(code)) {
         var st = $('#join-status');
-        if (st) { st.textContent = 'Código no válido: usa de 4 a 12 letras o números.'; st.className = 'online-status error'; }
+        if (st) { st.textContent = 'CÃ³digo no vÃ¡lido: usa de 4 a 12 letras o nÃºmeros.'; st.className = 'online-status error'; }
         return;
       }
       var st2 = $('#join-status');
-      if (st2) { st2.textContent = 'Conectando con la sala…'; st.className = 'online-status'; }
+      if (st2) { st2.textContent = 'Conectando con la salaâ€¦'; st.className = 'online-status'; }
       savePublicHandle(BCHESS_PROFILE.getProfile().handle);
       connectNet(false, code);
     });
@@ -3328,7 +3342,7 @@
       BCHESS_NET.cleanup(false);
       setConnectingState(false);
       var st = $('#join-status');
-      if (st) { st.textContent = 'Conexión cancelada.'; st.className = 'online-status'; }
+      if (st) { st.textContent = 'ConexiÃ³n cancelada.'; st.className = 'online-status'; }
     });
 
     // --- Pantalla wait-QR: botones Cancelar espera / Volver ---
@@ -3351,8 +3365,8 @@
     });
     
     // ===== QR Scanner real: getUserMedia + jsQR (vendorizado) =====
-    // Aplica el código leído al campo join-code y conecta automáticamente.
-    // Si la cámara no está disponible o se deniega, cae al input de archivo.
+    // Aplica el cÃ³digo leÃ­do al campo join-code y conecta automÃ¡ticamente.
+    // Si la cÃ¡mara no estÃ¡ disponible o se deniega, cae al input de archivo.
     var scanQrBtn = $('#btn-scan-qr');
     if (scanQrBtn) {
       scanQrBtn.addEventListener('click', startQrScanner);
@@ -3361,7 +3375,7 @@
     function applyScannedCode(raw) {
       var code = raw.trim();
       if (!code) return;
-      // Extraer código de un payload bchess://pair si viniera en el QR
+      // Extraer cÃ³digo de un payload bchess://pair si viniera en el QR
       if (code.indexOf('bchess://pair') === 0) {
         var qs = code.split('?')[1] || '';
         var params = {};
@@ -3432,7 +3446,7 @@
         })
         .catch(function (err) {
           console.warn('Camera access denied:', err);
-          if (window.showToast) window.showToast('Sin acceso a cámara. Puedes elegir una imagen o escribir el código.');
+          if (window.showToast) window.showToast('Sin acceso a cÃ¡mara. Puedes elegir una imagen o escribir el cÃ³digo.');
           fallbackQrFileScan();
         });
     }
@@ -3456,7 +3470,7 @@
             var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
             var qr = window.jsQR && window.jsQR(data.data, data.width, data.height, { inversionAttempts: 'dontInvert' });
             if (qr && qr.data) applyScannedCode(qr.data);
-            else if (window.showToast) window.showToast('No se detectó código QR en la imagen');
+            else if (window.showToast) window.showToast('No se detectÃ³ cÃ³digo QR en la imagen');
           };
           img.src = evt.target.result;
         };
@@ -3468,7 +3482,7 @@
     
     var joinInput = $('#join-code');
     if (joinInput) {
-      // Convertir a mayúsculas al escribir
+      // Convertir a mayÃºsculas al escribir
       joinInput.addEventListener('input', function () {
         this.value = this.value.toUpperCase();
       });
@@ -3477,7 +3491,7 @@
       });
     }
 
-    // Barra lateral (delegación)
+    // Barra lateral (delegaciÃ³n)
     var rail = $('#side-rail');
     if (rail) rail.addEventListener('click', function (e) {
       var editBtn = e.target.closest('[data-edit="rail"]');
@@ -3521,17 +3535,17 @@
     // En navegador: deshabilitar el modo LAN (requiere Electron)
     disableLanForWeb();
 
-    // Estado de conexión inicial
+    // Estado de conexiÃ³n inicial
     applyTransport('p2p');
 
-    // Estado de conexión de ambos transportes (cada evento se etiqueta por origen)
+    // Estado de conexiÃ³n de ambos transportes (cada evento se etiqueta por origen)
     try { 
       _p2pNet.onState(function (s) { 
         var st = (s && s.state) || 'idle'; 
         if (S.transport === 'p2p') applyConnState(s); 
         else setTransportState('p2p', st); 
         
-        // Manejar código corto para el host (mostrar QR + código corto)
+        // Manejar cÃ³digo corto para el host (mostrar QR + cÃ³digo corto)
         if (s && s.state === 'connecting' && s.host && s.shortCode) {
           handleHostShortCode(s.code, s.shortCode);
         }
@@ -3539,7 +3553,7 @@
     } catch (e) {}
     try { if (_lanNet) _lanNet.onState(function (s) { var st = (s && s.state) || 'idle'; if (S.transport === 'lan') applyConnState(s); else setTransportState('lan', st); }); } catch (e) {}
 
-    // Aplicar estado inicial de conexión (idle)
+    // Aplicar estado inicial de conexiÃ³n (idle)
     applyConnState({ state: 'idle' });
 
     // Avatar superior
@@ -3571,7 +3585,7 @@
     });
     $('#btn-start-ai').addEventListener('click', startAIGame);
 
-    // Online: ver pantalla de elección (handlers arriba)
+    // Online: ver pantalla de elecciÃ³n (handlers arriba)
 
     // Lobby host
     bindClockControl('online', 'clockOnline');
@@ -3597,35 +3611,35 @@
       sendOnlineStart(color);
     });
 
-    // Copiar código de sala
+    // Copiar cÃ³digo de sala
     var copyCodeBtn = $('#btn-copy-lobby-code');
     if (copyCodeBtn) copyCodeBtn.addEventListener('click', function () {
       var code = $('#lobby-code').textContent;
       if (code && code !== '------') {
         navigator.clipboard.writeText(code).then(function () {
           copyCodeBtn.classList.add('copied');
-          copyCodeBtn.title = '¡Copiado!';
-          showToast('Código copiado: ' + code);
-          setTimeout(function () { copyCodeBtn.classList.remove('copied'); copyCodeBtn.title = 'Copiar código'; }, 2000);
+          copyCodeBtn.title = 'Â¡Copiado!';
+          showToast('CÃ³digo copiado: ' + code);
+          setTimeout(function () { copyCodeBtn.classList.remove('copied'); copyCodeBtn.title = 'Copiar cÃ³digo'; }, 2000);
         });
       }
     });
 
-    // Copiar código en línea
+    // Copiar cÃ³digo en lÃ­nea
     var copyOnlineCodeBtn = $('#btn-copy-online-code');
     if (copyOnlineCodeBtn) copyOnlineCodeBtn.addEventListener('click', function () {
       var code = $('#online-code').value.trim();
       if (code) {
         navigator.clipboard.writeText(code).then(function () {
           copyOnlineCodeBtn.classList.add('copied');
-          copyOnlineCodeBtn.title = '¡Copiado!';
-          showToast('Código copiado: ' + code);
-          setTimeout(function () { copyOnlineCodeBtn.classList.remove('copied'); copyOnlineCodeBtn.title = 'Copiar código'; }, 2000);
+          copyOnlineCodeBtn.title = 'Â¡Copiado!';
+          showToast('CÃ³digo copiado: ' + code);
+          setTimeout(function () { copyOnlineCodeBtn.classList.remove('copied'); copyOnlineCodeBtn.title = 'Copiar cÃ³digo'; }, 2000);
         });
       }
     });
 
-    // Copiar código propio
+    // Copiar cÃ³digo propio
     var copyOwnCodeBtn = $('#btn-copy-own-code');
     if (copyOwnCodeBtn) copyOwnCodeBtn.addEventListener('click', function () {
       var inp = $('#online-code-own');
@@ -3634,14 +3648,14 @@
       if (code) {
         navigator.clipboard.writeText(code).then(function () {
           copyOwnCodeBtn.classList.add('copied');
-          copyOwnCodeBtn.title = '¡Copiado!';
-          showToast('Código copiado: ' + code);
-          setTimeout(function () { copyOwnCodeBtn.classList.remove('copied'); copyOwnCodeBtn.title = 'Copiar código'; }, 2000);
+          copyOwnCodeBtn.title = 'Â¡Copiado!';
+          showToast('CÃ³digo copiado: ' + code);
+          setTimeout(function () { copyOwnCodeBtn.classList.remove('copied'); copyOwnCodeBtn.title = 'Copiar cÃ³digo'; }, 2000);
         });
       }
     });
 
-    // Input código propio: forzar mayúsculas al escribir
+    // Input cÃ³digo propio: forzar mayÃºsculas al escribir
     var ownInput = $('#online-code-own');
     if (ownInput) ownInput.addEventListener('input', function () {
       this.value = this.value.toUpperCase();
@@ -3729,7 +3743,7 @@
     if (sameBtn) sameBtn.addEventListener('click', function () { newGameFromCurrent('same'); });
     var randomBtn = $('#btn-random-game');
     if (randomBtn) randomBtn.addEventListener('click', function () {
-      // Reemplaza "Nuevo color": en partida vs IA abre la configuración de partida.
+      // Reemplaza "Nuevo color": en partida vs IA abre la configuraciÃ³n de partida.
       if (S.mode === 'ai') {
         hideEndModal();
         S.setupFromGame = true; // "Volver" en setup regresa a la partida (ya terminada)
@@ -3766,7 +3780,7 @@
       else BCHESS_PROFILE.openOpponentProfile(oppName);
     });
 
-    // Clic en tarjetas/avatares del tablero → ver perfil
+    // Clic en tarjetas/avatares del tablero â†’ ver perfil
     var cardThem = $('#card-them');
     if (cardThem) cardThem.addEventListener('click', function () {
       if (S.mode === 'online' && S.remoteProfile) openRemoteProfile();
@@ -3784,12 +3798,12 @@
     if (lobbyRivalBtn) lobbyRivalBtn.addEventListener('click', function () {
       openRemoteProfile();
     });
-    // Accesos rápidos en sala: historial y perfil propio (anfitrión e invitado)
+    // Accesos rÃ¡pidos en sala: historial y perfil propio (anfitriÃ³n e invitado)
     var lobbyHistory = $('#btn-lobby-history');
     if (lobbyHistory) lobbyHistory.addEventListener('click', function () { BCHESS_PROFILE.refreshHistory(); setScreen('history'); });
     var lobbyProfile = $('#btn-lobby-profile');
     if (lobbyProfile) lobbyProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
-    // Tarjeta de rival conectado en Conexión → abrir su perfil
+    // Tarjeta de rival conectado en ConexiÃ³n â†’ abrir su perfil
     var onlineRemoteInfo = $('#btn-online-remote-info');
     if (onlineRemoteInfo) onlineRemoteInfo.addEventListener('click', function () { openRemoteProfile(); });
     var onlineRemoteInfoKey = onlineRemoteInfo;
@@ -3806,7 +3820,7 @@
     $('#btn-play-auto').addEventListener('click', toggleAutoPlay);
     $('#playback-speed').addEventListener('change', function () { setPlaybackSpeed(this.value); });
 
-    // Botón "Siguiente" con avance rápido al mantener presionado
+    // BotÃ³n "Siguiente" con avance rÃ¡pido al mantener presionado
     var nextBtn = $('#btn-ply-next');
     var nextHold = false, nextTimer = null;
     var stopNextRepeat = function () { nextHold = false; if (nextTimer) { clearInterval(nextTimer); nextTimer = null; } };
@@ -3879,7 +3893,7 @@
         if (!rec) { updateFavReviewState(); return; }
         BCHESS_PROFILE.toggleFavorite(rec.id);
         updateFavReviewState();
-        showToast(rec.favorite ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+        showToast(rec.favorite ? 'AÃ±adido a favoritos' : 'Eliminado de favoritos');
       });
     }
     window.updateFavReviewState = updateFavReviewState;
@@ -3890,7 +3904,7 @@
     if (exitReview) exitReview.addEventListener('click', function () {
       stopAutoPlay();
       setScreen('profile');
-      // Volver a la pestaña del perfil que se estaba viendo antes
+      // Volver a la pestaÃ±a del perfil que se estaba viendo antes
       try {
         var tab = document.getElementById('profile-tab-' + (S.lastProfileTab || 'games'));
         if (tab) tab.click();
@@ -3899,7 +3913,7 @@
     });
 
     // beforeunload: limpiar sala si somos host
-    // Al arrancar, si quedó un snapshot de una partida interrumpida (kill de app), ofrecer reanudar
+    // Al arrancar, si quedÃ³ un snapshot de una partida interrumpida (kill de app), ofrecer reanudar
   function offerPendingResume() {
     var snap = null;
     try {
@@ -3925,7 +3939,7 @@
   }
 
   // ================= Persistencia settings =================
-  // Privacidad para partidas en línea (todo activado por defecto)
+  // Privacidad para partidas en lÃ­nea (todo activado por defecto)
   function privacySettings() {
     var p = (S.settings && S.settings.privacy) || {};
     return {
@@ -3999,7 +4013,7 @@
     return S.orientation === 'w' ? (7 - row) * 8 + col : row * 8 + (7 - col);
   }
 
-  // Cachés para evitar recomputar historial/FEN en cada render
+  // CachÃ©s para evitar recomputar historial/FEN en cada render
   var histCache = { key: null, hist: null };
   function historyVerbose() {
     if (!S.game) return [];
@@ -4040,8 +4054,8 @@
   }
 
   // ================= Tablero: render incremental =================
-  // Se construye el DOM una sola vez; después solo se tocan las celdas que cambian.
-  var boardCells = null; // sq(0..63) → { el, img, pieceSig, flags:{lastMove,selected,legal,capture,check,premove} }
+  // Se construye el DOM una sola vez; despuÃ©s solo se tocan las celdas que cambian.
+  var boardCells = null; // sq(0..63) â†’ { el, img, pieceSig, flags:{lastMove,selected,legal,capture,check,premove} }
   var renderCache = {
     orientation: null,
     showCoords: null,
@@ -4134,17 +4148,17 @@
     return null;
   }
 
-  // Último clon usado para pintar las piezas (posición visual, con premoves aplicados).
-  // Se usa para detectar el jaque sobre la posición que REALMENTE se muestra.
+  // Ãšltimo clon usado para pintar las piezas (posiciÃ³n visual, con premoves aplicados).
+  // Se usa para detectar el jaque sobre la posiciÃ³n que REALMENTE se muestra.
   var lastVisualClone = null;
 
   function computeVisualPieces(vg) {
     const m = {};
     const files = 'abcdefgh';
-    // Clonar la posición actual y aplicar los premoves en orden.
+    // Clonar la posiciÃ³n actual y aplicar los premoves en orden.
     // NOTA: el clone debe forzar turno LOCAL tras cada move (flipFenTurn) porque
     // entre tus propios premoves no hay turno del rival: cada premove es "tu" jugada.
-    // Castling y promoción salen solos gracias a clone.move haciendo lo mismo que tu partida.
+    // Castling y promociÃ³n salen solos gracias a clone.move haciendo lo mismo que tu partida.
     var clone = new Chess();
     try {
       // Carga inicial SIN flip: conserva el turno real para detectar jaque correcto.
@@ -4208,8 +4222,8 @@
     var lastSig = (S.settings.showLastMove !== false && lastMove) ? (lastMove.from + '>' + lastMove.to) : 'none';
     var legalOn = S.settings.showLegalMoves !== false;
     var legalSig = legalOn && atLive ? (S.legalTargets.join(',') + '@' + S.selected) : 'off';
-    // Jaque sobre la posición VISUAL (la que se pinta): si hay premoves, el jaque
-    // debe calcularse tras aplicarlos; si no, sobre la partida real. Así el cuadro
+    // Jaque sobre la posiciÃ³n VISUAL (la que se pinta): si hay premoves, el jaque
+    // debe calcularse tras aplicarlos; si no, sobre la partida real. AsÃ­ el cuadro
     // siempre cae sobre un rey, nunca sobre una pieza ajena.
     var checkSq = S.settings.showCheck !== false ? detectKingCheck(lastVisualClone || vg) : null;
     var premoveSig = visualKey;
@@ -4225,7 +4239,7 @@
       var rec = boardCells[sq];
       var alg = sqToAlgebraic(sq);
 
-      // Piezas: solo tocar la <img> si cambió el set o el contenido
+      // Piezas: solo tocar la <img> si cambiÃ³ el set o el contenido
       if (piecesChanged) {
         var p = visualPieces[alg];
         var sig = p ? pieceSet + ':' + p.color + p.type + (p.ghost ? ':g' : '') : '';
@@ -4261,14 +4275,14 @@
       setCellFlag(rec, 'legal', isLegal);
       setCellFlag(rec, 'capture', !!(isLegal && vg.get(alg)));
       setCellFlag(rec, 'check', checkSq === sq);
-      // premove visual removido a petición del usuario (sin marcas amarillas/azules)
+      // premove visual removido a peticiÃ³n del usuario (sin marcas amarillas/azules)
     }
 
     renderCache.fenKey = fenKey;
     renderCache.legalSig = legalSig;
     renderCache.lastSig = lastSig;
 
-  // Exponer funciones para el escáner QR (qr-scanner.js)
+  // Exponer funciones para el escÃ¡ner QR (qr-scanner.js)
   window.connectNet = connectNet;
   window.savePublicHandle = savePublicHandle;
     renderCache.checkSq = checkSq;
@@ -4282,14 +4296,14 @@
   function flipFenTurn(fen) {
     var parts = String(fen).split(' ');
     // Forzar siempre al color local: un premove es MI pieza, no la rival.
-    // Si la FEN ya está en mi turno, no hay que flipetar: si está en turno rival, sí.
+    // Si la FEN ya estÃ¡ en mi turno, no hay que flipetar: si estÃ¡ en turno rival, sÃ­.
     parts[1] = S.localColor || 'w';
     parts[3] = '-'; // borra la flag en passant: la jugada del rival intermedia es desconocida
     return parts.join(' ');
   }
 
   // Valida un premove simulando la cola completa en orden.
-  // Cada premove ocurre en TU turno (el rival movió entre cada jugada suya aunque no sabemos qué):
+  // Cada premove ocurre en TU turno (el rival moviÃ³ entre cada jugada suya aunque no sabemos quÃ©):
   // por eso se invierte el turno antes de cada jugada simulada; chess.js lo alterna al mover,
   // y nosotros lo forzamos de vuelta a tu color tras cada step.
   function premoveLegal(fromIdx, toIdx, promo) {
@@ -4303,8 +4317,8 @@
         if (!mv) return false; // cola previa rota (p. ej. pieza comida por el rival)
         if (!clone.load(flipFenTurn(clone.fen()))) return false; // devuelve el turno a tu color
       }
-      // Tras el flip inicial el clon está en tu color; cada move simulado alterna el turno y lo devolvemos al tuyo.
-      // No se invierte antes del movimiento propuesto: ya está en tu color.
+      // Tras el flip inicial el clon estÃ¡ en tu color; cada move simulado alterna el turno y lo devolvemos al tuyo.
+      // No se invierte antes del movimiento propuesto: ya estÃ¡ en tu color.
       var fromAlg = sqToAlgebraic(fromIdx);
       var toAlg = sqToAlgebraic(toIdx);
       var next;
@@ -4347,7 +4361,7 @@
     
     var cell = e.target.closest ? e.target.closest('.square') : null;
     if (!cell) {
-      // Clic fuera del tablero: cancelar premove en construcción
+      // Clic fuera del tablero: cancelar premove en construcciÃ³n
       if (!isLocalTurn() && S.settings.premove && S.premoveQueue.length > 0) {
         var last = S.premoveQueue[S.premoveQueue.length - 1];
         if (last && last.to === null) {
@@ -4359,8 +4373,8 @@
     }
     var sq = parseInt(cell.dataset.square, 10);
     var alg = sqToAlgebraic(sq);
-    // Pieza según posición visual: superpone la cola de premoves (FEN real queda ignorada para premove).
-    // Permite encadenar premoves sobre piezas ya pre-movidas (la casilla destino está vacía en la FEN real).
+    // Pieza segÃºn posiciÃ³n visual: superpone la cola de premoves (FEN real queda ignorada para premove).
+    // Permite encadenar premoves sobre piezas ya pre-movidas (la casilla destino estÃ¡ vacÃ­a en la FEN real).
     var piece = isLocalTurn()
       ? S.game.get(alg)
       : (computeVisualPieces(viewGame())[alg] || null);
@@ -4380,12 +4394,12 @@
       return;
     }
 
-    // No es turno local - manejar premove si está habilitado
+    // No es turno local - manejar premove si estÃ¡ habilitado
     if (!S.settings.premove) return;
 
     var isOwn = piece && piece.color === S.localColor;
 
-    // Auto-promoción (peón a última fila → reina); válido también en turno rival
+    // Auto-promociÃ³n (peÃ³n a Ãºltima fila â†’ reina); vÃ¡lido tambiÃ©n en turno rival
     function detectPromo(fromSq, toSq, fallback) {
       try {
         var fromAlg = sqToAlgebraic(fromSq), toAlg = sqToAlgebraic(toSq);
@@ -4398,16 +4412,16 @@
       return fallback || null;
     }
 
-    // Buscar el premove en construcción (último de la cola con to === null)
+    // Buscar el premove en construcciÃ³n (Ãºltimo de la cola con to === null)
     var buildingIdx = -1;
     for (var i = S.premoveQueue.length - 1; i >= 0; i--) {
       if (S.premoveQueue[i].to === null) { buildingIdx = i; break; }
     }
 
-    // Hay un premove en construcción (origen fijado, destino pendiente)
+    // Hay un premove en construcciÃ³n (origen fijado, destino pendiente)
     if (buildingIdx !== -1) {
       var building = S.premoveQueue[buildingIdx];
-      // Clic en una pieza propia distinta → re-seleccionar origen + iniciar arrastre
+      // Clic en una pieza propia distinta â†’ re-seleccionar origen + iniciar arrastre
       if (isOwn && sq !== building.from) {
         building.from = sq;
         building.promotion = null;
@@ -4415,13 +4429,13 @@
         markPremoveFromCell(sq);
         return;
       }
-      // Clic en la misma pieza origen → cancelar este premove
+      // Clic en la misma pieza origen â†’ cancelar este premove
       if (sq === building.from) {
         S.premoveQueue.splice(buildingIdx, 1);
         renderBoard();
         return;
       }
-      // Clic en cualquier otra casilla → fijar/actualizar destino y completar este premove
+      // Clic en cualquier otra casilla â†’ fijar/actualizar destino y completar este premove
       var promoFix = detectPromo(building.from, sq, building.promotion);
       if (!premoveLegal(building.from, sq, promoFix)) {
         showToast('Movimiento ilegal');
@@ -4433,9 +4447,9 @@
       return;
     }
 
-    // Sin premove en construcción: iniciar uno nuevo tocando una pieza propia
+    // Sin premove en construcciÃ³n: iniciar uno nuevo tocando una pieza propia
     if (isOwn) {
-      // Si estamos en jaque, los premoves se cancelan automáticamente (como en lichess/chess.com)
+      // Si estamos en jaque, los premoves se cancelan automÃ¡ticamente (como en lichess/chess.com)
       if (S.game.in_check()) {
         S.premoveQueue = [];
         renderBoard();
@@ -4447,10 +4461,10 @@
       return;
     }
 
-    // Clic en casilla vacía u otra pieza: nada (no limpiamos la cola, solo el en construcción)
+    // Clic en casilla vacÃ­a u otra pieza: nada (no limpiamos la cola, solo el en construcciÃ³n)
   }
 
-  // Marca visual ligera de la casilla origen de un premove en construcción (sin re-render).
+  // Marca visual ligera de la casilla origen de un premove en construcciÃ³n (sin re-render).
   // Se usa durante el gesto para no destruir el nodo bajo el puntero (evita pointercancel temprano).
   function markPremoveFromCell(sq) {
     var board = $('#board');
@@ -4466,12 +4480,12 @@
     drag.active = true;
     drag.from = sq;
     var alg = sqToAlgebraic(sq);
-    // Mirar primero la posición VISUAL (superpuesta con premoves):
-    // una pieza ya "movida" por un premove no existe en la FEN real, pero sí debe poder seguir arrastrándose.
+    // Mirar primero la posiciÃ³n VISUAL (superpuesta con premoves):
+    // una pieza ya "movida" por un premove no existe en la FEN real, pero sÃ­ debe poder seguir arrastrÃ¡ndose.
     var p = computeVisualPieces(viewGame())[alg] || S.game.get(alg);
     if (!p) { drag.active = false; drag.from = null; return; }
     var board = $('#board');
-    // Cachear el rectángulo del tablero una sola vez por arrastre
+    // Cachear el rectÃ¡ngulo del tablero una sola vez por arrastre
     drag.boardRect = board.getBoundingClientRect();
     var cell = board.querySelector('.square[data-square="' + sq + '"]');
     var size = cell ? cell.getBoundingClientRect().width : 60;
@@ -4503,7 +4517,7 @@
     if (!drag.active) return;
     // Movimiento directo sin rAF coalescing = 0 latencia percibida
     moveGhost(e.clientX, e.clientY);
-    e.preventDefault(); // evita scroll/selección
+    e.preventDefault(); // evita scroll/selecciÃ³n
   }
 
   function onDragEnd(e) {
@@ -4542,7 +4556,7 @@
           renderBoard();
           return;
         }
-        // Si hay un premove en construcción para esta misma pieza, completarlo
+        // Si hay un premove en construcciÃ³n para esta misma pieza, completarlo
         var buildingIdx = -1;
         for (var i = S.premoveQueue.length - 1; i >= 0; i--) {
           if (S.premoveQueue[i].to === null && S.premoveQueue[i].from === drag.from) {
@@ -4553,7 +4567,7 @@
           S.premoveQueue[buildingIdx].to = target;
           S.premoveQueue[buildingIdx].promotion = promo;
         } else {
-          // Añadir nuevo premove completado a la cola
+          // AÃ±adir nuevo premove completado a la cola
           S.premoveQueue.push({ from: drag.from, to: target, promotion: promo });
         }
       }
