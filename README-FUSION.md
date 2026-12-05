@@ -3,7 +3,7 @@
 ================================================================================
 CARPETA: B-Chess-Desktop-ELO-v2
 FECHA: 2026-12-04
-ESTADO: EXE v2.2.84 compilado (INSTALADOR\B-Chess-Desktop-2.2.84-Setup.exe)
+ESTADO: EXE v2.2.86 compilado (INSTALADOR\B-Chess-Desktop-2.2.86-Setup.exe)
 
 ================================================================================
 1. ¿QUÉ SE AGREGÓ?
@@ -37,7 +37,7 @@ El sistema ELO B-Chess v2.0 para Desktop (Electron/JS). Todas las nuevas carpeta
    └─ QR de emparejamiento: QR solo al crear sala, código corto no editable,
       código completo Firebase oculto, escáner conecta automáticamente
    └─ Exposición global: window.connectNet, window.savePublicHandle
-• service-worker.js         → VERSION v2.2.84, incluir JS nuevos en CORE
+• service-worker.js         → VERSION v2.2.86, incluir JS nuevos en CORE
 • package.json              → Dependencias jsqr, qrcode instaladas
 
 ================================================================================
@@ -116,7 +116,7 @@ PASO 6 — Ejecutar npm install jsqr qrcode (o usar node_modules existentes)
 ================================================================================
 • B-Chess-Desktop NO es repositorio git en la carpeta local.
 • El repo remoto es: https://github.com/ElalChico/B-Chess-Desktop
-• El EXE v2.2.84 está compilado en INSTALADOR\B-Chess-Desktop-2.2.84-Setup.exe
+• El EXE v2.2.86 está compilado en INSTALADOR\B-Chess-Desktop-2.2.84-Setup.exe
 • La versión portable está en INSTALADOR\win-unpacked\B-Chess Desktop.exe
 • Este README se ELIMINA una vez fusionado todo con la otra versión.
 ================================================================================
