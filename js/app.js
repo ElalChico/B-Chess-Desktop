@@ -1,4 +1,4 @@
-﻿/*
+/*
  * B-Chess V2 Â· LÃ³gica principal
  * Tablero con temas/piezas, reloj, IA (Stockfish/Atlas) y P2P (Firebase + WebRTC).
  * Sin sonido de colocaciÃ³n de pieza. Reloj siempre con sonidos lichess.

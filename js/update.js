@@ -1,4 +1,4 @@
-﻿/*
+/*
  * B-Chess Desktop Â· Actualizador
  * - Electron: autoUpdater nativo (GitHub Releases).
  * - Abre la pantalla #screen-update con novedades, progreso, error y botÃ³n para reinstalar.
