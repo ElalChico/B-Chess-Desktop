@@ -1,8 +1,8 @@
 /*
- * B-Chess Desktop · Sonidos
+ * B-Chess Desktop � Sonidos
  * Dos paquetes con los mismos sonidos del APK:
- *  - GM      → set gm_* (por defecto)
- *  - Clásico → set lichess/clásico (capture, check, checkmate…)
+ *  - GM      ? set gm_* (por defecto)
+ *  - Cl�sico ? set lichess/cl�sico (capture, check, checkmate.)
  * Nunca suena al seleccionar una pieza ni al soltarla.
  *
  * Reproduzco con un <Audio> nuevo por sonido: evita que un fallo puntual
@@ -89,7 +89,7 @@ window.BCHESS_SOUNDS = (function () {
   }
   function getVolume() { return Math.round(volume * 100); }
 
-  // Precarga básica (deja la música lista para el primer click)
+  // Precarga b�sica (deja la m�sica lista para el primer click)
   try {
     Object.keys(files).forEach(function (k) {
       var a = new Audio(base + files[k]);

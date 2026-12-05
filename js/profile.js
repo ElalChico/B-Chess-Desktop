@@ -1,7 +1,7 @@
 /*
- * B-Chess V2 · Perfil e historial (estilo Instagram, 100 % local)
+ * B-Chess V2 � Perfil e historial (estilo Instagram, 100 % local)
  * Guarda partidas en localStorage['bchess-v2-games'] y datos de perfil en
- * localStorage['bchess-v2-profile']. El futuro mensaje PROFILE P2P usará este modelo.
+ * localStorage['bchess-v2-profile']. El futuro mensaje PROFILE P2P usar� este modelo.
  */
 window.BCHESS_PROFILE = (function () {
   'use strict';
@@ -19,8 +19,8 @@ window.BCHESS_PROFILE = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  // El identificador público es el nombre de usuario (sin @).
-  // Permite letras, números, espacios, y símbolos: _ - . ( ) !
+  // El identificador p�blico es el nombre de usuario (sin @).
+  // Permite letras, n�meros, espacios, y s�mbolos: _ - . ( ) !
   function cleanHandle(raw) {
     var h = String(raw == null ? '' : raw).trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_.()! -]/g, '');
     return h.slice(0, 24);
@@ -177,7 +177,7 @@ window.BCHESS_PROFILE = (function () {
     renderGrid(document.getElementById('profile-games-grid'), document.getElementById('profile-empty'), filters.profile);
     var historyGrid = document.getElementById('history-grid');
     if (historyGrid) renderGrid(historyGrid, document.getElementById('history-empty'), 'all');
-    if (window.showToast) window.showToast(favorite ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+    if (window.showToast) window.showToast(favorite ? 'A�adido a favoritos' : 'Eliminado de favoritos');
   }
 
   function toggleFavorite(gameId) {
@@ -316,7 +316,7 @@ window.BCHESS_PROFILE = (function () {
     return wrap;
   }
 
-  // ================= Tarjetas / cuadrícula =================
+  // ================= Tarjetas / cuadr�cula =================
   function formatDate(iso) {
     try {
       var d = new Date(iso);
@@ -375,7 +375,7 @@ window.BCHESS_PROFILE = (function () {
     });
 
     if (viewMode === 'list') {
-      // Fila compacta tipo lista del explorador: una línea con resultado, lado,
+      // Fila compacta tipo lista del explorador: una l�nea con resultado, lado,
       // jugadores (ganador verde / perdedor rojo), modo y fecha.
       var myColor = myColorOf(record);
       var winnerColor = record.result === '1-0' ? 'w' : (record.result === '0-1' ? 'b' : null);
@@ -387,13 +387,13 @@ window.BCHESS_PROFILE = (function () {
       var row = document.createElement('span');
       row.className = 'lrow-main';
       row.innerHTML =
-        '<span class="lrow-side" title="' + (myColor === 'w' ? 'Jugaste con blancas' : 'Jugaste con negras') + '">' + (myColor === 'w' ? '♔' : '♚') + '</span>' +
+        '<span class="lrow-side" title="' + (myColor === 'w' ? 'Jugaste con blancas' : 'Jugaste con negras') + '">' + (myColor === 'w' ? '?' : '?') + '</span>' +
         '<span class="lrow-line">' +
           nameSpan(record.white || 'Blancas', 'w') +
           '<span class="lrow-vs">vs</span>' +
           nameSpan(record.black || 'Negras', 'b') +
         '</span>' +
-        '<span class="lrow-mode">' + (record.mode === 'online' ? 'En línea' : 'vs IA') + '</span>' +
+        '<span class="lrow-mode">' + (record.mode === 'online' ? 'En l�nea' : 'vs IA') + '</span>' +
         '<span class="game-card-date">' + escapeHtml(formatDate(record.date)) + '</span>';
       row.appendChild(fav);
 
@@ -404,14 +404,14 @@ window.BCHESS_PROFILE = (function () {
 
       var footer = document.createElement('div');
       footer.className = 'game-card-footer';
-      var modeLabel = record.mode === 'online' ? 'En línea' : 'vs IA';
+      var modeLabel = record.mode === 'online' ? 'En l�nea' : 'vs IA';
       
-      // Mostrar quién jugó con quién y el color del ganador/perdedor
+      // Mostrar qui�n jug� con qui�n y el color del ganador/perdedor
       var myColor = myColorOf(record);
       var whiteName = escapeHtml(record.white || 'Blancas');
       var blackName = escapeHtml(record.black || 'Negras');
       
-      // Aplicar colores según el resultado
+      // Aplicar colores seg�n el resultado
       // Ganador verde, perdedor rojo
       var winnerColor = record.result === '1-0' ? 'w' : (record.result === '0-1' ? 'b' : null);
       
@@ -543,13 +543,13 @@ window.BCHESS_PROFILE = (function () {
     var rows = [
       ['% Victorias', '<span class="stat-indicator ' + wrCls + '">' + stats.winRate + '%</span>'],
       ['vs IA', series(stats.ai)],
-      ['En línea', series(stats.online)],
+      ['En l�nea', series(stats.online)],
       ['Mejor racha', streak(stats.bestStreak)],
       ['Racha actual', streak(stats.currentStreak)],
       ['Movimientos totales', '<span class="stat-indicator">' + stats.totalMoves + '</span>'],
       ['Media por partida', '<span class="stat-indicator">' + (stats.total ? Math.round(stats.totalMoves / stats.total) : 0) + '</span>']
     ];
-    // Resumen compacto: todo cabe en un cuadrito pequeño (no una tabla ancha)
+    // Resumen compacto: todo cabe en un cuadrito peque�o (no una tabla ancha)
     table.className = 'stats-summary-box';
     table.innerHTML = rows.map(function (r) {
       return '<div class="stats-summary-row">' +
@@ -586,12 +586,12 @@ window.BCHESS_PROFILE = (function () {
     if (which === 'favorites') {
       renderFavoritesGrid();
     }
-    // El rail de navegación refleja la pestaña visible (Perfil vs Estadísticas)
+    // El rail de navegaci�n refleja la pesta�a visible (Perfil vs Estad�sticas)
     try { if (window.__updateRailActive) window.__updateRailActive(); } catch (e) {}
   }
 
   function refreshProfile() {
-    // Siempre mostrar la pestaña "Partidas" al abrir el perfil
+    // Siempre mostrar la pesta�a "Partidas" al abrir el perfil
     setProfileTab('games');
     var profile = getProfile();
     var games = getGames();
@@ -606,7 +606,7 @@ window.BCHESS_PROFILE = (function () {
     var handle = document.getElementById('profile-handle');
     if (handle) handle.textContent = profile.handle;
     var bio = document.getElementById('profile-bio');
-    if (bio) bio.textContent = profile.bio || 'Sin bio todavía. Pulsa «Editar perfil» para añadir una.';
+    if (bio) bio.textContent = profile.bio || 'Sin bio todav�a. Pulsa �Editar perfil� para a�adir una.';
 
     renderProfileStats(stats);
     renderStatsPanel(stats);
@@ -623,7 +623,7 @@ window.BCHESS_PROFILE = (function () {
   }
 
   // ================= ELO de B-Chess (Glicko-2 local) =================
-  // Identificador estable: no depende del @handle, así el ELO se conserva
+  // Identificador estable: no depende del @handle, as� el ELO se conserva
   // aunque el usuario cambie su nombre.
   var LOCAL_PLAYER_ID = 'local_player';
 
@@ -687,15 +687,15 @@ window.BCHESS_PROFILE = (function () {
     }
 
     if (calibrating) {
-      // Calibración silenciosa: NO mostrar ningún número falso ni el badge.
-      ratingEl.textContent = '· · ·';
-      rdEl.textContent = 'Calibrando…';
+      // Calibraci�n silenciosa: NO mostrar ning�n n�mero falso ni el badge.
+      ratingEl.textContent = '� � �';
+      rdEl.textContent = 'Calibrando.';
       rdEl.style.color = 'var(--muted)';
-      gamesEl.textContent = stats.total + '/' + CALIBRATION_THRESHOLD + ' partidas de calibración';
+      gamesEl.textContent = stats.total + '/' + CALIBRATION_THRESHOLD + ' partidas de calibraci�n';
       if (badgeEl) {
         badgeEl.textContent = 'calibrando';
         badgeEl.classList.add('is-empty');
-        badgeEl.title = 'Tu ELO de B-Chess se está calibrando en silencio.';
+        badgeEl.title = 'Tu ELO de B-Chess se est� calibrando en silencio.';
         badgeEl.setAttribute('aria-label', 'Calibrando ELO de B-Chess');
       }
       return;
@@ -705,7 +705,7 @@ window.BCHESS_PROFILE = (function () {
       // ELO de B-Chess (ya calibrado)
       ratingEl.textContent = info.rating;
       var isProv = info.rd > 100;
-      rdEl.textContent = isProv ? '(provisional ±' + info.rd + ')' : '(estable ±' + info.rd + ')';
+      rdEl.textContent = isProv ? '(provisional �' + info.rd + ')' : '(estable �' + info.rd + ')';
       rdEl.style.color = isProv ? 'var(--warn)' : 'var(--ok-strong)';
       gamesEl.textContent = stats.total + ' partidas';
       if (badgeEl) {
@@ -716,34 +716,34 @@ window.BCHESS_PROFILE = (function () {
       }
       maybeShowCalibrationNotice(info.rating);
     } else {
-      ratingEl.textContent = '—';
+      ratingEl.textContent = '-';
       rdEl.textContent = '(sin rating)';
       rdEl.style.color = 'var(--muted)';
       gamesEl.textContent = '';
       if (badgeEl) {
-        badgeEl.textContent = 'ELO —';
+        badgeEl.textContent = 'ELO -';
         badgeEl.classList.add('is-empty');
-        badgeEl.title = 'Tu ELO de B-Chess todavía no está disponible';
+        badgeEl.title = 'Tu ELO de B-Chess todav�a no est� disponible';
       }
     }
   }
 
-  // Aviso flotante: aparece solo las 1-2 primeras veces que el ELO está disponible
+  // Aviso flotante: aparece solo las 1-2 primeras veces que el ELO est� disponible
   function maybeShowCalibrationNotice(rating) {
     try {
       var KEY = 'bchess-calibration-notice-count';
       var count = parseInt(localStorage.getItem(KEY) || '0', 10);
-      if (count >= 2) return; // máximo 2 avisos
+      if (count >= 2) return; // m�ximo 2 avisos
       var el = document.createElement('div');
       el.className = 'calibration-toast';
       el.setAttribute('role', 'status');
       el.innerHTML =
         '<div class="calibration-toast-inner">' +
-          '<div class="calibration-toast-icon">🏆</div>' +
+          '<div class="calibration-toast-icon">??</div>' +
           '<div class="calibration-toast-body">' +
-            '<strong>¡Calibración completada!</strong>' +
+            '<strong>�Calibraci�n completada!</strong>' +
             '<span>Hemos asignado tu <b>ELO B-Chess</b>: <strong>' + rating + '</strong>.</span>' +
-            '<small>Se ha calculado a partir de tus partidas (calibración silenciosa). A partir de ahora tu rating sube y baja según tus resultados. Puedes verlo siempre en tu perfil.</small>' +
+            '<small>Se ha calculado a partir de tus partidas (calibraci�n silenciosa). A partir de ahora tu rating sube y baja seg�n tus resultados. Puedes verlo siempre en tu perfil.</small>' +
             '<button class="calibration-toast-close" aria-label="Entendido">Entendido</button>' +
           '</div>' +
         '</div>';
@@ -789,13 +789,13 @@ window.BCHESS_PROFILE = (function () {
     var resultEl = document.getElementById('sg-result');
     if (resultEl) {
       var label = resultLabel(record);
-      resultEl.textContent = label + ' · ' + record.result;
+      resultEl.textContent = label + ' � ' + record.result;
       resultEl.className = 'sg-result ' + record.myResult;
     }
     var sub = document.getElementById('sg-sub');
     if (sub) {
-      var modeLabel = record.mode === 'online' ? 'En línea' : 'vs IA';
-      sub.textContent = modeLabel + ' · ' + opponentName(record, profile) + ' · ' + formatDate(record.date) + (record.reason ? ' · ' + record.reason : '');
+      var modeLabel = record.mode === 'online' ? 'En l�nea' : 'vs IA';
+      sub.textContent = modeLabel + ' � ' + opponentName(record, profile) + ' � ' + formatDate(record.date) + (record.reason ? ' � ' + record.reason : '');
     }
     var moves = document.getElementById('sg-moves');
     if (moves) moves.innerHTML = moveRowsHtml(record.movesSan || extractSansFromPgn(record.pgn), myColorOf(record));
@@ -889,7 +889,7 @@ window.BCHESS_PROFILE = (function () {
     if (input) input.value = '';
   }
 
-  // ================= Perfil de oponente (modal pequeño + detallado) =================
+  // ================= Perfil de oponente (modal peque�o + detallado) =================
 
   function isStockfishName(str) {
     var s = String(str == null ? '' : str).trim().toLowerCase();
@@ -976,8 +976,8 @@ window.BCHESS_PROFILE = (function () {
       return '<div class="opp-game-row">' +
         '<span class="opp-game-badge ' + cls + '">' + label + '</span>' +
         '<span class="opp-game-info"><b>' + escapeHtml(opp) + '</b>' +
-          '<small>' + escapeHtml(String(g.t || '')) + (date ? ' · ' + escapeHtml(date) : '') + (diff ? ' · ' + escapeHtml(diff) : '') +
-            ' · ' + (parseInt(g.n, 10) || 0) + ' movs.</small>' +
+          '<small>' + escapeHtml(String(g.t || '')) + (date ? ' � ' + escapeHtml(date) : '') + (diff ? ' � ' + escapeHtml(diff) : '') +
+            ' � ' + (parseInt(g.n, 10) || 0) + ' movs.</small>' +
         '</span>' +
         '<span class="opp-game-result">' + escapeHtml(String(g.res || '')) + '</span>' +
       '</div>';
@@ -989,11 +989,11 @@ window.BCHESS_PROFILE = (function () {
     record.lw = record.myResult === 'win';
     if (record.myResult === 'draw') record.lw = 'draw';
     record.opp = record.opponentName || record.opp || 'Rival';
-    record.t = record.mode === 'online' ? 'En línea' : 'vs IA';
+    record.t = record.mode === 'online' ? 'En l�nea' : 'vs IA';
     record.n = Array.isArray(record.movesSan) ? record.movesSan.length : (record.moves | 0) || 0;
     record.res = record.result || '';
     record.d = record.date || '';
-    record.dif = record.mode === 'ai' ? 'IA' : (record.mode === 'online' ? 'En línea' : '');
+    record.dif = record.mode === 'ai' ? 'IA' : (record.mode === 'online' ? 'En l�nea' : '');
     return record;
   }
 
@@ -1074,7 +1074,7 @@ window.BCHESS_PROFILE = (function () {
     var display = String(remote.name || 'Rival').trim() || 'Rival';
     var photo = remote.photo || null;
     // Determinar si el oponente es motor
-    var subtitle = /^stockfish$/i.test(display) ? 'Motor de ajedrez' : (remote.handle ? ('@' + remote.handle) : 'Rival en línea');
+    var subtitle = /^stockfish$/i.test(display) ? 'Motor de ajedrez' : (remote.handle ? ('@' + remote.handle) : 'Rival en l�nea');
     var games = Array.isArray(remote.games) ? remote.games : [];
     fillOpponentModals(display, photo, subtitle, games);
     var modal = document.getElementById('opponent-profile-modal');
@@ -1090,7 +1090,7 @@ window.BCHESS_PROFILE = (function () {
     var hisGames = [];
 
     if (isEngine) {
-      // Todos los juegos vs IA (modo 'ai'), o vs Stockfish explícitamente
+      // Todos los juegos vs IA (modo 'ai'), o vs Stockfish expl�citamente
       hisGames = games.filter(function (g) { return g.mode === 'ai'; });
     } else {
       hisGames = games.filter(function (g) {
@@ -1100,9 +1100,9 @@ window.BCHESS_PROFILE = (function () {
       });
     }
 
-    // Foto: Stockfish → icono del motor; humano → null (sin foto conocida)
+    // Foto: Stockfish ? icono del motor; humano ? null (sin foto conocida)
     var photo = isEngine ? stockfishAvatarUrl() : null;
-    var subtitle = isEngine ? 'Motor de ajedrez' : 'Rival en línea';
+    var subtitle = isEngine ? 'Motor de ajedrez' : 'Rival en l�nea';
     fillOpponentModals(display, photo, subtitle, hisGames);
     var modal = document.getElementById('opponent-profile-modal');
     if (modal) modal.classList.add('show');
@@ -1201,7 +1201,7 @@ window.BCHESS_PROFILE = (function () {
     var confirm = document.getElementById('import-confirm');
     if (!prev || !confirm) return;
     prev.textContent = importState.records.length
-      ? importState.records.length + ' partidas detectadas · ' + importState.fresh.length + ' nuevas (' + (importState.records.length - importState.fresh.length) + ' duplicadas)'
+      ? importState.records.length + ' partidas detectadas � ' + importState.fresh.length + ' nuevas (' + (importState.records.length - importState.fresh.length) + ' duplicadas)'
       : 'No se detectaron partidas en ese contenido.';
     confirm.disabled = importState.fresh.length === 0;
     confirm.textContent = 'Importar ' + importState.fresh.length + ' partidas';
@@ -1412,13 +1412,13 @@ window.BCHESS_PROFILE = (function () {
     // Reset stats button
     var resetStats = document.getElementById('btn-reset-stats');
     if (resetStats) resetStats.addEventListener('click', function () {
-      if (confirm('Esto borrará TODAS las partidas guardadas y reiniciará las estadísticas. ¿Continuar?')) {
+      if (confirm('Esto borrar� TODAS las partidas guardadas y reiniciar� las estad�sticas. �Continuar?')) {
         localStorage.removeItem('bchess-v2-games');
         localStorage.removeItem('bchess-v2-profile');
         // Reiniciar perfil por defecto
         var def = { handle: '@jugador', name: 'jugador', bio: '', avatar: null };
         localStorage.setItem('bchess-v2-profile', JSON.stringify(def));
-        if (window.showToast) window.showToast('Estadísticas y historial borrados');
+        if (window.showToast) window.showToast('Estad�sticas y historial borrados');
         refreshProfile();
         refreshHistory();
         if (window.BCHESS_STATS) window.BCHESS_STATS.render([], def);
@@ -1434,7 +1434,7 @@ window.BCHESS_PROFILE = (function () {
       });
     });
 
-    // Botón de importar historial
+    // Bot�n de importar historial
     var importBtn = document.getElementById('btn-import-history');
     if (importBtn) importBtn.addEventListener('click', openImportModal);
   }

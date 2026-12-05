@@ -1,15 +1,15 @@
 /*
- * B-Chess V2 · Piezas y temas del tablero
+ * B-Chess V2 � Piezas y temas del tablero
  * 13 sets SVG de Lichess + 3 sets PNG propios.
  * Los SVG se generaron desde los VectorDrawable de Android con tools/convert_vector_drawables.py
  */
 window.BCHESS_PIECES = {
   sets: [
-    { id: 'cburnett', es: 'Clásico', en: 'Classic', kind: 'svg' },
+    { id: 'cburnett', es: 'Cl�sico', en: 'Classic', kind: 'svg' },
     { id: 'alpha', es: 'Alpha', en: 'Alpha', kind: 'svg' },
     { id: 'anarcandy', es: 'Anarcandy', en: 'Anarcandy', kind: 'svg' },
     { id: 'anarcandywhite', es: 'Anarcandy Blanco', en: 'Anarcandy White', kind: 'svg' },
-    { id: 'companion', es: 'Cómplice', en: 'Companion', kind: 'svg' },
+    { id: 'companion', es: 'C�mplice', en: 'Companion', kind: 'svg' },
     { id: 'horsey', es: 'Horsey', en: 'Horsey', kind: 'svg' },
     { id: 'leipzig', es: 'Leipzig', en: 'Leipzig', kind: 'svg' },
     { id: 'merida', es: 'Merida', en: 'Merida', kind: 'svg' },

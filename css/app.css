@@ -281,7 +281,7 @@ body {
   50% { opacity: .5; transform: scale(1.2); }
 }
 
-/* ---- Online: barra de estado de conexión (antenas) ---- */
+/* ---- Online: barra de estado de conexi�n (antenas) ---- */
 .conn-status-bar {
   display: flex; align-items: stretch; justify-content: center; gap: 12px;
   margin: 2px 0 12px; padding: 8px 10px;
@@ -344,7 +344,7 @@ body {
 .conn-mode-sub { font-size: 10px; color: var(--muted); }
 .conn-mode-soon { opacity: .55; cursor: default; }
 /* "Seleccionado" solo marca el modo elegido con un borde neutro:
-   el color verde/ámbar/rojo/gris lo decide el estado real de conexión. */
+   el color verde/�mbar/rojo/gris lo decide el estado real de conexi�n. */
 .conn-mode-active {
   background: var(--panel-3);
   border-color: #5a6157;
@@ -355,7 +355,7 @@ body {
 .conn-mode-active .conn-mode-sub { color: var(--muted); }
 .conn-mode:not(.conn-mode-soon):hover { border-color: #7d857b; }
 
-/* ---- LAN: panel de conexión ---- */
+/* ---- LAN: panel de conexi�n ---- */
 .lan-panel { margin-top: 14px; padding: 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
 .lan-ips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
 .lan-ip-chip {
@@ -378,7 +378,7 @@ body {
 .online-tile-title { font-size: 13px; font-weight: 800; letter-spacing: .3px; }
 .online-tile-sub { font-size: 10px; color: var(--muted); line-height: 1.3; }
 
-/* ---- Inputs de código ---- */
+/* ---- Inputs de c�digo ---- */
 .code-row { display: flex; gap: 8px; align-items: center; }
 .code-row .code-input { flex: 1; font-family: var(--font-mono); font-size: 18px; letter-spacing: 4px; text-transform: uppercase; font-weight: 700; }
 .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
@@ -396,7 +396,7 @@ body {
 .switch input:focus + .switch-slider { box-shadow: 0 0 0 3px rgba(111,174,143,.25); }
 .create-code-hint { font-size: 11px; margin-top: 6px; }
 
-/* ---- Resumen de configuración en el lobby ---- */
+/* ---- Resumen de configuraci�n en el lobby ---- */
 .lobby-config-summary {
   margin: 12px 0; padding: 10px 12px; border-radius: 8px;
   background: var(--panel-3); border: 1px solid var(--line);
@@ -435,7 +435,7 @@ body {
 .lobby-quick-links { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
 .lobby-quick-links .btn { opacity: .9; }
 
-/* ===== Tarjeta de rival conectado (pantalla Conexión) ===== */
+/* ===== Tarjeta de rival conectado (pantalla Conexi�n) ===== */
 .online-remote-card {
   display: flex; align-items: center; gap: 12px; margin: 14px 0;
   padding: 12px 14px; border-radius: 14px;
@@ -516,7 +516,7 @@ body {
 .preview-board .sq.dark { background: var(--sq-dark); }
 .preview-board .sq img { width: 75%; height: 75%; object-fit: contain; aspect-ratio: 1; }
 .preview-board .sq img[src*="/nuestras/"] { width: 65%; height: 65%; object-fit: contain; aspect-ratio: 1; }
-/* Vista previa refleja los ajustes: último movimiento, legales, jaque y coordenadas */
+/* Vista previa refleja los ajustes: �ltimo movimiento, legales, jaque y coordenadas */
 .preview-board .sq { position: relative; }
 .preview-board .sq.last-move::after { content: ''; position: absolute; inset: 0; background: var(--sq-move); pointer-events: none; }
 .preview-board .sq.legal::before {
@@ -536,7 +536,7 @@ body {
 .piece-grid, .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .theme-grid { grid-template-columns: repeat(3, 1fr); }
 
-/* --- Ajustes compactos: rejilla de piezas densa (botones pequeños) --- */
+/* --- Ajustes compactos: rejilla de piezas densa (botones peque�os) --- */
 .settings-controls #piece-set-grid { 
   display: grid; 
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); 
@@ -643,7 +643,7 @@ body {
   width: 100%;
   margin: 0 auto;
 }
-/* Orden explícito: rival arriba (0), tablero centro (1), jugador local abajo (2) */
+/* Orden expl�cito: rival arriba (0), tablero centro (1), jugador local abajo (2) */
 #card-them { order: 0; }
 .board-column { order: 1; }
 #card-us { order: 2; }
@@ -825,7 +825,7 @@ body {
 .promotion-options button {
   width: 72px; height: 72px; border: 1px solid var(--line-2);
   border-radius: 8px; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .05s;
-  /* background se asigna inline en showPromotionModal según color de pieza */
+  /* background se asigna inline en showPromotionModal seg�n color de pieza */
 }
 .promotion-options button:hover { border-color: var(--accent); box-shadow: 0 0 12px rgba(111,174,143,.25); }
 .promotion-options button:active { transform: scale(.97); }
@@ -850,7 +850,7 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
   max-width: 50vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ===== Barra lateral — sólida y estable en toda la aplicación ===== */
+/* ===== Barra lateral - s�lida y estable en toda la aplicaci�n ===== */
 .side-rail {
   width: 60px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
   gap: 6px; padding: 10px 6px; border-right: 1px solid var(--line);
@@ -917,7 +917,7 @@ body:has(#screen-lobby.active) .side-rail {
   transition: none !important;
 }
 
-/* Modos intencionales donde sí se oculta (pantalla completa al jugar) */
+/* Modos intencionales donde s� se oculta (pantalla completa al jugar) */
 body.fullscreen .side-rail { display: flex !important; }
 body.full-board .side-rail { display: none !important; }
 .rail-btn {
@@ -944,7 +944,7 @@ body.full-board .side-rail { display: none !important; }
 .rail-btn:hover .rail-tip, .rail-btn:focus-visible .rail-tip { opacity: 1; }
 .rail-edit { color: var(--muted); }
 
-/* Antena de estado de conexión */
+/* Antena de estado de conexi�n */
 .rail-antenna {
   position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--line-2); border: 1px solid rgba(0, 0, 0, 0.6); pointer-events: none;
@@ -971,8 +971,8 @@ body.full-board .side-rail { display: none !important; }
   50% { box-shadow: 0 0 0 4px rgba(224, 82, 82, 0); }
 }
 
-/* ===== Animación de conexión P2P: gato vectorial, sin fondo ni píxeles ===== */
-/* Fondo completamente negro para TODOS los estados (éxito, fallo, conectando) */
+/* ===== Animaci�n de conexi�n P2P: gato vectorial, sin fondo ni p�xeles ===== */
+/* Fondo completamente negro para TODOS los estados (�xito, fallo, conectando) */
 .conn-anim {
   position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center;
   background: #000;  /* Negro puro, sin transparencia */
@@ -999,7 +999,7 @@ body.full-board .side-rail { display: none !important; }
 .conn-anim-close:active { transform: scale(.92); }
 .conn-anim-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* Gato SVG: líneas suaves, animación fluida, sin caja de fondo */
+/* Gato SVG: l�neas suaves, animaci�n fluida, sin caja de fondo */
 .conn-cat-sprite {
   width: 200px; height: 182px;
   display: flex; align-items: center; justify-content: center;
@@ -1009,7 +1009,7 @@ body.full-board .side-rail { display: none !important; }
 }
 .cat-vector { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 20px rgba(0,0,0,.5)); }
 
-/* Éxito: GIF del gatito Wi-Fi sobre fondo negro puro (#000) */
+/* �xito: GIF del gatito Wi-Fi sobre fondo negro puro (#000) */
 .cat-gif, .cat-gif-lost { display: none; }
 .conn-anim.success .cat-gif,
 .conn-anim.static-red .cat-gif-lost {
@@ -1060,7 +1060,7 @@ body.full-board .side-rail { display: none !important; }
 .conn-anim-label { font-size: 22px; font-weight: 800; letter-spacing: .5px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
 .conn-anim-sub { font-size: 13px; color: #aaa; letter-spacing: .3px; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 
-/* Éxito: verde */
+/* �xito: verde */
 .conn-anim.success .conn-anim-label { color: #9fe0ba; }
 .conn-anim.success .conn-anim-sub { color: #7fd0a0; }
 /* Conectando: amarillo */
@@ -1095,7 +1095,7 @@ body.full-board .side-rail { display: none !important; }
 
 /* ===== Perfil ===== */
 .profile-screen { max-width: 100%; margin-left: 0; padding-left: 0; box-sizing: border-box; }
-/* Cuando el panel de estadísticas está visible: usar todo el ancho disponible */
+/* Cuando el panel de estad�sticas est� visible: usar todo el ancho disponible */
 .profile-screen:has(#profile-stats-panel:not(.hidden)) { max-width: 100%; }
 /* Ajustar contenido de perfil/historial para no quedar tapado por side-rail */
 #screen-profile.active, #screen-history.active {
@@ -1174,7 +1174,7 @@ body.full-board .side-rail { display: none !important; }
 .game-card-badge.loss { background: #f85149; color: #000; }
 .game-card-badge.draw { background: #2b2510; border-color: #5f5423; color: #dbc46a; }
 
-/* Alfiler de favoritos en tarjetas de partidas (más grande) */
+/* Alfiler de favoritos en tarjetas de partidas (m�s grande) */
 .game-card-fav {
   display: inline-flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; margin-left: auto; flex-shrink: 0;
@@ -1199,7 +1199,7 @@ body.full-board .side-rail { display: none !important; }
 .game-card-mode { display: none; }
 .game-card-opp { font-size: 9px; font-weight: 700; color: #eef1f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
 .game-card-date { font-size: 8px; color: rgba(255,255,255,.65); margin-left: auto; line-height: 1.2; white-space: nowrap; }
-/* Nombres con color según ganador/perdedor */
+/* Nombres con color seg�n ganador/perdedor */
 .winner-name { color: #a8d8be; }
 .loser-name { color: #e8a5a0; }
 
@@ -1207,7 +1207,7 @@ body.full-board .side-rail { display: none !important; }
 
 .stats-panel { max-width: 100%; }
 .stats-panel .stats-table { margin-bottom: 18px; }
-/* Todas las tarjetas con el mismo tamaño: la rejilla estira a la altura de la más grande */
+/* Todas las tarjetas con el mismo tama�o: la rejilla estira a la altura de la m�s grande */
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; grid-auto-rows: 1fr; width: 100%; }
 .chart-block { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 12px; min-width: 0; display: flex; flex-direction: column; height: 100%; transition: border-color .2s ease; }
 .chart-block:hover { border-color: var(--line-2); }
@@ -1428,7 +1428,7 @@ body.full-board .side-rail { display: none !important; }
 #screen-home.active.welcome-seen .home-welcome { display: none; }
 #screen-home.active.welcome-seen .home-quick-actions { display: flex !important; }
 
-/* Home screen - compacto con flexbox, menos expansión vertical */
+/* Home screen - compacto con flexbox, menos expansi�n vertical */
 .home-welcome {
   width: 100%;
   max-width: 600px;
@@ -1747,7 +1747,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
 /* ===== Profile edit modal larger ===== */
 .profile-edit { width: min(90vw, 580px); max-width: 580px; }
 
-/* ===== Chart descriptions: fuente distinta + colores por gráfico ===== */
+/* ===== Chart descriptions: fuente distinta + colores por gr�fico ===== */
 .chart-desc { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 10px; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0.3px; margin-left: 6px; opacity: 0.9; }
 .chart-block[data-chart="chart-summary"] .chart-desc { color: #aec0d9; font-weight: 600; }
 .chart-block[data-chart="chart-flow"] .chart-desc { color: #d9c46a; font-weight: 600; }
@@ -1905,7 +1905,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
 .end-option-highlight:hover { border-color: #ffe08a !important; }
 .end-option.hidden { display: none !important; }
 
-/* Botón cerrar: estilo neutro, destacado */
+/* Bot�n cerrar: estilo neutro, destacado */
 .btn-end-close {
   width: 100% !important; margin-top: 14px !important;
   background: linear-gradient(180deg, #23262f 0%, #1c1e26 100%) !important;
@@ -1918,7 +1918,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
   box-shadow: 0 0 14px rgba(111,174,143,.15);
 }
 
-/* ===== Perfil: card hermoso (elevado, sin brillo/neón) ===== */
+/* ===== Perfil: card hermoso (elevado, sin brillo/ne�n) ===== */
 .profile-card {
   display: flex !important; flex-direction: column !important; gap: 16px !important;
   padding: 30px 24px !important;
@@ -1931,7 +1931,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
   transition: transform .25s ease !important;
 }
 .profile-card:hover { transform: translateY(-3px) !important; }
-/* Esquinas tipo HUD: corchetes de calibración (TL y BR) */
+/* Esquinas tipo HUD: corchetes de calibraci�n (TL y BR) */
 .profile-card::before, .profile-card::after {
   content: '' !important; position: absolute !important; width: 46px !important; height: 46px !important;
   border: 2px solid #3d434f !important; background: transparent !important; -webkit-mask: none !important; mask: none !important; padding: 0 !important;
@@ -1964,7 +1964,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
   border-left: 2px solid #2e323c; padding-left: 12px; min-height: 18px;
 }
 
-/* Franja de estadísticas — mejorada */
+/* Franja de estad�sticas - mejorada */
 .profile-stats {
   display: flex !important; gap: 0 !important; margin-top: 14px !important;
   padding: 0 !important; border-top: none !important;
@@ -1982,7 +1982,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
 .profile-stats .stat.loss b { color: #e0a396 !important; }
 .profile-stats .stat.total b { color: #aec0d9 !important; }
 
-/* Botón editar perfil: angular, sobrio */
+/* Bot�n editar perfil: angular, sobrio */
 #btn-edit-profile {
   border-radius: 8px !important; border: 1px solid #2b2e36 !important; color: #a9afba !important;
   width: 40px !important; height: 40px !important; font-size: 16px !important;
@@ -2003,7 +2003,7 @@ body.fullscreen .game-panel { max-height: calc(100dvh - 20px); }
 .games-grid.view-compact .game-card-badge { font-size: 7px; padding: 1px 5px; }
 /* Vista lista: ver el bloque nuevo al final del archivo (filas compactas tipo explorador) */
 
-/* ===== Avatar del perfil: redondo (override del octógono HUD) ===== */
+/* ===== Avatar del perfil: redondo (override del oct�gono HUD) ===== */
 .profile-avatar {
   clip-path: none !important;
   border-radius: 50% !important;
@@ -2039,7 +2039,7 @@ body.full-board .game-wrap { grid-template-columns: minmax(0, 1fr) !important; h
 body.full-board .game-panel { display: none !important; }
 body.full-board .game-main {
   display: grid;
-  /* Relojes a izquierda, tablero a derecha con separación */
+  /* Relojes a izquierda, tablero a derecha con separaci�n */
   grid-template-columns: minmax(96px, 140px) minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: 14px;
@@ -2066,7 +2066,7 @@ body.full-board .board-frame {
 }
 body.full-board .game-actions { display: none !important; }
 
-/* Si por alguna vía quedan ambos modos activos, que el layout no encoja el tablero */
+/* Si por alguna v�a quedan ambos modos activos, que el layout no encoja el tablero */
 body.fullscreen.full-board .game-main,
 body.full-board.full-screen .game-main {
   width: 100%;
@@ -2076,7 +2076,7 @@ body.full-board.full-screen .game-main {
 .full-board-exit { position: fixed; top: 14px; right: 14px; z-index: 50; width: 44px; height: 44px; border-radius: 10px; background: rgba(16,16,18,.78); border: 1px solid var(--line-2); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.5); transition: background-color .15s, border-color .15s; }
 .full-board-exit:hover { background: rgba(28,32,38,.92); border-color: var(--line-2); }
 .full-board-exit svg { width: 18px; height: 18px; }
-/* ===== Botón Pantalla completa/Fullscreen toggle ===== */
+/* ===== Bot�n Pantalla completa/Fullscreen toggle ===== */
 .fullscreen-toggle { gap: 8px; padding: 6px 10px 6px 8px; cursor: pointer; color: var(--text); transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s; }
 .fullscreen-toggle .fullscreen-enter, .fullscreen-toggle .fullscreen-exit { width: 16px; height: 16px; flex: 0 0 auto; }
 .fullscreen-toggle .fullscreen-exit { display: none; }
@@ -2100,7 +2100,7 @@ body.fullscreen #btn-fullscreen-game .fullscreen-exit { display: block !importan
 
 
 body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game { color: #9fe0ba !important; border-color: rgba(159,224,186,.6) !important; }
-/* ===== Pantalla dedicada: Actualización ===== */
+/* ===== Pantalla dedicada: Actualizaci�n ===== */
 #screen-update.active { overflow-y: auto !important; display: flex; justify-content: center; align-items: flex-start; padding: 22px 22px 34px; }
 .update-shell { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
 .update-logo-img { width: 56px; height: 56px; border-radius: 10px; }
@@ -2208,7 +2208,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   text-shadow: 0 0 16px rgba(111,174,143,.5), 0 0 32px rgba(111,174,143,.25);
   animation: versionGlow 2s ease-in-out infinite;
 }
-/* Animación de código pasando de una versión a otra */
+/* Animaci�n de c�digo pasando de una versi�n a otra */
 .version-box.current .version-number {
   background: linear-gradient(90deg, transparent 30%, rgba(111,174,143,.6) 50%, transparent 70%);
   background-size: 200% 100%;
@@ -2267,7 +2267,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-footnote-link { color: var(--accent); text-decoration: none; font-weight: 700; }
 .update-footnote-link:hover { text-decoration: underline; }
 
-/* ===== Notificación de actualización (pie, lado izquierdo, sin brillo/neon) ===== */
+/* ===== Notificaci�n de actualizaci�n (pie, lado izquierdo, sin brillo/neon) ===== */
 .update-notice-card {
   display: flex;
   flex-direction: column;
@@ -2337,11 +2337,11 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 #seg-color button[data-v="b"].selected { background: linear-gradient(180deg, rgba(96,110,128,.32), rgba(96,110,128,.14)); border-color: #5d6a7a; color: #c9d3de; box-shadow: inset 0 -2px 0 #5d6a7a; }
 
 
-/* Pieza con premove queda translúcida hasta que sea tu turno (estilo chess.com) */
+/* Pieza con premove queda transl�cida hasta que sea tu turno (estilo chess.com) */
 .square.premove-to .piece { opacity: 0.55; }
 
 
-/* Footer y botón Volver viven dentro del grid de la columna derecha: ocupan todo el ancho */
+/* Footer y bot�n Volver viven dentro del grid de la columna derecha: ocupan todo el ancho */
 .settings-controls .settings-footer { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: 8px; }
 .settings-controls #btn-settings-back { grid-column: 1 / -1; justify-self: center; margin-bottom: 8px; }
 
@@ -2374,7 +2374,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   #screen-online .conn-antenna { padding: 4px 6px; }
 }
 
-/* ===== Actualización: instalar con feedback visual ===== */
+/* ===== Actualizaci�n: instalar con feedback visual ===== */
 .update-progress-bar.installing {
   background: linear-gradient(90deg, var(--ok) 0%, #7ee0a6 50%, var(--ok) 100%);
   background-size: 200% 100%;
@@ -2399,7 +2399,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 }
 .update-toast.show { transform: translate(-50%, 0); opacity: 1; }
 
-/* Toast flotante de actualización disponible (facebook-style, abajo a la derecha) */
+/* Toast flotante de actualizaci�n disponible (facebook-style, abajo a la derecha) */
 .update-available-toast {
   position: fixed; right: 22px; bottom: 22px; z-index: 60;
   display: none; align-items: center; gap: 12px;
@@ -2438,7 +2438,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 }
 
 .settings-preview {
-  /* Contenedor responsive para la vista previa de configuración */
+  /* Contenedor responsive para la vista previa de configuraci�n */
   flex: 0 0 auto;
   width: clamp(460px, 95vw, 760px);
   display: flex;
@@ -2530,7 +2530,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Estado seleccionado: borde verde limón + fondo destacado */
+/* Estado seleccionado: borde verde lim�n + fondo destacado */
 .preview-piece-section .piece-grid .piece-btn.selected,
 .preview-piece-section .piece-grid .piece-btn[aria-pressed="true"] {
   border-color: #c8f542;
@@ -2553,7 +2553,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 /* Netbooks del gobierno (Juana Manso / Conectar Igualdad): pantallas ~1024x600.
    Limitar la altura del panel de piezas para que no desborde; scroll interno
-   y como máximo ~11 conjuntos visibles antes de hacer scroll. */
+   y como m�ximo ~11 conjuntos visibles antes de hacer scroll. */
 @media (max-height: 620px) and (min-width: 481px) {
   .settings-preview { max-height: calc(100vh - 96px); overflow-y: auto; }
   .preview-piece-section .piece-grid {
@@ -2581,7 +2581,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   overflow: visible;
   padding: 8px 16px 24px;
   display: grid;
-  /* En pantallas grandes: 2 columnas, en móviles: 1 columna */
+  /* En pantallas grandes: 2 columnas, en m�viles: 1 columna */
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px 24px;
   align-content: start;
@@ -2720,7 +2720,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-notice-actions { display: flex; gap: 10px; margin-top: 4px; }
 .update-notice-actions .btn { flex: 1; min-width: 0; }
 
-/* Botón hack para release notes */
+/* Bot�n hack para release notes */
 .btn-hack {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   padding: 12px 20px; border: 2px solid var(--ok);
@@ -2744,7 +2744,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .settings-signature { font-size: 12px; color: var(--muted); letter-spacing: .5px; }
 .settings-signature-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
-/* Botón volver en settings - fijo al final */
+/* Bot�n volver en settings - fijo al final */
 .btn-settings-back { width: 100%; max-width: 320px; margin-top: 8px; }
 
 /* Piezas y temas - tarjetas uniformes */
@@ -2785,7 +2785,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-notice-actions { display: flex; gap: 10px; margin-top: 4px; }
 .update-notice-actions .btn { flex: 1; min-width: 0; }
 
-/* Botón hack para release notes */
+/* Bot�n hack para release notes */
 .btn-hack {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   padding: 12px 20px; border: 2px solid var(--ok);
@@ -2809,7 +2809,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .settings-signature { font-size: 12px; color: var(--muted); letter-spacing: .5px; }
 .settings-signature-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
-/* Botón volver en settings - fijo al final */
+/* Bot�n volver en settings - fijo al final */
 .btn-settings-back { width: 100%; max-width: 320px; margin-top: 8px; }
 
 /* Piezas y temas - tarjetas uniformes */
@@ -2850,7 +2850,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-notice-actions { display: flex; gap: 10px; margin-top: 4px; }
 .update-notice-actions .btn { flex: 1; min-width: 0; }
 
-/* Botón hack para release notes */
+/* Bot�n hack para release notes */
 .btn-hack {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   padding: 12px 20px; border: 2px solid var(--ok);
@@ -2874,11 +2874,11 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .settings-signature { font-size: 12px; color: var(--muted); letter-spacing: .5px; }
 .settings-signature-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
-/* Botón volver en settings - fijo al final */
+/* Bot�n volver en settings - fijo al final */
 .btn-settings-back { width: 100%; max-width: 320px; margin-top: 8px; }
 
 /* ============================================================
-   UPDATE CONSOLE - Diagnóstico de descargas
+   UPDATE CONSOLE - Diagn�stico de descargas
    ============================================================ */
 .update-console-wrap {
   grid-column: 1 / -1;
@@ -2934,7 +2934,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-console-level.install { background: rgba(111,174,143,.3); color: var(--ok-strong); font-weight: 800; }
 .update-console-msg { color: var(--text); }
 
-/* ===== Búsqueda de actualizaciones con animación real ===== */
+/* ===== B�squeda de actualizaciones con animaci�n real ===== */
 .update-check-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
 .btn-check-updates { position: relative; overflow: hidden; min-width: 168px; justify-content: center; transition: background .2s ease, border-color .2s ease, transform .15s ease; }
 .btn-check-updates:active { transform: translateY(1px); }
@@ -2959,7 +2959,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-check-status.ok { color: var(--ok-strong); }
 .update-check-status.error { color: #ffb3ab; }
 
-/* ===== Consola de diagnóstico en Ajustes ===== */
+/* ===== Consola de diagn�stico en Ajustes ===== */
 .diagnostics-block { grid-column: 1 / -1; }
 .diagnostics-wrap { margin-top: 6px; }
 .diagnostics-console { max-height: 180px; }
@@ -3032,21 +3032,21 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .game-card.list-row .game-card-fav .fav-star { width: 15px; height: 15px; }
 
 /* ============================================================
-   FUENTES PROFESIONALES EN ESTADÍSTICAS/PERFIL
-   Sin itálicas y sin fallbacks raros (Arial / Microsoft YaHei)
+   FUENTES PROFESIONALES EN ESTAD�STICAS/PERFIL
+   Sin it�licas y sin fallbacks raros (Arial / Microsoft YaHei)
    ============================================================ */
 #profile-stats-panel { font-family: var(--font-body); }
 #profile-stats-panel * { font-family: inherit; }
-/* Los valores numéricos siguen en mono (regla .profile-stats .stat b con !important) */
+/* Los valores num�ricos siguen en mono (regla .profile-stats .stat b con !important) */
 
 /* ============================================================
-   SETUP vs IA: rediseño en tarjetas (misma lógica e IDs)
+   SETUP vs IA: redise�o en tarjetas (misma l�gica e IDs)
    ============================================================ */
 #screen-setup {
   gap: 16px; max-width: 860px; margin: 0 auto; width: 100%;
   padding: 26px 24px 40px;
 }
-/* Solo debe mostrarse cuando está activa: #id gana sobre .screen{display:none} */
+/* Solo debe mostrarse cuando est� activa: #id gana sobre .screen{display:none} */
 #screen-setup.active { display: flex; flex-direction: column; }
 .setup-hero { margin-bottom: 2px; }
 .setup-hero .screen-title { font-size: 24px; letter-spacing: .4px; }
@@ -3134,7 +3134,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 /* El select de velocidad dentro de su tarjeta */
 .setup-card .select { width: auto; min-width: 200px; }
 
-/* ===== Botón contextual "Configurar IA" / "Volver a la sala" ===== */
+/* ===== Bot�n contextual "Configurar IA" / "Volver a la sala" ===== */
 .back-config-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 6px 8px; border-radius: 9px;
@@ -3144,7 +3144,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   cursor: pointer; transition: background-color .15s, border-color .15s, color .15s;
 }
 .back-config-btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.back-config-btn .back-config-label { display: none; } /* solo ícono visible */
+.back-config-btn .back-config-label { display: none; } /* solo �cono visible */
 .back-config-btn:hover { background: var(--accent-dim); border-color: var(--accent-strong); color: #fff; }
 .back-config-btn.hidden { display: none; }
 
@@ -3185,7 +3185,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 }
 .import-modal .modal-actions { justify-content: flex-end; }
 
-/* ===== Stats: indicadores reales, diseño propio y sobrio (sin neón ni brillos) ===== */
+/* ===== Stats: indicadores reales, dise�o propio y sobrio (sin ne�n ni brillos) ===== */
 .stats-table {
   width: 100%; border-collapse: separate; border-spacing: 0;
   background: var(--panel-2); border: 1px solid var(--line);
@@ -3220,7 +3220,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .stat-pill.loss { color: #e8a5a0; }
 .stat-total { color: var(--muted); font-size: 11px; font-family: var(--font-mono); margin-left: 2px; }
 
-/* ===== Botón play/pause de reproducción automática ===== */
+/* ===== Bot�n play/pause de reproducci�n autom�tica ===== */
 #btn-play-auto .pause-icon { display: none; }
 #btn-play-auto.playing .play-icon { display: none; }
 #btn-play-auto.playing .pause-icon { display: block; }
@@ -3243,7 +3243,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   animation: none !important;
 }
 
-/* ===== Opción de tipo de reloj en ajustes ===== */
+/* ===== Opci�n de tipo de reloj en ajustes ===== */
 .clock-style-select {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   margin-top: 6px;
@@ -3269,8 +3269,8 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .clock-style-option .text-info { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: center; line-height: 1.3; }
 
 /* ============================================================
-   AJUSTES — NUEVO ESTILO PROFESIONAL (v2.2.72)
-   Paleta sobria con acentos de color. Sin neón ni brillo excesivo.
+   AJUSTES - NUEVO ESTILO PROFESIONAL (v2.2.72)
+   Paleta sobria con acentos de color. Sin ne�n ni brillo excesivo.
    ============================================================ */
 #screen-settings.active {
   background: linear-gradient(160deg, #0f1419 0%, #131a22 40%, #0d1117 100%);
@@ -3300,7 +3300,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   gap: 24px;
   align-items: flex-start;
 }
-/* Panel de vista previa — card profesional */
+/* Panel de vista previa - card profesional */
 #screen-settings .settings-preview {
   background: #161d26;
   border: 1px solid #2a3542;
@@ -3382,7 +3382,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   color: #5b9bd5;
   font-weight: 700;
 }
-/* Controles de ajustes — cards por sección */
+/* Controles de ajustes - cards por secci�n */
 #screen-settings .settings-controls {
   gap: 20px;
 }
@@ -3440,7 +3440,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 #screen-settings .settings-footer {
   border-top-color: #2a3542;
 }
-/* Cards coloreadas por sección (acento lateral) */
+/* Cards coloreadas por secci�n (acento lateral) */
 #screen-settings .form-block[data-dev="settings-sound"] { border-left: 3px solid #5b9bd5; }
 #screen-settings .form-block[data-dev="settings-volume"] { border-left: 3px solid #7dd3a0; }
 #screen-settings .form-block[data-dev="settings-engine"] { border-left: 3px solid #d4a04a; }
