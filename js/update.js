@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.86'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.87'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -607,7 +607,7 @@ window.BCHESS_UPDATE = (function () {
       desk.onUpdateAvailable(function (info) {
         var latest = String((info && info.version) || '?').replace(/^v/, '');
         if (latest && latest !== installedVersion()) {
-          badge.textContent = 'v' + installedVersion() + ' �?' v' + latest;
+                    badge.textContent = 'v' + installedVersion() + ' \u2192 v' + latest;
           badge.classList.add('update-available');
           badge.title = 'Descargar v' + latest;
           // Mostrar notificación en el pie (lado izquierdo)
@@ -632,7 +632,7 @@ window.BCHESS_UPDATE = (function () {
       checkForUpdateAPKStyle().then(function (info) {
         if (info && info.available) {
           var latest = info.latest;
-          badge.textContent = 'v' + installedVersion() + ' �?' v' + latest;
+                    badge.textContent = 'v' + installedVersion() + ' \u2192 v' + latest;
           badge.classList.add('update-available');
           badge.title = 'Descargar v' + latest;
           var noticeCard = document.getElementById('update-notice-card');
