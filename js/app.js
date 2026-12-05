@@ -11,7 +11,7 @@
   var _lanNet = window.BCHESS_LAN;
   var currentTransport = 'p2p'; // 'p2p' | 'lan'
 
-  // Estado de conexi?n por transporte (lo que muestras las antenas: no depende del modo elegido)
+  // Estado de conexión por transporte (lo que muestras las antenas: no depende del modo elegido)
   var transportStates = { p2p: 'idle', lan: 'idle' };
 
   function antStateFor(connState) {
@@ -39,7 +39,7 @@
     updateConnModeTiles();
   }
 
-  // Los botones de transporte muestran el ESTADO real de la conexi?n:
+  // Los botones de transporte muestran el ESTADO real de la conexión:
   // verde solo si est? conectado, ?mbar conectando, rojo error y gris apagado.
   // Que est? "seleccionado" no significa que est? verde.
   function updateConnModeTiles() {
@@ -172,7 +172,7 @@
     clockSyncTs: 0,          // ?ltimo env?o CLOCK (anfitri?n)
     lastLowtimeSec: 99,      // para beeps de bajo tiempo
     // === Sistema pausa + reanudaci?n ante corte de comunicaci?n ===
-    intentionalDisconnect: false, // true SOLO en desconexi?n manual (nunca reanuda)
+    intentionalDisconnect: false, // true SOLO en desconexión manual (nunca reanuda)
     paused: false,
     pendingReconnect: false,
     resumable: false,
@@ -186,8 +186,8 @@
 
   // ============================================================
   // Sistema pausa + reanudaci?n (corte de comunicaci?n)
-  // - Desconexi?n ACCIDENTAL: guarda snapshot, congela reloj, espera reconexi?n
-  // - Desconexi?n MANUAL (intentionalDisconnect): destruye el snapshot, NUNCA reanuda
+  // - Desconexión ACCIDENTAL: guarda snapshot, congela reloj, espera reconexión
+  // - Desconexión MANUAL (intentionalDisconnect): destruye el snapshot, NUNCA reanuda
   // ============================================================
   function clearSavedGame() {
     try { localStorage.removeItem(SNAPSHOT_KEY); } catch (e) {}
@@ -231,7 +231,7 @@
     setScreen('online');
   }
 
-  // Se llama desde el transporte cuando se cae la conexi?n.
+  // Se llama desde el transporte cuando se cae la conexión.
   // Decisi?n en UN solo sitio: la red solo dice "se cay?", nunca "reanuda" ni "destruye".
   function pauseGameOnDisconnect(reason) {
     if (S.intentionalDisconnect) {
@@ -241,7 +241,7 @@
     }
     if (!S.hasBoard || !S.game || S.gameOver) {
       // Partida no empez? o ya termin?: solo aviso, sin snapshot
-      showToast('Se perdi? la conexi?n');
+      showToast('Se perdi? la conexión');
       S.onlineConnected = false;
       return;
     }
@@ -257,7 +257,7 @@
     S.disconnectedSide = 'remote';
     hideOnlineRemoteCard();
     updateStatusLine();
-    showToast('Rival desconectado ? reintentando conexiÃÂÃÂÃÂÃÂ³n');
+    showToast('Rival desconectado ? reintentando conexiÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ³n');
   }
 
   // Reconstruye el estado exacto del snapshot. Devuelve true si reanud?.
@@ -431,7 +431,7 @@
   var RAIL_CATALOG = [
     { id: 'home', label: 'Inicio', svg: '<path d="M4 11l8-7 8 7M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
     { id: 'ai', label: 'vs IA', svg: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
-    { id: 'online', label: 'Conexi?n', svg: '<path d="M2.5 9.5a14.5 14.5 0 0 1 19 0M5.5 13a10 10 0 0 1 13 0M8.5 16.5a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/>' },
+    { id: 'online', label: 'conexión', svg: '<path d="M2.5 9.5a14.5 14.5 0 0 1 19 0M5.5 13a10 10 0 0 1 13 0M8.5 16.5a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/>' },
     { id: 'board', label: 'Tablero', svg: '<rect x="3.5" y="3.5" width="17" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 3.5v17M14.5 3.5v17" stroke="currentColor" stroke-width="1.4"/>' },
     { id: 'history', label: 'Historial', svg: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
     { id: 'stats', label: 'Estad?sticas', svg: '<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
@@ -523,7 +523,7 @@
       if (!item) return;
       var active = railActiveFor(id) ? ' active' : '';
       var disabled = (id === 'board' && !S.hasBoard) ? ' disabled' : '';
-      var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexi?n"></span>' : '';
+      var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexión"></span>' : '';
       // Punto "partida en curso": calcular el estado real AQU? para que el rail
       // nunca pierda el indicador si se re-renderiza en medio de una partida.
       var live = !!(S.hasBoard && S.game && !S.gameOver && !S.reviewingGame && S.currentScreen !== 'game');
@@ -558,7 +558,7 @@
     });
   }
 
-  // ================= Estado de conexi?n =================
+  // ================= Estado de conexión =================
   function applyConnState(state) {
     var prev = S.connState;
     S.connState = state.state || 'idle';
@@ -578,7 +578,7 @@
     if (homeTxt) homeTxt.innerHTML = '<span class="conn-dot' + (isConnected ? ' on' : '') + '"></span>' + transportName + (isConnected ? ' conectado' : ' desconectado');
     if (modeSub) {
       if (isConnected) modeSub.textContent = 'Conectado';
-      else if (S.connState === 'connecting' || S.connState === 'failed') modeSub.textContent = 'conexiÃÂÃÂÃÂÃÂ³n';
+      else if (S.connState === 'connecting' || S.connState === 'failed') modeSub.textContent = 'conexiÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ³n';
       else modeSub.textContent = 'Desconectado';
     }
     // Toggle connected class on conn-mode buttons for green styling
@@ -586,17 +586,17 @@
     if (modeBtn) modeBtn.classList.toggle('connected', isConnected);
     var other = transport === 'lan' ? 'p2p' : 'lan';
     var otherSub = document.getElementById(other === 'lan' ? 'conn-lan-state' : 'conn-p2p-state');
-    if (otherSub) otherSub.textContent = transportStates[other] === 'connected' ? 'Conectado' : (transportStates[other] === 'connecting' ? 'conexiÃÂÃÂÃÂÃÂ³n' : 'Desconectado');
+    if (otherSub) otherSub.textContent = transportStates[other] === 'connected' ? 'Conectado' : (transportStates[other] === 'connecting' ? 'conexiÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ³n' : 'Desconectado');
 
     // Color de cada tile seg?n su estado real (verde solo conectado)
     updateConnModeTiles();
 
     if (S.connState === 'connected') {
-      showConnAnim('success', 'Conexi?n establecida', 'sincronizando perfiles');
+      showConnAnim('success', 'conexión establecida', 'sincronizando perfiles');
     } else if (S.connState === 'failed') {
-      showConnAnim('static-red', 'Conexi?n fallida', 'Revisa la red, el c?digo o que la sala no haya expirado (12 h)');
+      showConnAnim('static-red', 'conexión fallida', 'Revisa la red, el c?digo o que la sala no haya expirado (12 h)');
     } else if (S.connState === 'disconnected' && prev === 'connected') {
-      showConnAnim('static-red', 'Conexi?n perdida', 'El rival se desconect?');
+      showConnAnim('static-red', 'conexión perdida', 'El rival se desconect?');
     } else if (S.connState === 'connecting') {
       showConnAnim('connecting', 'Conectando???', 'Estableciendo enlace P2P');
     }
@@ -1745,7 +1745,7 @@
     el.classList.remove('hidden');
   }
 
-  // Tarjeta de rival conectado en la pantalla de Conexi?n
+  // Tarjeta de rival conectado en la pantalla de conexión
   function showOnlineRemoteCard() {
     var card = $('#online-remote-card');
     if (!card) return;
@@ -2210,7 +2210,7 @@
     startOnlineRematch('tournament');
   }
 
-  // Volver a la sala conservando la conexi?n P2P (sin cerrarla)
+  // Volver a la sala conservando la conexión P2P (sin cerrarla)
   function backToRoom() {
     clearSavedGame(); // volver a la salaDescarta cualquier partida reanudable
     stopClock();
@@ -3342,7 +3342,7 @@
       BCHESS_NET.cleanup(false);
       setConnectingState(false);
       var st = $('#join-status');
-      if (st) { st.textContent = 'Conexi?n cancelada.'; st.className = 'online-status'; }
+      if (st) { st.textContent = 'conexión cancelada.'; st.className = 'online-status'; }
     });
 
     // --- Pantalla wait-QR: botones Cancelar espera / Volver ---
@@ -3535,10 +3535,10 @@
     // En navegador: deshabilitar el modo LAN (requiere Electron)
     disableLanForWeb();
 
-    // Estado de conexi?n inicial
+    // Estado de conexión inicial
     applyTransport('p2p');
 
-    // Estado de conexi?n de ambos transportes (cada evento se etiqueta por origen)
+    // Estado de conexión de ambos transportes (cada evento se etiqueta por origen)
     try { 
       _p2pNet.onState(function (s) { 
         var st = (s && s.state) || 'idle'; 
@@ -3553,7 +3553,7 @@
     } catch (e) {}
     try { if (_lanNet) _lanNet.onState(function (s) { var st = (s && s.state) || 'idle'; if (S.transport === 'lan') applyConnState(s); else setTransportState('lan', st); }); } catch (e) {}
 
-    // Aplicar estado inicial de conexi?n (idle)
+    // Aplicar estado inicial de conexión (idle)
     applyConnState({ state: 'idle' });
 
     // Avatar superior
@@ -3803,7 +3803,7 @@
     if (lobbyHistory) lobbyHistory.addEventListener('click', function () { BCHESS_PROFILE.refreshHistory(); setScreen('history'); });
     var lobbyProfile = $('#btn-lobby-profile');
     if (lobbyProfile) lobbyProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
-    // Tarjeta de rival conectado en Conexi?n ??' abrir su perfil
+    // Tarjeta de rival conectado en conexión ??' abrir su perfil
     var onlineRemoteInfo = $('#btn-online-remote-info');
     if (onlineRemoteInfo) onlineRemoteInfo.addEventListener('click', function () { openRemoteProfile(); });
     var onlineRemoteInfoKey = onlineRemoteInfo;
