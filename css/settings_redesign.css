@@ -1111,7 +1111,7 @@ html body.fullscreen #btn-fullscreen-game {
 .online-remote-avatar { box-shadow: none; }
 .preview-board .sq.selected,
 .square.selected { box-shadow: inset 0 0 0 2px rgba(111,174,143,.8); }
-.privacy-card { background: #171716; }
+.privacy-card { background: linear-gradient(180deg, #1a1c24 0%, #12141a 100%) !important; border: 1px solid #3a3d46 !important; border-radius: 16px !important; padding: 18px 20px !important; box-shadow: 0 8px 24px rgba(0,0,0,.35) !important; position: relative !important; overflow: hidden !important; }
 .profile-avatar,
 .profile-avatar.small { box-shadow: none; }
 .chart-block[data-chart] .chart-desc { color: #9fc5aa; }

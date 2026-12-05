@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.2.85'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.2.86'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
@@ -162,7 +162,16 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'ConexiÃ³n: fondo completamente negro en todos los estados (Ã©xito, fallo, conectando).' },
     { type: 'feat', text: 'Crear sala con QR: QR 280px en pantalla de espera, sin textos ni botones extra.' },
     { type: 'fix', text: 'Estados de conexiÃ³n (error/ok/conectando): nuevo estilo app con indicador pulsante y sombras.' },
-    { type: 'fix', text: 'QR en crear sala: se elimina secciÃ³n previa; ahora solo aparece en modo "Crear sala con QR".' }
+    { type: 'fix', text: 'QR en crear sala: se elimina secciÃ³n previa; ahora solo aparece en modo "Crear sala con QR".' },
+    { type: 'feat', text: 'End-modal: colores por resultado (verde victoria / rojo derrota / Ã¡mbar tablas) y botones con colores diferenciados.' },
+    { type: 'fix', text: 'BotÃ³n Reiniciar estadÃ­sticas: estilo de software profesional (fondo oscuro, borde rojo, texto rojo brillante).' },
+    { type: 'fix', text: 'Ajustes: todos los bloques .form-block con fondo ultra negro #000000.' },
+    { type: 'fix', text: 'Estilo de reloj: efecto visible en los relojes de los tableros (IA y P2P/BT/IP).' },
+    { type: 'fix', text: 'Volumen: nuevo estilo del slider con feedback visual y aplicaciÃ³n real.' },
+    { type: 'fix', text: 'Premove: botones de activaciÃ³n y estilo revisados y funcionando.' },
+    { type: 'fix', text: 'Coordenadas del tablero un poco mÃ¡s grandes.' },
+    { type: 'feat', text: 'Tarjeta Privacidad rediseÃ±ada: nuevo estilo y colores, mucho mejor diseÃ±ado.' },
+    { type: 'feat', text: 'Lista de jugadas: clic en una jugada salta a esa posiciÃ³n de la partida.' }
   ];
 
   function registerSW() {

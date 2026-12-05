@@ -868,7 +868,7 @@
       var b = bMove ? bMove.san : '';
       var wCls = 'mv-cell ' + (wMove && wMove.color === S.localColor ? 'own' : 'opp') + (highlight === i ? ' highlight' : '');
       var bCls = 'mv-cell ' + (bMove && bMove.color === S.localColor ? 'own' : 'opp') + (highlight === i + 1 ? ' highlight' : '');
-      html += '<div class="mv-row"><span class="mv-num">' + num + '.</span><span class="' + wCls + '">' + w + '</span><span class="' + bCls + '">' + b + '</span></div>';
+      html += '<div class="mv-row"><span class="mv-num">' + num + '.</span><span class="' + wCls + '" data-ply="' + (i + 1) + '">' + w + '</span><span class="' + bCls + '" data-ply="' + (i + 2) + '">' + b + '</span></div>';
     }
     list.innerHTML = html || '<span class="muted">Sin jugadas todavÃ­a.</span>';
     if (S.viewPly === S.fens.length - 1) list.scrollTop = list.scrollHeight;
@@ -4581,6 +4581,18 @@
       renderBoard();
     }
   }
+
+    // Delegación: clic en una jugada de la lista → saltar a ese ply
+    var mvList = $('#move-list');
+    if (mvList) {
+      mvList.addEventListener('click', function (e) {
+        var cell = e.target.closest('.mv-cell');
+        if (cell) {
+          var ply = parseInt(cell.getAttribute('data-ply'), 10);
+          if (!isNaN(ply)) { stopAutoPlay(); setViewPly(ply); }
+        }
+      });
+    }
 
   function init() {
     try { _init(); }
