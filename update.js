@@ -145,7 +145,15 @@ window.BCHESS_UPDATE = (function () {
       location.hostname === '127.0.0.1';
     if (!isAllowed) return;
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('service-worker.js').then(function () {}).catch(function () {});
+    navigator.serviceWorker.register('service-worker.js').then(function (reg) {
+      // Sin esto el navegador puede tardar hasta 24 h en comprobar si el
+      // service-worker.js cambio (limite de la comprobacion automatica).
+      // update() fuerza la comprobacion en cada visita, de modo que una
+      // version nueva del SW se instala y activa de inmediato.
+      if (reg && reg.update) {
+        try { reg.update().catch(function () {}); } catch (e) {}
+      }
+    }).catch(function () {});
   }
 
   function compareSemver(a, b) {
