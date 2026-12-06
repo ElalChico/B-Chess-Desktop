@@ -5,13 +5,22 @@
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
  * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.2.89-2026-12-05';
+const VERSION = 'b-chess-desktop-v2.2.89-2026-12-05-r2';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
   './css/app.css',
+  './css/about.css',
+  './css/update_fix.css',
+  './css/profile_home_fix.css',
+  './css/ui_fixes.css',
+  './css/tournament.css',
+  './css/settings_redesign.css',
   './js/app.js',
+  './js/update.js',
+  './js/inspector.js',
+  './js/lan.js',
   './js/pieces.js',
   './js/sounds.js',
   './js/engine.js',
@@ -19,11 +28,14 @@ const CORE = [
   './js/profile.js',
   './js/stats.js',
   './js/firebase-config.js',
+  './js/lichess.js',
   './js/vendor/chess.min.js',
   './js/vendor/qrcode.min.js',
   './js/vendor/jsQR.min.js',
   './js/rating/idb.js',
   './js/rating/elo-engine.js',
+  './js/rating/rating-engine.js',
+  './js/rating/rating-manager.js',
   './js/rating/rating-store.js',
   './js/rating/export-rating.js',
   './js/rating/ratings.json',
@@ -31,10 +43,12 @@ const CORE = [
   './js/signing/ed25519.js',
   './js/pairing/qr-payload.js',
   './js/pairing/qr-scanner.js',
-  './js/lichess.js',
+  './js/tournament/tournament-manager.js',
+  './js/tournament/tournament-ui.js',
   './js/vendor/stockfish-19-lite-single.js',
   './js/vendor/stockfish-19-lite-single.wasm',
   './assets/animations/kitten-success.png',
+  './assets/img/stockfish.png',
   './icono.ico',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png'
@@ -79,13 +93,23 @@ self.addEventListener('fetch', function (event) {
     } catch (e) {}
   }
 
+  // index.html carga los assets con query strings de version ("?v=2026..."),
+  // pero la cache offline guarda las URLs limpias. Sin esta busqueda doble el
+  // fallback offline nunca encuentra nada y la PWA se rompe sin conexion.
+  function matchCache(req, url) {
+    return caches.match(req).then(function (cached) {
+      if (cached) return cached;
+      return caches.match(url.origin + url.pathname);
+    });
+  }
+
   if (isHtml || isJson) {
     event.respondWith(
       fetch(req).then(function (res) {
         safelyCache(VERSION, req, res);
         return res;
       }).catch(function () {
-        return caches.match(req).then(function (cached) { return cached || caches.match('./index.html'); });
+        return matchCache(req, url).then(function (cached) { return cached || caches.match('./index.html'); });
       })
     );
     return;
@@ -98,7 +122,7 @@ self.addEventListener('fetch', function (event) {
       safelyCache(VERSION, req, res);
       return res;
     }).catch(function () {
-      return caches.match(req);
+      return matchCache(req, url);
     })
   );
 });
