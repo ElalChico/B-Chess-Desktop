@@ -435,7 +435,7 @@
 #screen-settings .settings-card.card-update .settings-card-title,
 #screen-settings .settings-card.card-release .settings-card-title { color: #d6bd8b; }
 #screen-settings .settings-card.card-about {
-  /* Los bloques de Ajustes usan `order` expl�cito (1..13): la tarjeta
+  /* Los bloques de Ajustes usan `order` explícito (1..13): la tarjeta
      "Acerca de" va con order 99 para quedar SIEMPRE al final, a lo ancho. */
   order: 99;
   grid-column: 1 / -1;
@@ -783,7 +783,7 @@
 #screen-profile .profile-rating-number { color: #d3bd8f; font-family: var(--font-mono); font-size: 20px; font-weight: 700; }
 #screen-profile .profile-rating-games { margin-left: auto; }
 
-/* Resumen de estad�sticas: cuadrito compacto (no tabla ancha) */
+/* Resumen de estadísticas: cuadrito compacto (no tabla ancha) */
 #screen-profile .stats-summary-box {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -869,7 +869,7 @@
   --setup-accent: #6fae8f;
 }
 
-/* Columna flexible: solo el grid scrollea, el bot�n "Empezar partida"
+/* Columna flexible: solo el grid scrollea, el botón "Empezar partida"
    queda siempre visible (sin barra de desplazamiento hacia abajo). */
 #screen-setup.active {
   display: flex !important;
@@ -1133,7 +1133,7 @@ html body.fullscreen #btn-fullscreen-game {
 .back-config-btn { background: rgba(111,174,143,.1); }
 .promotion-options button:hover { box-shadow: none; }
 
-/* Aviso flotante de calibraci�n completada (solo 1-2 veces) */
+/* Aviso flotante de calibración completada (solo 1-2 veces) */
 .calibration-toast {
   position: fixed;
   left: 50%;

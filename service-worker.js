@@ -1,11 +1,11 @@
 /*
- * B-Chess Desktop ??" Service Worker (PWA)
+ * B-Chess Desktop — Service Worker (PWA)
  * Estrategia: HTML/JSON "network-first" (se actualiza al instante en cada visita),
- * assets est?ticos "network-first" con cach? de respaldo (offline).
+ * assets estáticos "network-first" con caché de respaldo (offline).
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
- * Al publicar una nueva versi?n en GitHub Pages, basta con recargar para recibirla.
+ * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.2.86-2026-12-05';
+const VERSION = 'b-chess-desktop-v2.2.89-2026-12-05';
 const CORE = [
   './',
   './index.html',
@@ -91,8 +91,8 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Est?ticos: network-first (las actualizaciones se aplican siempre;
-  // si no hay red, se sirve la copia en cach? ??" app sigue funcionando offline)
+  // Estáticos: network-first (las actualizaciones se aplican siempre;
+  // si no hay red, se sirve la copia en caché — app sigue funcionando offline)
   event.respondWith(
     fetch(req).then(function (res) {
       safelyCache(VERSION, req, res);

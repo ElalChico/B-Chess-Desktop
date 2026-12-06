@@ -1,6 +1,6 @@
 /*
- * B-Chess V2 � Estad�sticas con ECharts (carga perezosa desde CDN).
- * Gr�ficos: resumen (pie), flujo (sankey), aperturas (tree) y progreso (line).
+ * B-Chess V2 · Estadísticas con ECharts (carga perezosa desde CDN).
+ * Gráficos: resumen (pie), flujo (sankey), aperturas (tree) y progreso (line).
  * Los datos provienen de las partidas guardadas en localStorage.
  */
 window.BCHESS_STATS = (function () {
@@ -50,7 +50,7 @@ window.BCHESS_STATS = (function () {
     if (el.querySelector('.chart-empty')) return;
     var d = document.createElement('div');
     d.className = 'chart-empty';
-    d.textContent = msg || 'Sin datos todav�a: juega partidas para ver esta gr�fica.';
+    d.textContent = msg || 'Sin datos todavía: juega partidas para ver esta gráfica.';
     el.appendChild(d);
   }
 
@@ -70,8 +70,8 @@ window.BCHESS_STATS = (function () {
   }
 
   // ================= Resumen general (donut de resultados) =================
-  // Nota: una tarta con G/P/E + Blancas/Negras + vs-IA/En-l�nea mezcla tres
-  // agrupaciones distintas y los arcos sumar�an el triple de partidas.
+  // Nota: una tarta con G/P/E + Blancas/Negras + vs-IA/En-línea mezcla tres
+  // agrupaciones distintas y los arcos sumarían el triple de partidas.
   // Por eso el donut muestra SOLO el resultado, y el resto va en chips.
   function optionSummary(games, stats) {
     var data = [];
@@ -124,7 +124,7 @@ window.BCHESS_STATS = (function () {
       ['Blancas', w, C.white],
       ['Negras', b, C.black],
       ['vs IA', ai, C.ai],
-      ['En l�nea', on, C.online]
+      ['En línea', on, C.online]
     ];
     chips.innerHTML = items.map(function (it) {
       return '<span class="summary-chip" style="border-color:' + it[2] + '55"><span class="summary-dot" style="background:' + it[2] + '"></span>' + it[0] + ': <b>' + it[1] + '</b></span>';
@@ -181,7 +181,7 @@ window.BCHESS_STATS = (function () {
     });
     var counts = {};
     function bump(a, b) {
-      var k = a + '?' + b;
+      var k = a + '→' + b;
       counts[k] = (counts[k] || 0) + 1;
     }
     games.forEach(function (g) {
@@ -193,7 +193,7 @@ window.BCHESS_STATS = (function () {
       bump(res, reasonKind(g));
     });
     var links = Object.keys(counts).map(function (k) {
-      var parts = k.split('?');
+      var parts = k.split('→');
       return { source: parts[0], target: parts[1], value: counts[k] };
     });
     return {
@@ -201,7 +201,7 @@ window.BCHESS_STATS = (function () {
         trigger: 'item',
         formatter: function (p) {
           if (p.dataType === 'edge') {
-            return '<b>' + p.data.source + ' ? ' + p.data.target + '</b><br/>Partidas: ' + p.data.value;
+            return '<b>' + p.data.source + ' → ' + p.data.target + '</b><br/>Partidas: ' + p.data.value;
           }
           return '<b>' + p.name + '</b><br/>Partidas que pasan por este nodo';
         }
@@ -224,7 +224,7 @@ window.BCHESS_STATS = (function () {
   }
 
   // ================= Aperturas (tree) =================
-  // Cuenta partidas por secuencia w1 ? b1 ? w2 ? b2.
+  // Cuenta partidas por secuencia w1 → b1 → w2 → b2.
   // El color de cada nodo codifica frecuencia de uso (azul = poco, rojo = mucho).
   function optionOpenings(games) {
     var root = {};
@@ -252,7 +252,7 @@ window.BCHESS_STATS = (function () {
     var names = Object.keys(root);
     if (!names.length) return null;
 
-    // M�ximo global para normalizar la escala de color
+    // Máximo global para normalizar la escala de color
     var maxCount = 1;
     Object.keys(root).forEach(function (w1) {
       maxCount = Math.max(maxCount, root[w1].total);
@@ -268,11 +268,11 @@ window.BCHESS_STATS = (function () {
     });
     function heatColor(v) {
       var t = Math.min(1, (v || 0) / maxCount);
-      if (t < 0.2) return '#58a6ff';   // azul  - poco usada
-      if (t < 0.4) return '#79c0ff';   // celeste - algo usada
-      if (t < 0.65) return '#eac54f';  // amarillo - media
-      if (t < 0.85) return '#f0883e';  // naranja - muy usada
-      return '#f85149';                // rojo - la m�s usada
+      if (t < 0.2) return '#58a6ff';   // azul  — poco usada
+      if (t < 0.4) return '#79c0ff';   // celeste — algo usada
+      if (t < 0.65) return '#eac54f';  // amarillo — media
+      if (t < 0.85) return '#f0883e';  // naranja — muy usada
+      return '#f85149';                // rojo — la más usada
     }
     var data = names.map(function (w1) {
       var L1 = root[w1];
@@ -286,7 +286,7 @@ window.BCHESS_STATS = (function () {
           .map(function (b1) {
             var L2 = L1.children[b1];
             return {
-              name: '1. ' + b1,
+              name: '1… ' + b1,
               value: L2.total,
               itemStyle: { color: heatColor(L2.total) },
               children: Object.keys(L2.children)
@@ -303,7 +303,7 @@ window.BCHESS_STATS = (function () {
                       .slice(0, 3)
                       .map(function (b2) {
                         var n = L3.children[b2];
-                        return { name: '2. ' + b2, value: n, itemStyle: { color: heatColor(n) } };
+                        return { name: '2… ' + b2, value: n, itemStyle: { color: heatColor(n) } };
                       })
                   };
                 })
@@ -370,7 +370,7 @@ window.BCHESS_STATS = (function () {
         formatter: function (params) {
           var head = '<b>Tras ' + params[0].axisValue + '</b><br/>';
           var body = params.map(function (p) {
-            return p.marker + ' ' + p.seriesName + ': <b>' + (p.value == null ? '-' : p.value + '%') + '</b> de victorias';
+            return p.marker + ' ' + p.seriesName + ': <b>' + (p.value == null ? '—' : p.value + '%') + '</b> de victorias';
           }).join('<br/>');
           return head + body;
         }
@@ -395,12 +395,12 @@ window.BCHESS_STATS = (function () {
       series: [
         mk('Todas', C.line1, function () { return true; }),
         mk('vs IA', C.line2, function (g) { return g.mode === 'ai'; }),
-        mk('En l�nea', C.line3, function (g) { return g.mode === 'online'; })
+        mk('En línea', C.line3, function (g) { return g.mode === 'online'; })
       ]
     };
   }
 
-  // ================= Resultados por color (line �6) =================
+  // ================= Resultados por color (line ×6) =================
   function optionColorForm(games) {
     if (!games.length) return null;
     var chrono = games.slice().sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
@@ -498,9 +498,9 @@ window.BCHESS_STATS = (function () {
             var lo = h.eloAfter - rd;
             var hi = h.eloAfter + rd;
             return '<b>' + p.axisValue + '</b><br/>' +
-              'ELO: <b>' + h.eloAfter + '</b> (RD �' + rd + ')<br/>' +
-              'Intervalo: ' + lo + ' - ' + hi + '<br/>' +
-              'Resultado: ' + h.gameResult + ' (' + (h.isBot ? 'vs IA' : 'en l�nea') + ')';
+              'ELO: <b>' + h.eloAfter + '</b> (RD ±' + rd + ')<br/>' +
+              'Intervalo: ' + lo + ' – ' + hi + '<br/>' +
+              'Resultado: ' + h.gameResult + ' (' + (h.isBot ? 'vs IA' : 'en línea') + ')';
           }
         },
         legend: { textStyle: { color: C.muted, fontSize: 11 }, top: 0, itemWidth: 18 },
@@ -544,7 +544,7 @@ window.BCHESS_STATS = (function () {
             }
           },
           {
-            name: 'RD (desviaci�n)',
+            name: 'RD (desviación)',
             type: 'line',
             showSymbol: false,
             lineStyle: { width: 0 },
@@ -554,7 +554,7 @@ window.BCHESS_STATS = (function () {
             }
           },
           {
-            name: 'RD (desviaci�n)',
+            name: 'RD (desviación)',
             type: 'line',
             showSymbol: false,
             lineStyle: { width: 0 },
@@ -571,9 +571,9 @@ window.BCHESS_STATS = (function () {
     }
   }
 
-  // ================= Expandir gr�fica en grande (modal) =================
-  var lastOptions = {};   // id ? option (para clonar en el modal)
-  var chartTitles = {};   // id ? { title, desc }
+  // ================= Expandir gráfica en grande (modal) =================
+  var lastOptions = {};   // id → option (para clonar en el modal)
+  var chartTitles = {};   // id → { title, desc }
   var modalChart = null;
 
   function collectChartMeta() {
@@ -601,11 +601,11 @@ window.BCHESS_STATS = (function () {
     if (titleEl) titleEl.textContent = meta.title;
     if (descEl) descEl.textContent = meta.desc;
     modal.classList.add('show');
-    // Esperar a que el modal sea visible para que echarts mida el tama�o real
+    // Esperar a que el modal sea visible para que echarts mida el tamaño real
     setTimeout(function () {
       if (modalChart) { try { modalChart.dispose(); } catch (e) {} modalChart = null; }
       if (!opt || !window.echarts) {
-        body.innerHTML = '<div class="chart-empty" style="position:static;height:100%">Sin datos para esta gr�fica todav�a. Juega partidas y vuelve a intentarlo.</div>';
+        body.innerHTML = '<div class="chart-empty" style="position:static;height:100%">Sin datos para esta gráfica todavía. Juega partidas y vuelve a intentarlo.</div>';
         return;
       }
       body.innerHTML = '';
@@ -655,13 +655,13 @@ window.BCHESS_STATS = (function () {
       rendered = true;
       fillSummaryChips(games);
 
-      // Gr�ficos s�ncronos
+      // Gráficos síncronos
       var syncSpec = [
-        ['chart-summary', summary, 'Sin partidas todav�a: juega una y aparecer�n aqu�'],
-        ['chart-flow', games.length ? flow : null, 'Sin datos todav�a: juega partidas para ver el flujo'],
-        ['chart-openings', openings, 'Sin aperturas registradas: juega partidas con m�s de una jugada'],
-        ['chart-progress', progress, 'Sin datos todav�a: juega partidas para ver tu progreso'],
-        ['chart-colorform', colorForm, 'Sin datos todav�a: juega partidas con ambos colores']
+        ['chart-summary', summary, 'Sin partidas todavía: juega una y aparecerán aquí'],
+        ['chart-flow', games.length ? flow : null, 'Sin datos todavía: juega partidas para ver el flujo'],
+        ['chart-openings', openings, 'Sin aperturas registradas: juega partidas con más de una jugada'],
+        ['chart-progress', progress, 'Sin datos todavía: juega partidas para ver tu progreso'],
+        ['chart-colorform', colorForm, 'Sin datos todavía: juega partidas con ambos colores']
       ];
       lastOptions = {};
       syncSpec.forEach(function (s) {
@@ -673,12 +673,12 @@ window.BCHESS_STATS = (function () {
         mount(id, opt);
       });
 
-      // Gr�fico as�ncrono: historial de ELO (Glicko-2)
+      // Gráfico asíncrono: historial de ELO (Glicko-2)
       optionEloHistory(games, profile).then(function (eloOpt) {
         var id = 'chart-elo-history';
         var el = document.getElementById(id);
         if (!el) return;
-        if (!eloOpt) { dispose(id); markEmpty(el, 'Sin historial de ELO todav�a: juega partidas para ver tu evoluci�n'); return; }
+        if (!eloOpt) { dispose(id); markEmpty(el, 'Sin historial de ELO todavía: juega partidas para ver tu evolución'); return; }
         lastOptions[id] = eloOpt;
         mount(id, eloOpt);
       }).catch(function (err) {
@@ -688,13 +688,13 @@ window.BCHESS_STATS = (function () {
     }).catch(function (err) {
       ['chart-summary', 'chart-flow', 'chart-openings', 'chart-progress', 'chart-colorform', 'chart-elo-history'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) markEmpty(el, 'No se pudo cargar ECharts (sin conexi�n a internet).');
+        if (el) markEmpty(el, 'No se pudo cargar ECharts (sin conexión a internet).');
       });
     });
   }
 
   function onProfileShown() {
-    // Redimensiona los gr�ficos visibles cuando el panel se muestra.
+    // Redimensiona los gráficos visibles cuando el panel se muestra.
     if (!rendered) return;
     setTimeout(function () {
       Object.keys(instances).forEach(function (id) {

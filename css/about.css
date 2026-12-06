@@ -17,7 +17,7 @@
 }
 /* Barra superior estilo terminal */
 .about-card::before {
-  content: '? ? ?  ~/b-chess - zsh';
+  content: '● ● ●  ~/b-chess — zsh';
   display: block;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -77,11 +77,11 @@
 .about-alias {
   position: relative; display: inline-block; margin: 0 0 6px;
   font-family: var(--font-mono); font-size: 24px; font-weight: 800; letter-spacing: 2px;
-  color: #c8f542; /* verde lim�n */
+  color: #c8f542; /* verde limón */
   text-shadow: 0 0 8px rgba(200,245,66,.4);
   animation: alias-glitch 3s infinite;
 }
-/* Animaci�n hacking: parpadeo + distorsi�n sutil estilo terminal */
+/* Animación hacking: parpadeo + distorsión sutil estilo terminal */
 @keyframes alias-glitch {
   0%, 90%, 100% { opacity: 1; transform: translateX(0); }
   91% { opacity: .8; transform: translateX(-1px); }
@@ -111,7 +111,7 @@
 .about-text { font-size: 13px; color: var(--text); line-height: 1.6; }
 .about-features { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .about-features li { font-size: 13px; color: var(--text); padding-left: 20px; position: relative; }
-.about-features li::before { content: "."; position: absolute; left: 0; color: var(--ok-strong); font-weight: 800; }
+.about-features li::before { content: "•"; position: absolute; left: 0; color: var(--ok-strong); font-weight: 800; }
 .about-links { display: flex; gap: 12px; flex-wrap: wrap; }
 .about-link {
   display: inline-flex; align-items: center; gap: 8px;

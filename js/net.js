@@ -1,10 +1,10 @@
 /*
- * B-Chess V2 � P2P por Firebase Realtime Database + WebRTC DataChannel.
- * Mismo esquema que el APK: matches/<c�digo> { createdAt, offer, answer, iceCandidates/{host,guest} }
+ * B-Chess V2 · P2P por Firebase Realtime Database + WebRTC DataChannel.
+ * Mismo esquema que el APK: matches/<código> { createdAt, offer, answer, iceCandidates/{host,guest} }
  * - Host: crea oferta, escucha respuesta e ICE del invitado.
- * - Guest: escucha oferta, responde, env�a ICE.
+ * - Guest: escucha oferta, responde, envía ICE.
  * - Una vez conectados, Firebase queda fuera de la partida.
- * - El tr�fico de juego va por el DataChannel (DTLS).
+ * - El tráfico de juego va por el DataChannel (DTLS).
  */
 window.BCHESS_NET = (function () {
   const STUN = { iceServers: [
@@ -13,13 +13,13 @@ window.BCHESS_NET = (function () {
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
-    // TURN gratuito (relay) para cuando el PC/m�vil est�n en redes distintas o el navegador bloquea la red local
+    // TURN gratuito (relay) para cuando el PC/móvil están en redes distintas o el navegador bloquea la red local
     { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
     { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
   ] };
   const WATCHDOG_MS = 90000;
   const STALE_MS = 24 * 60 * 60 * 1000; // 24 horas (igual que el APK)
-  const SHORT_CODE_TTL = 10 * 60 * 1000; // 10 minutos para c�digos cortos
+  const SHORT_CODE_TTL = 10 * 60 * 1000; // 10 minutos para códigos cortos
   const SHORT_CODES_REF = 'shortCodes'; // nodo en Firebase para mapeo corto->real
 
   const state = {
@@ -32,7 +32,7 @@ window.BCHESS_NET = (function () {
     watchdog: null,
     name: 'Jugador',
     remoteName: 'Rival',
-    shouldReconnect: false,           // true al conectar, false en desconexi�n MANUAL
+    shouldReconnect: false,           // true al conectar, false en desconexión MANUAL
     reconnectAttempts: 0,
     reconnectTimer: null,
     lastHandlers: null
@@ -81,9 +81,9 @@ window.BCHESS_NET = (function () {
     return code; // claves push de Firebase empiezan por '-'
   }
 
-  // ===== Short Codes (6 d�gitos) =====
+  // ===== Short Codes (6 dígitos) =====
   function generateShortCode() {
-    // 6 caracteres alfanum�ricos (sin 0, O, 1, I, L para evitar confusiones)
+    // 6 caracteres alfanuméricos (sin 0, O, 1, I, L para evitar confusiones)
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     let out = '';
     for (let i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -132,7 +132,7 @@ window.BCHESS_NET = (function () {
       if (!state.connected) {
         cleanup(false);
         emitState({ state: 'failed', reason: 'No se pudo conectar en 90 s' });
-        onError && onError('No se pudo conectar en 90 s. Revisa la red o el c�digo.');
+        onError && onError('No se pudo conectar en 90 s. Revisa la red o el código.');
       }
     }, WATCHDOG_MS);
   }
@@ -145,8 +145,8 @@ window.BCHESS_NET = (function () {
     if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
   }
 
-  // Reintento autom�tico: 5 intentos � 1.5 s. Solo se corta en la ra�z con shouldReconnect=false
-  // (desconexi�n manual) o al agotar los intentos. El contador se resetea solo con �xito.
+  // Reintento automático: 5 intentos × 1.5 s. Solo se corta en la raíz con shouldReconnect=false
+  // (desconexión manual) o al agotar los intentos. El contador se resetea solo con éxito.
   function scheduleReconnect(handlers) {
     if (!state.shouldReconnect || state.reconnectTimer) return;
     if (state.reconnectAttempts >= MAX_RECONNECT) {
@@ -155,11 +155,11 @@ window.BCHESS_NET = (function () {
       return;
     }
     state.reconnectAttempts++;
-    emitState({ state: 'connecting', reason: 'Reconectando. (' + state.reconnectAttempts + '/' + MAX_RECONNECT + ')' });
+    emitState({ state: 'connecting', reason: 'Reconectando… (' + state.reconnectAttempts + '/' + MAX_RECONNECT + ')' });
     state.reconnectTimer = setTimeout(function () {
       state.reconnectTimer = null;
       if (!state.shouldReconnect) return;
-      // WebRTC no tiene un "reconectar" m�gico: rehacemos el signaling sobre la MISMA sala.
+      // WebRTC no tiene un "reconectar" mágico: rehacemos el signaling sobre la MISMA sala.
       // El host vuelve a generar la oferta; el invitado vuelve a escucharla.
       try {
         var ref = state.ref;
@@ -209,7 +209,7 @@ window.BCHESS_NET = (function () {
     dc.onopen = function () {
       state.connected = true;
       state.shouldReconnect = true;
-      state.reconnectAttempts = 0; // el contador SOLO se resetea al tener �xito, no al intentar
+      state.reconnectAttempts = 0; // el contador SOLO se resetea al tener éxito, no al intentar
       clearReconnectTimer();
       clearWatchdog();
       emitState({ state: 'connected', code: state.code });
@@ -222,8 +222,8 @@ window.BCHESS_NET = (function () {
     dc.onclose = function () {
       if (state.connected) {
         state.connected = false;
-        emitState({ state: 'disconnected', reason: 'Conexi�n cerrada' });
-        handlers.onDisconnected && handlers.onDisconnected('Conexi�n cerrada');
+        emitState({ state: 'disconnected', reason: 'Conexión cerrada' });
+        handlers.onDisconnected && handlers.onDisconnected('Conexión cerrada');
         scheduleReconnect(handlers);
       }
     };
@@ -252,11 +252,11 @@ window.BCHESS_NET = (function () {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
         if (state.connected) {
           state.connected = false;
-          emitState({ state: 'disconnected', reason: 'Conexi�n perdida' });
-          handlers.onDisconnected && handlers.onDisconnected('Conexi�n perdida');
+          emitState({ state: 'disconnected', reason: 'Conexión perdida' });
+          handlers.onDisconnected && handlers.onDisconnected('Conexión perdida');
           scheduleReconnect(handlers);
         } else if (pc.connectionState === 'failed') {
-          emitState({ state: 'failed', reason: 'Conexi�n perdida' });
+          emitState({ state: 'failed', reason: 'Conexión perdida' });
           scheduleReconnect(handlers);
         }
       }
@@ -284,7 +284,7 @@ window.BCHESS_NET = (function () {
   function createRoom(customCode, handlers) {
     handlers = handlers || {};
     state.lastHandlers = handlers;
-    if (!initFirebase()) { handlers.onError && handlers.onError('Firebase no est� disponible.'); return; }
+    if (!initFirebase()) { handlers.onError && handlers.onError('Firebase no está disponible.'); return; }
 
     const custom = (customCode || '').trim();
     console.log('[net] createRoom called with:', custom || '(auto-generated)');
@@ -308,11 +308,11 @@ window.BCHESS_NET = (function () {
       ref.child('createdAt').set(firebase.database.ServerValue.TIMESTAMP);
       ref.child('hostId').set(getHostId());
 
-      // Generar y guardar c�digo corto (6 d�gitos)
+      // Generar y guardar código corto (6 dígitos)
       const shortCode = generateShortCode();
       state.shortCode = shortCode;
       saveShortCode(shortCode, code, getHostId()).then(function() {
-        // Emitir ambos c�digos para que la UI pueda mostrar QR + c�digo corto
+        // Emitir ambos códigos para que la UI pueda mostrar QR + código corto
         emitState({ state: 'connecting', code: code, host: true, shortCode: shortCode });
       }).catch(function(err) {
         console.warn('[net] Could not save short code:', err);
@@ -348,7 +348,7 @@ window.BCHESS_NET = (function () {
 
     const norm = normalizeJoinCode(custom);
     if (!/^[A-Z0-9]{4,12}$/.test(norm)) {
-      handlers.onError && handlers.onError('C�digo no v�lido: usa de 4 a 12 letras o n�meros.');
+      handlers.onError && handlers.onError('Código no válido: usa de 4 a 12 letras o números.');
       return;
     }
 
@@ -360,18 +360,18 @@ window.BCHESS_NET = (function () {
       const existingHostId = snap.child('hostId').val();
       const currentHostId = getHostId();
       
-      // Permitir sobrescribir si es el mismo host o si la sala est� vencida
+      // Permitir sobrescribir si es el mismo host o si la sala está vencida
       if (stale || existingHostId === currentHostId) { 
         ref.remove().then(function () { openRoom(norm); }); 
         return; 
       }
-      handlers.onError && handlers.onError('El c�digo ' + norm + ' ya est� en uso por otro host. Elige otro.');
+      handlers.onError && handlers.onError('El código ' + norm + ' ya está en uso por otro host. Elige otro.');
     }).catch(function (err) {
       console.error('[net] createRoom ref.once error:', err);
       if (err.code === 'PERMISSION_DENIED') {
         handlers.onError && handlers.onError('Permiso denegado en Firebase. Revisa las reglas de Realtime Database.');
       } else {
-        // Si falla la verificaci�n, abrir directamente
+        // Si falla la verificación, abrir directamente
         openRoom(norm);
       }
     });
@@ -380,30 +380,30 @@ window.BCHESS_NET = (function () {
   function joinRoom(rawCode, handlers) {
     handlers = handlers || {};
     state.lastHandlers = handlers;
-    if (!initFirebase()) { handlers.onError && handlers.onError('Firebase no est� disponible.'); return; }
+    if (!initFirebase()) { handlers.onError && handlers.onError('Firebase no está disponible.'); return; }
 
     const normalized = normalizeJoinCode(rawCode);
     console.log('[net] joinRoom called with:', rawCode, '-> normalized:', normalized);
-    if (!normalized) { handlers.onError && handlers.onError('C�digo de partida inv�lido.'); return; }
+    if (!normalized) { handlers.onError && handlers.onError('Código de partida inválido.'); return; }
 
-    // Si parece c�digo corto (6 chars alfanum�ricos), resolverlo primero
+    // Si parece código corto (6 chars alfanuméricos), resolverlo primero
     const isShortCode = /^[A-Za-z0-9]{6}$/.test(normalized);
     if (isShortCode) {
       resolveShortCode(normalized.toUpperCase()).then(function(realCode) {
         if (!realCode) {
-          handlers.onError && handlers.onError('C�digo corto inv�lido o expirado (10 min). Usa el c�digo completo.');
+          handlers.onError && handlers.onError('Código corto inválido o expirado (10 min). Usa el código completo.');
           return;
         }
         console.log('[net] Short code resolved:', normalized, '->', realCode);
         joinRoomWithCode(realCode, handlers);
       }).catch(function(err) {
         console.error('[net] resolveShortCode error:', err);
-        handlers.onError && handlers.onError('Error resolviendo c�digo corto: ' + err.message);
+        handlers.onError && handlers.onError('Error resolviendo código corto: ' + err.message);
       });
       return;
     }
 
-    // C�digo completo normal
+    // Código completo normal
     joinRoomWithCode(normalized, handlers);
   }
 
@@ -418,21 +418,21 @@ window.BCHESS_NET = (function () {
 
     // No unirse a salas que no existen; permitir unirse a salas vencidas (advertencia)
     ref.once('value').then(function (snap) {
-      if (!snap.exists()) { handlers.onError && handlers.onError('El c�digo no existe.'); return; }
+      if (!snap.exists()) { handlers.onError && handlers.onError('El código no existe.'); return; }
       const createdAt = snap.child('createdAt').val();
       const stale = !createdAt || (Date.now() - createdAt > STALE_MS);
       if (stale) {
-        console.warn('[net] Sala vencida (>' + (STALE_MS/86400000) + ' d�as) pero permitiendo unirse:', code);
+        console.warn('[net] Sala vencida (>' + (STALE_MS/86400000) + ' días) pero permitiendo unirse:', code);
         // NO eliminamos la sala, solo advertimos
       }
-      // Continuar con la conexi�n...
+      // Continuar con la conexión...
       setupGuestConnection(ref, handlers);
     }).catch(function (err) {
       console.error('[net] joinRoom ref.once error:', err);
       if (err.code === 'PERMISSION_DENIED') {
         handlers.onError && handlers.onError('Permiso denegado en Firebase. Revisa las reglas de Realtime Database.');
       } else {
-        handlers.onError && handlers.onError('Error al verificar el c�digo: ' + err.message);
+        handlers.onError && handlers.onError('Error al verificar el código: ' + err.message);
       }
     });
   }
@@ -462,7 +462,7 @@ window.BCHESS_NET = (function () {
   }
 
   function cleanup(removeRoom) {
-    state.shouldReconnect = false;   // limpieza manual/real: cortar el reintento en la ra�z
+    state.shouldReconnect = false;   // limpieza manual/real: cortar el reintento en la raíz
     state.reconnectAttempts = 0;
     clearReconnectTimer();
     clearWatchdog();
@@ -484,7 +484,7 @@ window.BCHESS_NET = (function () {
   function getCode() { return state.code; }
   function isHost() { return state.isHost; }
   function isConnected() { return state.connected; }
-  function markIntentional() { state.shouldReconnect = false; clearReconnectTimer(); } // desconexi�n manual: cortar reintento
+  function markIntentional() { state.shouldReconnect = false; clearReconnectTimer(); } // desconexión manual: cortar reintento
 
   return {
     createRoom: createRoom,

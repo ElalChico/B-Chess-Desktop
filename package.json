@@ -1,74 +1,75 @@
 {
-    "name":  "b-chess-desktop",
-    "productName":  "B-Chess Desktop",
-    "version":  "2.2.88",
-    "description":  "B-Chess en el escritorio: ajedrez contra la IA o P2P, compatible con el APK. Se actualiza solo v?f�a GitHub Releases.",
-    "author":  "Elal Chico",
-    "license":  "MIT",
-    "main":  "electron-main.js",
-    "build":  {
-                  "appId":  "com.bchess.desktop",
-                  "productName":  "B-Chess Desktop",
-                  "publish":  [
-                                  {
-                                      "provider":  "github",
-                                      "owner":  "ElalChico",
-                                      "repo":  "B-Chess-Desktop"
-                                  }
-                              ],
-                  "directories":  {
-                                      "output":  "INSTALADOR"
-                                  },
-                  "files":  [
-                                "**/*",
-                                "!INSTALADOR/**",
-                                "!INSTALADOR/",
-                                "!dist/**",
-                                "!dist/"
-                            ],
-                  "win":  {
-                              "target":  [
-                                             {
-                                                 "target":  "nsis",
-                                                 "arch":  [
-                                                              "x64"
-                                                          ]
-                                             }
-                                         ],
-                              "icon":  "icono.ico",
-                              "artifactName":  "B-Chess-Desktop-${version}-Setup.exe",
-                              "signAndEditExecutable":  false,
-                              "generateUpdatesFilesForAllChannels":  false
-                          },
-                  "nsis":  {
-                               "oneClick":  false,
-                               "perMachine":  true,
-                               "allowElevation":  true,
-                               "packElevateHelper":  true,
-                               "allowToChangeInstallationDirectory":  false,
-                               "createDesktopShortcut":  true,
-                               "createStartMenuShortcut":  true,
-                               "shortcutName":  "B-Chess Desktop",
-                               "installerIcon":  "icono.ico",
-                               "deleteAppDataOnUninstall":  false,
-                               "installerHeader":  "assets/installer/installerHeader.bmp",
-                               "installerSidebar":  "assets/installer/installerSidebar.bmp"
-                           }
-              },
-    "scripts":  {
-                    "start":  "electron .",
-                    "build":  "node scripts/build-win.js",
-                    "build:raw":  "electron-builder --win --x64 --publish never",
-                    "release":  "electron-builder --win --x64 --publish always"
-                },
-    "dependencies":  {
-                         "electron-updater":  "^6.3.0",
-                         "jsqr":  "^1.4.0",
-                         "qrcode":  "^1.5.4"
-                     },
-    "devDependencies":  {
-                            "electron":  "^33.0.0",
-                            "electron-builder":  "^25.0.0",
-                            "rcedit":  "^5.0.2"
-                        }
+  "name": "b-chess-desktop",
+  "productName": "B-Chess Desktop",
+  "version": "2.2.89",
+  "description": "B-Chess en el escritorio: ajedrez contra la IA o P2P, compatible con el APK. Se actualiza solo vía GitHub Releases.",
+  "author": "Elal Chico",
+  "license": "MIT",
+  "main": "electron-main.js",
+  "build": {
+    "appId": "com.bchess.desktop",
+    "productName": "B-Chess Desktop",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ElalChico",
+        "repo": "B-Chess-Desktop"
+      }
+    ],
+    "directories": {
+      "output": "INSTALADOR"
+    },
+    "files": [
+      "**/*",
+      "!INSTALADOR/**",
+      "!INSTALADOR/",
+      "!dist/**",
+      "!dist/"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icono.ico",
+      "artifactName": "B-Chess-Desktop-${version}-Setup.exe",
+      "signAndEditExecutable": false,
+      "generateUpdatesFilesForAllChannels": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "packElevateHelper": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "B-Chess Desktop",
+      "installerIcon": "icono.ico",
+      "deleteAppDataOnUninstall": false,
+      "installerHeader": "assets/installer/installerHeader.bmp",
+      "installerSidebar": "assets/installer/installerSidebar.bmp"
+    }
+  },
+  "scripts": {
+    "start": "electron .",
+    "build": "node scripts/build-win.js",
+    "build:raw": "electron-builder --win --x64 --publish never",
+    "release": "electron-builder --win --x64 --publish always",
+    "verify:encoding": "node scripts/verify-encoding.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.0",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "rcedit": "^5.0.2"
+  }
 }

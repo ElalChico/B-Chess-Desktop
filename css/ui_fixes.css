@@ -2,9 +2,9 @@
    UI FIXES - Connection states, top profile, avatars
    ============================================================ */
 
-/* ===== Connection mode: color SEG�N el estado real de la conexi�n =====
-   Verde SOLO cuando est� conectado. Conectando = �mbar, error = rojo,
-   apagado/desconectado = gris. Que est� seleccionado no lo pone verde. */
+/* ===== Connection mode: color SEGÚN el estado real de la conexión =====
+   Verde SOLO cuando está conectado. Conectando = ámbar, error = rojo,
+   apagado/desconectado = gris. Que esté seleccionado no lo pone verde. */
 .conn-mode.connected .conn-mode-sub {
   color: #35c07f !important;
   font-weight: 700;
@@ -16,17 +16,17 @@
   color: #35c07f !important;
 }
 
-/* Estado: conectando ? �mbar */
+/* Estado: conectando → ámbar */
 .conn-mode[data-conn-state="connecting"] .conn-mode-sub { color: #d8a13c !important; font-weight: 700; }
 .conn-mode[data-conn-state="connecting"] svg { color: #d8a13c !important; }
 .conn-mode[data-conn-state="connecting"] .conn-mode-name { color: #e0b768 !important; }
 
-/* Estado: error ? rojo */
+/* Estado: error → rojo */
 .conn-mode[data-conn-state="failed"] .conn-mode-sub { color: #d1655a !important; font-weight: 700; }
 .conn-mode[data-conn-state="failed"] svg { color: #d1655a !important; }
 .conn-mode[data-conn-state="failed"] .conn-mode-name { color: #dd8a80 !important; }
 
-/* Estado: apagado/desconectado ? gris (visible, pero apagado) */
+/* Estado: apagado/desconectado → gris (visible, pero apagado) */
 .conn-mode[data-conn-state="idle"] .conn-mode-sub,
 .conn-mode[data-conn-state="disconnected"] .conn-mode-sub { color: var(--muted) !important; }
 .conn-mode[data-conn-state="idle"] svg,
@@ -99,7 +99,7 @@
 }
 
 /* ===== Top Profile Compact (home screen) ===== */
-/* M�s grande, con avatar a la izq + username a la der, fuente gaming */
+/* Más grande, con avatar a la izq + username a la der, fuente gaming */
 .top-profile.compact {
   padding: 6px 12px 6px 8px;
   border-radius: 10px;
