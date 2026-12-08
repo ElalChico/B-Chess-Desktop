@@ -6651,9 +6651,94 @@
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
       { name: 'SomaFM Secret Agent', genre: 'Jazz espía instrumental', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
       { name: 'SomaFM Deep Space One', genre: 'Ambient espacial', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
+      { name: 'SomaFM Illinois Lounge', genre: 'Lounge relajado', url: 'https://ice1.somafm.com/illstreet-128-mp3' },
+      { name: 'SomaFM Fluid', genre: 'Electrónica suave', url: 'https://ice1.somafm.com/fluid-128-mp3' },
+      { name: 'SomaFM Mission Control', genre: 'Ambient · concentración', url: 'https://ice1.somafm.com/missioncontrol-128-mp3' },
+      { name: 'SomaFM Sonic Universe', genre: 'Jazz moderno', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
       { name: 'Clásica · WQXR', genre: 'Concierto para concentrarte', kind: 'classical', url: 'https://fm939.wqxr.org/wqxr' },
       { name: 'Clásica · Radio Swiss', genre: 'Ambiente de ajedrez', kind: 'classical', url: 'https://stream.srg-ssr.ch/m/rs2/mp_128' }
     ];
+    var onlineStations = null; // se llena tras la comprobación en vivo
+    var stationsCheckedAt = 0;
+
+    function probeStation(st, timeoutMs) {
+      return new Promise(function (resolve) {
+        var done = false;
+        var probe = new Audio();
+        probe.preload = 'auto';
+        probe.muted = true;
+        var timer = setTimeout(function () { finish(false); }, timeoutMs || 6000);
+        function finish(ok) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (e) {}
+          resolve(ok);
+        }
+        probe.oncanplay = function () { finish(true); };
+        probe.onplaying = function () { finish(true); };
+        probe.onerror = function () { finish(false); };
+        probe.src = st.url;
+        try { var p = probe.play(); if (p && p.catch) p.catch(function () { /* canplay puede llegar igual */ }); } catch (e) {}
+      });
+    }
+
+    function renderStations(list, checking) {
+      var box = $('media-stations');
+      var status = $('media-stations-status');
+      if (!box) return;
+      box.innerHTML = '';
+      if (checking) {
+        if (status) status.textContent = 'Comprobando emisoras en vivo…';
+        STATIONS.forEach(function (st) {
+          var d = document.createElement('div');
+          d.className = 'media-station media-station-checking';
+          d.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '♞' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre">Comprobando…</span></span>';
+          d.querySelector('.media-station-name').textContent = st.name;
+          box.appendChild(d);
+        });
+        return;
+      }
+      onlineStations = list;
+      if (status) {
+        status.textContent = list.length
+          ? list.length + ' emisora' + (list.length === 1 ? '' : 's') + ' en vivo ahora'
+          : 'Ninguna emisora respondió. Revisa tu conexión y pulsa «Comprobar emisoras».';
+      }
+      list.forEach(function (st) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'media-station' + (currentStation && currentStation.url === st.url ? ' active' : '');
+        b.setAttribute('data-url', st.url);
+        b.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '♞' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+        b.querySelector('.media-station-name').textContent = st.name;
+        b.querySelector('.media-station-genre').textContent = st.genre;
+        b.addEventListener('click', function () { playStation(st); });
+        box.appendChild(b);
+      });
+    }
+
+    function checkStations(force) {
+      var now = Date.now();
+      if (!force && onlineStations && onlineStations.length && now - stationsCheckedAt < 5 * 60 * 1000) {
+        renderStations(onlineStations, false);
+        return Promise.resolve(onlineStations);
+      }
+      renderStations(null, true);
+      var results = [];
+      var pending = STATIONS.map(function (st) {
+        return probeStation(st).then(function (ok) {
+          if (ok) results.push(st);
+        });
+      });
+      return Promise.all(pending).then(function () {
+        // Mantener el orden original de la lista
+        var ordered = STATIONS.filter(function (st) { return results.indexOf(st) !== -1; });
+        stationsCheckedAt = Date.now();
+        renderStations(ordered, false);
+        return ordered;
+      });
+    }
 
     function $(id) { return document.getElementById(id); }
     function setStatus(txt) { var s = $('media-radio-status'); if (s) s.textContent = txt || ''; }
@@ -6754,9 +6839,14 @@
       audio.onwaiting = function () { setSoundDetected(false); };
       audio.onstalled = function () { setSoundDetected(false); };
       audio.onerror = function () {
-        setStatus('Error al reproducir la emisora. Puede que esté saturada; prueba otra.');
+        setStatus('«' + st.name + '» ya no responde: la quito de la lista.');
         setPlayingUI(false);
         setSoundDetected(false);
+        if (onlineStations) {
+          onlineStations = onlineStations.filter(function (s) { return s.url !== st.url; });
+          renderStations(onlineStations, false);
+        }
+        if (currentStation && currentStation.url === st.url) currentStation = null;
       };
       var p = audio.play();
       if (p && p.catch) p.catch(function () {
@@ -6965,11 +7055,12 @@
         mixCommand(dir > 0 ? 'nextVideo' : 'previousVideo');
         return;
       }
+      var pool = (onlineStations && onlineStations.length) ? onlineStations : STATIONS;
       var idx = 0;
       if (currentStation) {
-        for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].url === currentStation.url) { idx = i; break; }
+        for (var i = 0; i < pool.length; i++) if (pool[i].url === currentStation.url) { idx = i; break; }
       }
-      var next = STATIONS[(idx + dir + STATIONS.length) % STATIONS.length];
+      var next = pool[(idx + dir + pool.length) % pool.length];
       if (next) playStation(next);
     }
 
@@ -6981,7 +7072,7 @@
         return;
       }
       if (audio && currentStation && !audio.paused) stopRadio();
-      else playStation(currentStation || STATIONS[0]);
+      else playStation(currentStation || (onlineStations && onlineStations[0]) || STATIONS[0]);
     }
 
     function isPlayingNow() {
@@ -7076,21 +7167,10 @@
       inited = true;
       window.addEventListener('message', onMixStateMessage);
       initMiniDrag();
-      var list = $('media-stations');
-      if (list) {
-        list.innerHTML = '';
-        STATIONS.forEach(function (st) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'media-station';
-          b.setAttribute('data-url', st.url);
-          b.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '♞' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
-          b.querySelector('.media-station-name').textContent = st.name;
-          b.querySelector('.media-station-genre').textContent = st.genre;
-          b.addEventListener('click', function () { playStation(st); });
-          list.appendChild(b);
-        });
-      }
+      // Emisoras: se comprueban en vivo y SOLO aparecen las que están sonando ahora
+      checkStations(false);
+      var refreshStationsBtn = $('btn-media-refresh-stations');
+      if (refreshStationsBtn) refreshStationsBtn.addEventListener('click', function () { checkStations(true); });
       var toggle = $('btn-media-toggle');
       if (toggle) toggle.addEventListener('click', togglePlay);
       Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
