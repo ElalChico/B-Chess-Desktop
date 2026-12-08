@@ -4468,7 +4468,7 @@
         app: 'B-Chess Desktop',
         format: 1,
         exportedAt: new Date().toISOString(),
-        version: '2.3.1',
+        version: '2.3.3',
         profile: {
           name: profile.name || 'Jugador',
           handle: profile.handle || 'jugador',
