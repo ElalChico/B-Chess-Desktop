@@ -5075,6 +5075,26 @@
     var undoBtn = $('#btn-undo-move');
     if (undoBtn) undoBtn.addEventListener('click', function () { undoLastMove(); });
 
+    // ── Bloqueador tipo Brave ──
+    // Sincroniza con window.BCHESS_ADBLOCK.setEnabled(on)
+    var abToggle = $('#toggle-brave-adblock');
+    if (abToggle) {
+      abToggle.addEventListener('click', function () {
+        var enabled = !window.BCHESS_ADBLOCK.isEnabled();
+        window.BCHESS_ADBLOCK.setEnabled(enabled);
+        if (enabled) {
+          this.title = 'Desactivar bloqueador tipo Brave';
+        } else {
+          this.title = 'Activar bloqueador tipo Brave';
+        }
+        saveSettings(); renderSettingsUI();
+      });
+      // Leyenda
+      var abLegend = document.createElement('div');
+      abLegend.style = 'margin-top:4px;font-size:10px;color:#6fae8f;';
+      abLegend.textContent = 'EasyList + EasyPrivacy + serverlist';
+      abToggle.appendChild(abLegend);
+    }
     // Privacidad: 4 toggles (persistidos en settings.privacy)
     [['#toggle-share-photo', 'sharePhoto'],
      ['#toggle-share-identity', 'shareIdentity'],

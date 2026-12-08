@@ -674,6 +674,14 @@
                 <label class="form-label">Privacidad (partidas en línea)</label>
                 <p class="privacy-note text-warn">Elige qué compartes con el rival conectado. Todo está activado por defecto; nada de esto te afecta si juegas vs IA.</p>
                 <div class="privacy-rows">
+                  <!-- Bloqueador tipo Brave -->
+                <div class="privacy-row">
+                    <div class="privacy-text">
+                      <div class="privacy-title">Bloqueador tipo Brave</div>
+                      <div class="privacy-sub">Filtros EasyList + EasyPrivacy + anti-tracking</div>
+                    </div>
+                    <button id="toggle-brave-adblock" class="toggle on" role="switch" aria-checked="true"></button>
+                  </div>
                   <div class="privacy-row">
                     <div class="privacy-text">
                       <div class="privacy-title">Compartir foto de perfil</div>
@@ -1664,6 +1672,41 @@
   <script src="js/app.js?v=20261207h"></script>
   <script src="js/update.js?v=20261206b"></script>
   <script>
+    // ── Bloqueador tipo Brave ──
+    (function () {
+      var abScript = document.createElement('script');
+      abScript.src = 'js/vendor/adblock/adblocker.bundle.js';
+      abScript.async = false; // bloquear parseo inicial
+      abScript.onload = function () {
+        // Inicializar bloqueador con EasyList + EasyPrivacy + serverlist
+        if (window.BCHESS_ADBLOCK) {
+          window.BCHESS_ADBLOCK.init({
+            force: false // primer arranque: probar caché, si falla se descargan listas
+          }).then(function (ready) {
+            var status = window.BCHESS_ADBLOCK.status();
+            // Mostrar indicador en la zona superior derecha (próximo release)
+            var statusDiv = document.createElement('div');
+            statusDiv.style = 'position:fixed;top:8px;right:8px;padding:6px 10px;' +
+              'background:#141815;color:#8e988f;border-radius:6px;font-size:11px;' +
+              'z-index:9999;font-family:var(--font-body);';
+            statusDiv.id = 'bchess-adblock-status';
+            statusDiv.textContent = ready ? 'Blocker ready (' + status.rules + ' rules)' :
+              'Blocker init error';
+            document.body.appendChild(statusDiv);
+            // Opcional: toggle en Ajustes > Privacidad > "Bloqueador tipo Brave"
+            var priv = document.querySelector('[data-privacy-toggle="adblock"]');
+            if (priv) {
+              priv.title = on ? 'Desactivar bloqueador tipo Brave' : 'Activar bloqueador tipo Brave';
+            }
+          }).catch(function (e) {
+            console.warn('[BCHESS] AdBlock init error:', e);
+          });
+        }
+      };
+      document.head.appendChild(abScript);
+    })();
+  </script>
+  <script>
     // Avatar del desarrollador: no descargable (sin menú contextual ni arrastre)
     (function () {
       ['#screen-about .about-avatar-wrap', '#screen-about .about-avatar'].forEach(function (sel) {
@@ -1678,7 +1721,7 @@
       var btnAbout = document.getElementById('btn-about-developer');
       var btnAboutBack = document.getElementById('btn-about-back');
       var screenSettings = document.getElementById('screen-settings');
-      var screenAbout = document.getElementById('screen-about');
+      var screenAbout = document.getElementbyId('screen-about');
       var settingsTabs = document.querySelectorAll('[data-settings-view]');
       var btnSettingsGeneral = document.getElementById('btn-settings-general-from-devs');
 
