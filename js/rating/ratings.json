@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-03T00:00:00Z",
+  "config_hash": "b6029ae38861a7181999e4323c7db944bb460530eca0edd0adee920c3fe651e5",
+  "modos": [
+    {
+      "nombre": "clasico",
+      "minutos": 30,
+      "incrementoSegundos": 30,
+      "kFactor": 40,
+      "sigmaInicial": 400,
+      "sigmaComun": 200,
+      "sigmaModo": 200
+    },
+    {
+      "nombre": "blitz",
+      "minutos": 5,
+      "incrementoSegundos": 5,
+      "kFactor": 60,
+      "sigmaInicial": 600,
+      "sigmaComun": 250,
+      "sigmaModo": 250
+    },
+    {
+      "nombre": "rapido",
+      "minutos": 15,
+      "incrementoSegundos": 10,
+      "kFactor": 40,
+      "sigmaInicial": 400,
+      "sigmaComun": 200,
+      "sigmaModo": 200
+    },
+    {
+      "nombre": "bullet",
+      "minutos": 1,
+      "incrementoSegundos": 2,
+      "kFactor": 80,
+      "sigmaInicial": 800,
+      "sigmaComun": 300,
+      "sigmaModo": 300
+    },
+    {
+      "nombre": "correspondencia",
+      "minutos": 60,
+      "incrementoSegundos": 30,
+      "kFactor": 20,
+      "sigmaInicial": 200,
+      "sigmaComun": 150,
+      "sigmaModo": 150
+    }
+  ],
+  "sigmaComun": 200,
+  "sigmaModo": 200,
+  "techoMaximo": 3500,
+  "calibrationDelta": 8,
+  "calibrationCeilingFloor": 3000,
+  "floorsPorModo": {
+    "clasico": 800,
+    "blitz": 400,
+    "rapido": 600,
+    "bullet": 200,
+    "correspondencia": 1000
+  },
+  "ensemble": {
+    "method": "1_over_sigma_squared",
+    "combine": "weighted_average",
+    "transitionOfficial": "when sigma < 400 and gamesInMode >= 20"
+  },
+  "ceilingFormula": "ceiling -= delta * (E_me - S); ceiling = max(ceil(estimacion + 3*sigma), min(ceil_actual, 3500));",
+  "kFactorRules": {
+    "under2000": 40,
+    "2000_to_2500": 30,
+    "over2500": 20
+  }
+}

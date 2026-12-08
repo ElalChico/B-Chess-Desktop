@@ -1,0 +1,361 @@
+/*
+ * B-Chess Desktop · Motor (Stockfish local + Lichess Cloud) con escalonado Elo
+ * Worker singleton con cola de peticiones por ID: las respuestas obsoletas se
+ * descartan, el worker se reinicia tras error/timeout y siempre se responde.
+ *
+ * ADVERTENCIA HONESTA: stockfish-19-lite-single (incluido) es la versión lite.
+ * Su fuerza efectiva en nivel alto topa ≈1800-2100 Elo en hardware doméstico.
+ * Lichess Cloud (sin cuenta, gratis) evalúa con Stockfish de servidor ≈3000+.
+ *
+ * ENDPOINTS CORRECTOS (verificados):
+ *   GET https://lichess.org/api/cloud-eval?fen=...        → pvs[0].moves
+ *   GET https://explorer.lichess.ovh/masters?fen=...      → aperturas de BBDD real
+ *   GET https://tablebase.lichess.ovh/standard?fen=...    → tablebase (≤7 piezas)
+ */
+window.BCHESS_ENGINE = (function () {
+  var LADDER = [
+    { elo: 400,  label: 'Iniciación ≈400',    blunder: 0.85, eloOpt: null,  skill: 0,  depth: 3,  limit: false },
+    { elo: 800,  label: 'Principiante ≈800',  blunder: 0.62, eloOpt: null,  skill: 2,  depth: 4,  limit: false },
+    { elo: 1200, label: 'Aprendiz ≈1200',     blunder: 0.38, eloOpt: null,  skill: 4,  depth: 6,  limit: false },
+    { elo: 1350, label: 'Casual ≈1350',       blunder: 0.15, eloOpt: 1250,  skill: 1,  depth: 8,  limit: true },
+    { elo: 1600, label: 'Normal ≈1600',       blunder: 0.05, eloOpt: 1550,  skill: 3,  depth: 10, limit: true },
+    { elo: 1800, label: 'Intermedio ≈1800',   blunder: 0,    eloOpt: 1800,  skill: 6,  depth: 12, limit: true },
+    { elo: 2050, label: 'Avanzado ≈2050',     blunder: 0,    eloOpt: 2000,  skill: 9,  depth: 14, limit: true },
+    { elo: 2300, label: 'Competitivo ≈2300',  blunder: 0,    eloOpt: 2200,  skill: 13, depth: 16, limit: true },
+    // Niveles 8-10: SIN UCI_LimitStrength → Stockfish juega a su fuerza real máxima
+    // (el lite topa ≈2100-2600 según hardware; para 3000+ usa Lichess Cloud).
+    { elo: 2600, label: 'Maestro (fuerza real)', blunder: 0,  eloOpt: null,  skill: 20, depth: 20, limit: false },
+    { elo: 2900, label: 'Gran Maestro (real)',   blunder: 0,  eloOpt: null,  skill: 20, depth: 22, limit: false },
+    { elo: 3190, label: 'Ultra (real + nube)',   blunder: 0,  eloOpt: null,  skill: 20, depth: 24, limit: false }
+  ];
+
+  var DEBUG = (function () {
+    try { return /(?:\?|&)debug=1(?:&|$)/.test(window.location.search) || window.BCHESS_DEBUG === true; }
+    catch (e) { return false; }
+  })();
+
+  // Equipos modestos (Atom, 2 núcleos): menos hash y profundidad máxima acotada
+  var LOW_POWER = (function () {
+    try { return (navigator.hardwareConcurrency || 4) <= 2; } catch (e) { return false; }
+  })();
+  var HASH_MB = LOW_POWER ? 24 : 64;
+  var MAX_DEPTH = LOW_POWER ? 14 : 22;
+  function log() { if (DEBUG) { try { console.log('[engine]', ...arguments); } catch (e) {} } }
+
+  // ---------------- worker singleton con peticiones numeradas ----------------
+  var worker = null;
+  var workerReady = false;
+  var workerBooting = false;
+  var bootResolvers = [];
+  var requestSeq = 0;
+  var currentReq = null; // {id, resolve, timer}
+
+  function randomLegalMove(fen) {
+    try {
+      if (typeof window.Chess !== 'function') return null;
+      var game = new window.Chess(fen);
+      var moves = game.moves({ verbose: true });
+      if (!moves.length) return null;
+      var mv = moves[Math.floor(Math.random() * moves.length)];
+      return mv.from + mv.to + (mv.promotion || '');
+    } catch (e) { return null; }
+  }
+
+  function difficultyClamped(opts) {
+    return Math.max(1, Math.min(10, parseInt(opts && opts.difficulty, 10) || 5));
+  }
+
+  function thinkTimeMs(difficulty, opts) {
+    var base = 500 + difficulty * 200;
+    if (opts && opts.timeOn && isFinite(opts.turnMs)) {
+      var rem = Math.max(0, opts.turnMs);
+      if (rem < 3000) return Math.max(150, Math.floor(rem * 0.08));
+      return Math.max(250, Math.min(base, Math.floor(rem / 20)));
+    }
+    // En dificultades altas (8-10), dar tiempo suficiente para que depth sea real.
+    // 2.5s no basta para depth 22; escalar exponencialmente.
+    if (difficulty >= 8) {
+      // diff 8 -> ~8s, diff 9 -> ~18s, diff 10 -> ~35s
+      return Math.round(base * Math.pow(2.2, difficulty - 7));
+    }
+    return base;
+  }
+
+  function finishCurrent(move, reason) {
+    if (!currentReq) return;
+    var req = currentReq;
+    currentReq = null;
+    clearTimeout(req.timer);
+    log('finish req', req.id, move, reason || '');
+    try { req.resolve(move || null); } catch (e) {}
+  }
+
+  function killWorker() {
+    finishCurrent(null, 'kill');
+    if (worker) { try { worker.terminate(); } catch (e) {} }
+    worker = null;
+    workerReady = false;
+    workerBooting = false;
+  }
+
+  function handleLine(line) {
+    if (line === 'uciok') {
+      try { worker.postMessage('isready'); }
+      catch (e) { killWorker(); bootResolvers.forEach(function (r) { r(false); }); bootResolvers = []; }
+      return;
+    }
+    if (line === 'readyok') {
+      workerReady = true;
+      workerBooting = false;
+      var rs = bootResolvers.slice();
+      bootResolvers = [];
+      rs.forEach(function (r) { r(true); });
+      return;
+    }
+    if (line.indexOf('bestmove') === 0) {
+      var move = (line.split(/\s+/)[1] || '');
+      if (move === '(none)' || move === 'none') move = '';
+      finishCurrent(move || null, 'bestmove');
+    }
+  }
+
+  function bootWorker() {
+    if (workerReady) return Promise.resolve(true);
+    if (workerBooting) return new Promise(function (res) { bootResolvers.push(res); });
+    workerBooting = true;
+    return new Promise(function (resolve) {
+      bootResolvers.push(resolve);
+      try {
+        worker = new Worker('js/vendor/stockfish-19-lite-single.js');
+        worker.onmessage = function (e) {
+          try { handleLine(String((e && e.data) || '')); }
+          catch (err) { log('onmessage error', err); finishCurrent(null, 'error'); }
+        };
+        worker.onerror = function (err) {
+          log('worker error', err);
+          finishCurrent(null, 'onerror');
+          killWorker();
+          var rs = bootResolvers.slice(); bootResolvers = [];
+          rs.forEach(function (r) { r(false); });
+        };
+        worker.postMessage('uci');
+      } catch (e) {
+        log('no se pudo crear worker', e);
+        workerBooting = false;
+        var rs2 = bootResolvers.slice(); bootResolvers = [];
+        rs2.forEach(function (r) { r(false); });
+      }
+    });
+  }
+
+  function localBestMove(fen, opts) {
+    var difficulty = difficultyClamped(opts);
+    var level = LADDER[difficulty - 1];
+
+    if (level.blunder > 0 && Math.random() < level.blunder) {
+      var r = randomLegalMove(fen);
+      if (r) { log('random move', r); return Promise.resolve(r); }
+    }
+
+    var thinkMs = thinkTimeMs(difficulty, opts);
+    log('localBestMove', { difficulty: difficulty, elo: level.elo, thinkMs: thinkMs });
+
+    return bootWorker().then(function (ok) {
+      if (!ok || !workerReady) return null;
+      // Si llegó otra petición mientras arrancaba,此 respuesta ya no sirve
+      var id = ++requestSeq;
+      return new Promise(function (resolve) {
+        // Cancelar petición anterior (nunca dejar dos bestmove pendientes)
+        finishCurrent(null, 'superseded');
+        currentReq = {
+          id: id,
+          resolve: resolve,
+          timer: setTimeout(function () {
+            log('engine timeout req', id);
+            finishCurrent(null, 'timeout');
+            try { if (worker) worker.postMessage('stop'); } catch (e) {}
+            // Reiniciar worker: un timeout suele dejarlo en estado inconsistente
+            setTimeout(function () { killWorker(); }, 60);
+          }, Math.max(6000, thinkMs + 8000))
+        };
+        try {
+          worker.postMessage('setoption name Threads value 1');
+          worker.postMessage('setoption name Hash value ' + HASH_MB);
+          worker.postMessage('setoption name MultiPV value 1');
+          worker.postMessage('setoption name UCI_LimitStrength value ' + (level.limit ? 'true' : 'false'));
+          if (level.limit && level.eloOpt) worker.postMessage('setoption name UCI_Elo value ' + level.eloOpt);
+          worker.postMessage('setoption name Skill Level value ' + level.skill);
+          worker.postMessage('position fen ' + fen);
+          if (opts && opts.timeOn && isFinite(opts.turnMs) && opts.turnMs < 3000) {
+            worker.postMessage('go movetime ' + thinkMs);
+          } else if (difficulty >= 8) {
+            // Niveles altos: solo movetime (sin límite depth).
+            // UCI_LimitStrength + UCI_Elo + Skill Level limitan la fuerza internamente.
+            // Stockfish usará todo el tiempo para buscar lo más profundo posible.
+            worker.postMessage('go movetime ' + thinkMs);
+          } else {
+            worker.postMessage('go depth ' + Math.min(level.depth, MAX_DEPTH) + ' movetime ' + thinkMs);
+          }
+        } catch (e) {
+          log('localBestMove error', e);
+          finishCurrent(null, 'post error');
+          killWorker();
+        }
+      });
+    });
+  }
+
+  // ---------------- Lichess Cloud (sin cuenta) ----------------
+  var LICHESS = 'https://lichess.org/api';
+  var EXPLORER = 'https://explorer.lichess.ovh';
+  var TABLEBASE = 'https://tablebase.lichess.ovh/standard';
+
+  function fetchJson(url, opts, timeoutMs) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 8000);
+    var init = Object.assign({}, opts || {});
+    if (ctrl) init.signal = ctrl.signal;
+    return fetch(url, init).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).catch(function (e) {
+      clearTimeout(timer);
+      log('fetchJson error', url, String(e));
+      return null;
+    });
+  }
+
+  function cloudEval(fen, depth) {
+    var url = LICHESS + '/cloud-eval?' + new URLSearchParams({ fen: fen, multiPv: '1' });
+    return fetchJson(url, null, 8000).then(function (data) {
+      if (!data || !data.pvs || !data.pvs.length) return null;
+      var pv = data.pvs[0];
+      var moves = (pv.moves || '').split(/\s+/).filter(Boolean);
+      return {
+        bestmove: moves[0] || null,
+        pv: pv.moves || '',
+        cp: pv.cp,
+        mate: pv.mate,
+        depth: data.depth,
+        knodes: data.knodes
+      };
+    });
+  }
+
+  function cloudBestMove(fen) {
+    return cloudEval(fen).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
+  }
+
+  // Aperturas: SOLO bases de datos reales (nada de nombres inventados)
+  function lichessOpening(fen) {
+    var url = EXPLORER + '/masters?' + new URLSearchParams({ fen: fen, topGames: '3' });
+    return fetchJson(url, null, 8000).then(function (data) {
+      if (!data) return null;
+      return {
+        opening: data.opening || null,
+        moves: (data.moves || []).slice(0, 8).map(function (m) {
+          return { uci: m.uci, san: m.san, white: m.white, draws: m.draws, black: m.black, opening: m.opening || null };
+        }),
+        topGames: (data.topGames || []).slice(0, 3),
+        total: (data.white || 0) + (data.draws || 0) + (data.black || 0)
+      };
+    });
+  }
+
+  function pieceCount(fen) {
+    var p = String(fen).split(' ')[0] || '';
+    var n = 0;
+    for (var i = 0; i < p.length; i++) if (/[prnbqkPRNBQK]/.test(p.charAt(i))) n++;
+    return n;
+  }
+
+  function lichessTablebase(fen) {
+    // La tablebase solo aplica a finales de hasta 7 piezas: no molestar a la API
+    if (pieceCount(fen) > 7) return Promise.resolve(null);
+    var url = TABLEBASE + '?' + new URLSearchParams({ fen: fen });
+    return fetchJson(url, null, 8000);
+  }
+
+  function analyzePosition(fen, opts) {
+    opts = opts || {};
+    var out = { fen: fen, local: null, lichess: null, opening: null, tablebase: null, bestmove: null, source: null };
+    var source = opts.engineSource || 'auto';
+
+    if (source === 'cloud') {
+      return cloudEval(fen).then(function (d) {
+        out.lichess = d;
+        out.bestmove = d && d.bestmove;
+        out.source = out.bestmove ? 'cloud' : null;
+        if (!out.bestmove) return localBestMove(fen, opts).then(function (m) { out.local = m; out.bestmove = m; out.source = 'local-fallback'; return out; });
+        return out;
+      });
+    }
+
+    // auto / local: pedir local en paralelo con los datos de la API
+    var localP = localBestMove(fen, opts);
+    var apiP = Promise.allSettled([cloudEval(fen), lichessOpening(fen), lichessTablebase(fen)]);
+    return Promise.all([localP, apiP]).then(function (res) {
+      out.local = res[0];
+      var a = res[1];
+      if (a[0].status === 'fulfilled') out.lichess = a[0].value;
+      if (a[1].status === 'fulfilled') out.opening = a[1].value;
+      if (a[2].status === 'fulfilled') out.tablebase = a[2].value;
+      if (source === 'auto' && out.lichess && out.lichess.bestmove) {
+        out.bestmove = out.lichess.bestmove; out.source = 'cloud';
+      } else {
+        out.bestmove = out.local; out.source = 'local';
+      }
+      return out;
+    });
+  }
+
+  // Punto de entrada usado por la partida
+  function findBestMove(fen, opts) {
+    opts = opts || {};
+    var source = opts.engineSource || 'local';
+    // En los niveles más altos, si hay red se intenta primero la nube (≈3000+);
+    // si no responde o no conoce la posición, cae al motor local sin interrumpir.
+    if (source === 'local' && difficultyClamped(opts) >= 9) {
+      return cloudBestMove(fen).then(function (m) {
+        if (m) { log('cloud move (nivel alto)', m); return m; }
+        return localBestMove(fen, opts);
+      }).catch(function () { return localBestMove(fen, opts); });
+    }
+    if (source === 'cloud') {
+      return cloudBestMove(fen).then(function (m) {
+        if (m) { log('cloud move', m); return m; }
+        log('cloud sin datos → fallback local');
+        return localBestMove(fen, opts);
+      });
+    }
+    if (source === 'auto') {
+      return analyzePosition(fen, opts).then(function (a) { return a.bestmove || randomLegalMove(fen); });
+    }
+    return localBestMove(fen, opts);
+  }
+
+  function stop() {
+    finishCurrent(null, 'stop');
+    try { if (worker) worker.postMessage('stop'); } catch (e) {}
+  }
+
+  function quit() {
+    killWorker();
+    bootResolvers.forEach(function (r) { r(false); });
+    bootResolvers = [];
+  }
+
+  function ladder() { return LADDER.slice(); }
+
+  return {
+    findBestMove: findBestMove,
+    stop: stop,
+    quit: quit,
+    ladder: ladder,
+    lichessEval: cloudEval,
+    lichessOpening: lichessOpening,
+    lichessTablebase: lichessTablebase,
+    analyzePosition: analyzePosition
+  };
+})();

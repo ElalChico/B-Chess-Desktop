@@ -1,0 +1,7 @@
+﻿Punto de restauracion visual anterior al rediseño de Ajustes.
+
+Para restaurar:
+1. Copiar index.html de esta carpeta sobre el index.html del proyecto.
+2. Eliminar css/settings_redesign.css.
+
+No se modificaron otros archivos del proyecto para este rediseño.

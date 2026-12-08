@@ -1,0 +1,7 @@
+{
+  "historialAppName": "B-Chess",
+  "historialRoot": "%APPDATA%\\B-Chess\\historial",
+  "maxCharsPreview": 200,
+  "format": "jsonl",
+  "createOnFirstRun": true
+}

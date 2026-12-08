@@ -1,0 +1,321 @@
+/* ============================================================
+   UI FIXES - Connection states, top profile, avatars
+   ============================================================ */
+
+/* ===== Connection mode: color SEGÚN el estado real de la conexión =====
+   Verde SOLO cuando está conectado. Conectando = ámbar, error = rojo,
+   apagado/desconectado = gris. Que esté seleccionado no lo pone verde. */
+.conn-mode.connected .conn-mode-sub {
+  color: #35c07f !important;
+  font-weight: 700;
+}
+.conn-mode.connected svg {
+  color: #35c07f !important;
+}
+.conn-mode.connected .conn-mode-name {
+  color: #35c07f !important;
+}
+
+/* Estado: conectando → ámbar */
+.conn-mode[data-conn-state="connecting"] .conn-mode-sub { color: #d8a13c !important; font-weight: 700; }
+.conn-mode[data-conn-state="connecting"] svg { color: #d8a13c !important; }
+.conn-mode[data-conn-state="connecting"] .conn-mode-name { color: #e0b768 !important; }
+
+/* Estado: error → rojo */
+.conn-mode[data-conn-state="failed"] .conn-mode-sub { color: #d1655a !important; font-weight: 700; }
+.conn-mode[data-conn-state="failed"] svg { color: #d1655a !important; }
+.conn-mode[data-conn-state="failed"] .conn-mode-name { color: #dd8a80 !important; }
+
+/* Estado: apagado/desconectado → gris (visible, pero apagado) */
+.conn-mode[data-conn-state="idle"] .conn-mode-sub,
+.conn-mode[data-conn-state="disconnected"] .conn-mode-sub { color: var(--muted) !important; }
+.conn-mode[data-conn-state="idle"] svg,
+.conn-mode[data-conn-state="disconnected"] svg { color: #767d86 !important; }
+.conn-mode[data-conn-state="idle"] .conn-mode-name,
+.conn-mode[data-conn-state="disconnected"] .conn-mode-name { color: var(--muted) !important; }
+
+/* Inactive transport stays muted (salvo que tenga un estado real que mostrar:
+   conectado / conectando / error) */
+.conn-mode:not(.conn-mode-active):not(.connected):not([data-conn-state="connecting"]):not([data-conn-state="failed"]) .conn-mode-sub {
+  color: var(--muted) !important;
+}
+.conn-mode:not(.conn-mode-active):not(.connected):not([data-conn-state="connecting"]):not([data-conn-state="failed"]) svg {
+  color: #767d86 !important;
+}
+.conn-mode:not(.conn-mode-active):not(.connected):not([data-conn-state="connecting"]):not([data-conn-state="failed"]) .conn-mode-name {
+  color: var(--muted) !important;
+}
+
+/* ===== Top Profile Button - Classic Club Style ===== */
+.top-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #000000;
+  border: 1px solid #1d1e21;
+  padding: 6px 12px 6px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #e6e6e6;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  transition: border-color .15s, background-color .15s;
+  box-shadow: none;
+  position: relative;
+}
+.top-profile::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.top-profile:hover {
+  border-color: #cfa64f;
+  background: #0a0a0b;
+  box-shadow: none;
+  transform: none;
+}
+.top-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #000000;
+  border: 1px solid #2a2c31;
+  color: #cfa64f;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  flex: 0 0 auto;
+  transition: border-color .15s;
+  box-shadow: none;
+}
+.top-avatar.has-photo {
+  border-color: #2a2c31;
+  box-shadow: none;
+}
+.top-profile-handle {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0;
+  color: #e6e6e6;
+  text-shadow: none;
+}
+
+/* ===== Top Profile Compact (home screen) - Classic Club Style ===== */
+.top-profile.compact {
+  padding: 8px 14px 8px 10px;
+  border-radius: 6px;
+  gap: 12px;
+  height: auto;
+  min-height: 44px;
+  background: #000000;
+  border: 1px solid #1d1e21;
+  box-shadow: none;
+  position: relative;
+}
+.top-profile.compact::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.top-profile.compact .top-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+  border-width: 1px;
+  border-color: #2a2c31;
+  border-radius: 50%;
+  background: #000000;
+  box-shadow: none;
+}
+.top-profile.compact .top-avatar.has-photo {
+  border-color: #2a2c31;
+  box-shadow: none;
+}
+.top-profile.compact .top-profile-handle {
+  display: block !important;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #e6e6e6;
+  text-shadow: none;
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-profile.compact:hover {
+  transform: none;
+  border-color: #cfa64f;
+  box-shadow: none;
+}
+.top-profile.compact:hover .top-avatar {
+  box-shadow: none;
+}
+.top-profile.compact:hover .top-profile-handle {
+  text-shadow: none;
+}
+
+/* ===== Focus ring (gold) for interactive elements ===== */
+.top-profile:focus-visible,
+.top-profile.compact:focus-visible {
+  outline: none;
+  border-color: #cfa64f;
+  box-shadow: 0 0 0 2px #000000, 0 0 0 4px #cfa64f;
+}
+
+/* ===== Profile Avatar (large in profile screen) ===== */
+.profile-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--panel-4);
+  border: 3px solid var(--ok);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,.3);
+  background-size: cover;
+  background-position: center;
+  transition: border-color .2s, box-shadow .2s;
+}
+.profile-avatar.has-photo {
+  background-color: var(--panel-2);
+  border-color: var(--ok-strong);
+  box-shadow: 0 4px 24px rgba(111,174,143,.3);
+}
+.profile-avatar.small {
+  width: 72px;
+  height: 72px;
+  font-size: 26px;
+  border-width: 2px;
+}
+
+/* ===== Board avatars (during game) ===== */
+.board-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--panel-4);
+  border: 2px solid var(--line-2);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  flex: 0 0 auto;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.board-avatar.has-photo {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 2px var(--ok-bg), 0 2px 8px rgba(0,0,0,.2);
+}
+.board-avatar.you {
+  border-color: var(--accent);
+}
+.board-avatar.you.has-photo {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 2px rgba(143,182,216,.3), 0 2px 8px rgba(0,0,0,.2);
+}
+.board-avatar.them {
+  border-color: var(--warn);
+}
+.board-avatar.them.has-photo {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 2px rgba(255,184,108,.3), 0 2px 8px rgba(0,0,0,.2);
+}
+
+/* ===== Opponent profile avatar (in their profile modal) ===== */
+.opponent-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--panel-4);
+  border: 3px solid var(--warn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--text);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0,0,0,.3);
+  background-size: cover;
+  background-position: center;
+}
+.opponent-avatar.has-photo {
+  background-color: var(--panel-2);
+  border-color: var(--ok-strong);
+  box-shadow: 0 4px 20px rgba(111,174,143,.3);
+}
+
+/* ===== Connection states in home footer ===== */
+.home-conn-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .3px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e05252;
+  transition: background .2s;
+}
+.conn-dot.on {
+  background: #35c07f;
+}
+
+/* ===== Remote profile modal ===== */
+#opponent-profile-modal .profile-avatar {
+  width: 100px;
+  height: 100px;
+  font-size: 36px;
+  border-width: 2.5px;
+}
+
+/* ===== Home footer polished ===== */
+.home-footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  max-width: 520px;
+  flex-wrap: wrap;
+}
