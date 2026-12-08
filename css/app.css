@@ -4301,6 +4301,41 @@ html.low-power .board-frame { box-shadow: none !important; }
 .end-save-switch-row.hidden { display: none !important; }
 .end-save-switch-label { font-size: 12px; font-weight: 700; color: #d8cba4; }
 
+/* ===== Decision row: Guardar vs No guardar ===== */
+.end-save-decision-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 8px 10px;
+}
+.save-option {
+  flex: 1;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.save-option[aria-pressed="true"] {
+  background: #1a3d2a;
+  border: 1px solid #2d5d47;
+  color: #4caf50;
+}
+.save-option[aria-pressed="true"]:hover {
+  background: #265536;
+  box-shadow: 0 0 8px rgba(76, 175, 80, 0.4);
+}
+.save-option.no-save-option {
+  background: #1a1a1a;
+  border: 1px solid #2d2d2d;
+  color: #9e9e9e;
+}
+.save-option.no-save-option:hover {
+  background: #2a2a2a;
+  border-color: #3d3d3d;
+}
+
 /* ===== v2.2.96: contraste de los botones de color en la configuración ===== */
 #screen-setup .setup-color-row button { background: #3f3f44 !important; }
 #screen-setup .setup-color-row button.selected { background: #34523e !important; }

@@ -1053,7 +1053,7 @@
                   No guardar esta partida
                 </button>
               </div>
-              <!-- ===== Guardar con comentario (visible solo con "Añadir comentario") ===== -->
+              <!-- ===== Guardar con comentario (visible al final) ===== -->
               <div class="end-save-box collapsed" id="end-save-box" data-dev="end-save-box">
                 <label class="end-save-label" for="sgp-annotation">Comentario (se guarda con la partida)</label>
                 <textarea id="sgp-annotation" class="end-save-note" rows="2" placeholder="Ej: Buena apertura, fallé en el final…" spellcheck="false"></textarea>
@@ -1065,10 +1065,12 @@
                   <button id="btn-save-game" class="btn btn-primary" data-dev="btn-save-game">Guardar partida</button>
                 </div>
                 <div class="end-save-status hidden" id="end-save-status"></div>
-                <div class="end-save-switch-row hidden" id="end-save-switch-row">
-                  <span class="end-save-switch-label">Guardar esta partida</span>
-                  <button id="toggle-save-decision" class="toggle" role="switch" aria-checked="false" aria-label="Guardar esta partida"></button>
-                </div>
+              </div>
+
+              <!-- Switch de decisión: Guardar (verde) vs No guardar (gris) -->
+              <div class="end-save-decision-row" id="end-save-decision-row">
+                <button id="btn-save-decision" class="btn btn-primary save-option" data-dev="btn-save-decision" aria-pressed="true">Guardar esta partida</button>
+                <button id="btn-no-save-decision" class="btn btn-ghost save-option no-save-option" data-dev="btn-no-save-decision" aria-pressed="false">No guardar esta partida</button>
               </div>
               <div class="end-options" id="end-options" data-dev="end-options">
                 <button class="end-option" id="btn-same-game" data-dev="btn-same-game">
