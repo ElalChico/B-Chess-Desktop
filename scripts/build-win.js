@@ -25,12 +25,26 @@ function run(cmd) {
   execSync(cmd, { stdio: 'inherit' });
 }
 
+// Firma de codigo OPCIONAL. No se incluye ninguna clave/certificado en el repo.
+// Si WIN_CSC_LINK (o CSC_LINK) apunta a un .pfx, electron-builder firma;
+// contrasena por WIN_CSC_KEY_PASSWORD (o CSC_KEY_PASSWORD).
+// Un certificado self-signed no da confianza publica; hace falta una CA confiable.
+const hasCodeSigningCertificate = Boolean(process.env.WIN_CSC_LINK || process.env.CSC_LINK);
+const signingArgs = hasCodeSigningCertificate
+  ? ' --config.win.signAndEditExecutable=true --config.win.signExecutable=true'
+  : '';
+if (hasCodeSigningCertificate) {
+  console.log('> firma de codigo: certificado detectado por entorno; se activa electron-builder signing');
+} else {
+  console.log('> firma de codigo: no hay WIN_CSC_LINK/CSC_LINK; build sin firmar');
+}
+
 (async function main() {
   console.log('> limpiando INSTALADOR/ (sin acumulación)');
   if (fs.existsSync('INSTALADOR')) try { fs.rmSync('INSTALADOR', { recursive: true, force: true }); } catch (e) { console.log('> INSTALADOR bloqueado, se mantiene'); }
   fs.mkdirSync('INSTALADOR', { recursive: true });
 
-  run('npx electron-builder --win --x64 --dir --publish never');
+  run('npx electron-builder --win --x64 --dir --publish never' + signingArgs);
 
   // electron-updater NECESITA este archivo en resources/ con, al menos, el
   // nombre del caché de actualizaciones; si falta, toda descarga falla en silencio.
@@ -63,7 +77,7 @@ function run(cmd) {
   });
   console.log('> icono y metadatos incrustados en', exe);
 
-  run('npx electron-builder --prepackaged "' + path.join('INSTALADOR', 'win-unpacked') + '" --win nsis --x64 --publish never');
+  run('npx electron-builder --prepackaged "' + path.join('INSTALADOR', 'win-unpacked') + '" --win nsis --x64 --publish never' + signingArgs);
 
   // El nombre del instalador lleva la versión: B-Chess-Desktop-2.2.25-Setup.exe
   var installerName = 'B-Chess-Desktop-' + version + '-Setup.exe';

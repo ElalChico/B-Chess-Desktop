@@ -71,7 +71,10 @@
   },
   "devDependencies": {
     "electron": "^33.0.0",
-    "electron-builder": "^25.0.0",
+    "electron-builder": "^26.18.0",
     "rcedit": "^5.0.2"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }

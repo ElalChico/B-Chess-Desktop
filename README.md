@@ -147,6 +147,22 @@ npm run publish    # scripts/publish-release.js
 
 `npm run publish` verifica encoding + versión coherente (`package.json`, `package-lock.json`, `js/update.js`, `service-worker.js`), verifica los 4 assets, sube con `--clobber`, crea/actualiza `v<version>`, marca latest, borra releases y tags anteriores (conservando `stable` si existe) y verifica el resultado. Release body y README incluyen botones de descarga.
 
+### Firma de código opcional
+
+No hay claves ni certificados en el repo. Si dispones de un PFX de una CA confiable:
+
+```powershell
+$env:WIN_CSC_LINK = 'C:\ruta\certificado.pfx'
+$env:WIN_CSC_KEY_PASSWORD = '<password>'   # no escribir contraseñas reales en el repo
+$env:CSC_KEY_PASSWORD = $env:WIN_CSC_KEY_PASSWORD
+npm run verify:encoding
+npm run build
+```
+
+Con `WIN_CSC_LINK` o `CSC_LINK`, `scripts/build-win.js` activa `win.signAndEditExecutable` + `win.signExecutable`; la contraseña se lee de `WIN_CSC_KEY_PASSWORD` o `CSC_KEY_PASSWORD`. Sin certificado, el build queda sin firmar.
+
+Sin pagar ni registrarse puedes crear un certificado **self-signed** local (`New-SelfSignedCertificate -Type CodeSigningCert`, `signtool`, `certmgr`, `certutil`) y firmar en tu PC, pero **no da confianza pública**: no evita SmartScreen en otros equipos ni verifica identidad ante Windows. Para firma pública confiable se necesita un certificado Code Signing de una CA confiada (hay proveedores gratuitos para proyectos open-source que requieren registro + verificación; no se usa aquí) o una CA corporativa/propia incluida en la cadena de confianza. No se paga ningún certificado.
+
 ### Versionado
 
 Sincronizar siempre en el mismo cambio:
