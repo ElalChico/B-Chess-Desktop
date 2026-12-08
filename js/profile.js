@@ -678,32 +678,29 @@ window.BCHESS_PROFILE = (function () {
   }
 
   // ================= Trofeos =================
-  // SIMULACIÓN TEMPORAL: datos de ejemplo para diseñar tipos/posiciones/colores.
-  // Cuando se ordene apagar la simulación: poner TROPHY_SIMULATION=false y
-  // borrar SIMULATED_EARNED; los trofeos reales saldrán de localStorage
-  // ('bchess-v2-trophies') y se otorgarán al cumplir su condición.
-  var TROPHY_SIMULATION = true;
-  var TROPHIES_KEY = 'bchess-v2-trophies';
-  // Catálogo EDITABLE: icon (svg), color (hex del acento), tier (rareza) y earned (simulado)
-  var TROPHY_CATALOG = [
-    { id: 'first_game', name: 'Primera partida', desc: 'Juega tu primera partida', icon: 'pawn', color: '#c9b458', tier: 'Común', earned: true },
-    { id: 'first_win', name: 'Primera victoria', desc: 'Gana una partida', icon: 'medal', color: '#b08d57', tier: 'Común', earned: true },
-    { id: 'winner10', name: 'Racha de 10', desc: 'Gana 10 partidas', icon: 'flame', color: '#c96a3f', tier: 'Raro', earned: true },
-    { id: 'winner50', name: 'Veteran@x50', desc: 'Gana 50 partidas', icon: 'shield', color: '#7d9fc4', tier: 'Épico', earned: false },
-    { id: 'checkmate1', name: 'Mate', desc: 'Gana por jaque mate', icon: 'crown', color: '#d4af37', tier: 'Raro', earned: true },
-    { id: 'checkmate10', name: 'Señor del mate', desc: 'Gana 10 por jaque mate', icon: 'crown', color: '#e6cf9a', tier: 'Legendario', earned: false },
-    { id: 'speed_blitz', name: 'Relámpago', desc: 'Gana una blitz (5+0 o menos)', icon: 'bolt', color: '#d8c26a', tier: 'Raro', earned: true },
-    { id: 'classical_win', name: 'Paciencia', desc: 'Gana una clásica (30+0)', icon: 'hourglass', color: '#9db38a', tier: 'Raro', earned: false },
-    { id: 'online_first', name: 'En línea', desc: 'Juega tu primera partida online', icon: 'globe', color: '#6fae8f', tier: 'Común', earned: true },
-    { id: 'online_win10', name: 'Conquistador online', desc: 'Gana 10 partidas en línea', icon: 'swords', color: '#8ab4a8', tier: 'Épico', earned: false },
-    { id: 'tourney_create', name: 'Anfitrión', desc: 'Crea tu primer torneo', icon: 'trophy', color: '#c9b458', tier: 'Raro', earned: true },
-    { id: 'tourney_win', name: 'Campeón de torneo', desc: 'Gana un torneo', icon: 'trophy', color: '#e6cf9a', tier: 'Legendario', earned: false },
-    { id: 'perfect_game', name: 'Sin errores', desc: 'Gana sin perder material', icon: 'target', color: '#b39ddb', tier: 'Épico', earned: false },
-    { id: 'marathon', name: 'Maratonista', desc: 'Juega 100 partidas', icon: 'medal', color: '#c9b458', tier: 'Épico', earned: false },
-    { id: 'faithful', name: 'Constante', desc: 'Juega en 60 días distintos', icon: 'star', color: '#7fb08c', tier: 'Legendario', earned: true },
-    { id: 'cinema', name: 'Director', desc: 'Reproduce un PGN completo', icon: 'film', color: '#d98a80', tier: 'Común', earned: true }
-  ];
-  var SIMULATED_EARNED = null; // null = usar el campo earned de cada trofeo
+// Sistema de trofeos REAL basado en estadísticas reales del jugador.
+// Catálogo EDITABLE: icon (svg key), color (hex del acento), tier (rareza).
+// Los trofeos se otorgan automáticamente al cumplir su condición al finalizar cada partida.
+var TROPHIES_KEY = 'bchess-v2-trophies';
+// Catálogo EDITABLE: icon (svg key), color (hex del acento), tier (rareza)
+var TROPHY_CATALOG = [
+  { id: 'first_game', name: 'Primera partida', desc: 'Juega tu primera partida', icon: 'pawn', color: '#c9b458', tier: 'Común' },
+  { id: 'first_win', name: 'Primera victoria', desc: 'Gana una partida', icon: 'medal', color: '#b08d57', tier: 'Común' },
+  { id: 'winner10', name: 'Racha de 10', desc: 'Gana 10 partidas', icon: 'flame', color: '#c96a3f', tier: 'Raro' },
+  { id: 'winner50', name: 'Veteran@x50', desc: 'Gana 50 partidas', icon: 'shield', color: '#7d9fc4', tier: 'Épico' },
+  { id: 'checkmate1', name: 'Mate', desc: 'Gana por jaque mate', icon: 'crown', color: '#d4af37', tier: 'Raro' },
+  { id: 'checkmate10', name: 'Señor del mate', desc: 'Gana 10 por jaque mate', icon: 'crown', color: '#e6cf9a', tier: 'Legendario' },
+  { id: 'speed_blitz', name: 'Relámpago', desc: 'Gana una blitz (5+0 o menos)', icon: 'bolt', color: '#d8c26a', tier: 'Raro' },
+  { id: 'classical_win', name: 'Paciencia', desc: 'Gana una clásica (30+0)', icon: 'hourglass', color: '#9db38a', tier: 'Raro' },
+  { id: 'online_first', name: 'En línea', desc: 'Juega tu primera partida online', icon: 'globe', color: '#6fae8f', tier: 'Común' },
+  { id: 'online_win10', name: 'Conquistador online', desc: 'Gana 10 partidas en línea', icon: 'swords', color: '#8ab4a8', tier: 'Épico' },
+  { id: 'tourney_create', name: 'Anfitrión', desc: 'Crea tu primer torneo', icon: 'trophy', color: '#c9b458', tier: 'Raro' },
+  { id: 'tourney_win', name: 'Campeón de torneo', desc: 'Gana un torneo', icon: 'trophy', color: '#e6cf9a', tier: 'Legendario' },
+  { id: 'perfect_game', name: 'Sin errores', desc: 'Gana sin perder material', icon: 'target', color: '#b39ddb', tier: 'Épico' },
+  { id: 'marathon', name: 'Maratonista', desc: 'Juega 100 partidas', icon: 'medal', color: '#c9b458', tier: 'Épico' },
+  { id: 'faithful', name: 'Constante', desc: 'Juega en 60 días distintos', icon: 'star', color: '#7fb08c', tier: 'Legendario' },
+  { id: 'cinema', name: 'Director', desc: 'Reproduce un PGN completo', icon: 'film', color: '#d98a80', tier: 'Común' }
+];
 
   function trophyIcon(kind) {
     var paths = {
@@ -724,16 +721,123 @@ window.BCHESS_PROFILE = (function () {
     return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' + (paths[kind] || paths.star) + '</svg>';
   }
 
-  function getEarnedTrophyIds() {
-    if (TROPHY_SIMULATION) {
-      var map = {};
-      TROPHY_CATALOG.forEach(function (t) { if (t.earned) map[t.id] = true; });
-      if (SIMULATED_EARNED) {
-        map = {};
-        SIMULATED_EARNED.forEach(function (id) { map[id] = true; });
+  // ================= Sistema de trofeos REAL =================
+  // Verifica y otorga trofeos basándose en estadísticas reales del jugador
+  function checkTrophies() {
+    try {
+      var profile = getProfile();
+      var games = getGames();
+      var stats = computeStats(games);
+      var earned = getEarnedTrophyIds();
+      var newlyEarned = [];
+      var now = Date.now();
+
+      TROPHY_CATALOG.forEach(function (t) {
+        if (earned[t.id]) return; // Ya ganado
+        var earnedNow = false;
+
+        switch (t.id) {
+          case 'first_game':
+            earnedNow = stats.total >= 1;
+            break;
+          case 'first_win':
+            earnedNow = stats.wins >= 1;
+            break;
+          case 'winner10':
+            earnedNow = stats.wins >= 10;
+            break;
+          case 'winner50':
+            earnedNow = stats.wins >= 50;
+            break;
+          case 'checkmate1':
+            // Verificar si alguna partida ganada fue por mate
+            earnedNow = games.some(function (g) {
+              return g.result === '1-0' && g.termination === 'checkmate';
+            });
+            break;
+          case 'checkmate10':
+            earnedNow = games.filter(function (g) {
+              return g.result === '1-0' && g.termination === 'checkmate';
+            }).length >= 10;
+            break;
+          case 'speed_blitz':
+            earnedNow = games.some(function (g) {
+              return g.result === '1-0' && g.timeControl && parseInt(g.timeControl.split('+')[0]) <= 300;
+            });
+            break;
+          case 'classical_win':
+            earnedNow = games.some(function (g) {
+              return g.result === '1-0' && g.timeControl && parseInt(g.timeControl.split('+')[0]) >= 1800;
+            });
+            break;
+          case 'online_first':
+            earnedNow = games.some(function (g) { return g.mode === 'online'; });
+            break;
+          case 'online_win10':
+            earnedNow = games.filter(function (g) { return g.mode === 'online' && g.result === '1-0'; }).length >= 10;
+            break;
+          case 'tourney_create':
+            earnedNow = games.some(function (g) { return g.tournament === true; });
+            break;
+          case 'tourney_win':
+            earnedNow = games.some(function (g) { return g.tournament === true && g.result === '1-0'; });
+            break;
+          case 'perfect_game':
+            // Gana sin perder material - simplificado: victoria sin capturas propias perdidas
+            earnedNow = games.some(function (g) {
+              return g.result === '1-0' && !g.lostMaterial;
+            });
+            break;
+          case 'marathon':
+            earnedNow = stats.total >= 100;
+            break;
+          case 'faithful':
+            // 60 días distintos jugando
+            var days = new Set();
+            games.forEach(function (g) {
+              if (g.date) days.add(g.date.split('T')[0]);
+            });
+            earnedNow = days.size >= 60;
+            break;
+          case 'cinema':
+            earnedNow = games.some(function (g) { return g.replayed === true; });
+            break;
+        }
+
+        if (earnedNow && !earned[t.id]) {
+          newlyEarned.push(t.id);
+        }
+      });
+
+      if (newlyEarned.length > 0) {
+        // Guardar trofeos recién ganados
+        var stored = [];
+        try {
+          var raw = localStorage.getItem(TROPHIES_KEY);
+          stored = raw ? JSON.parse(raw) : [];
+        } catch (e) {}
+        newlyEarned.forEach(function (id) {
+          if (!stored.includes(id)) stored.push(id);
+        });
+        try {
+          localStorage.setItem(TROPHIES_KEY, JSON.stringify(stored));
+        } catch (e) {}
+        // Notificar UI si está abierta
+        if (window.BCHESS_PROFILE && window.BCHESS_PROFILE.renderTrophies) {
+          window.BCHESS_PROFILE.renderTrophies();
+        }
+        if (window.showToast) {
+          newlyEarned.forEach(function (id) {
+            var t = TROPHY_CATALOG.find(function (t) { return t.id === id; });
+            if (t) window.showToast('¡Trofeo desbloqueado: ' + t.name + '!');
+          });
+        }
       }
-      return map;
-    }
+    } catch (e) {}
+  }
+
+  // Obtiene IDs de trofeos ya ganados (desde localStorage)
+  function getEarnedTrophyIds() {
     try {
       var raw = localStorage.getItem(TROPHIES_KEY);
       var list = raw ? JSON.parse(raw) : [];

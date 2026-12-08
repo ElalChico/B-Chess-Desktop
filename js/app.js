@@ -1275,7 +1275,11 @@
     var apEnd = $('#analysis-panel');
     if (apEnd) apEnd.classList.remove('hidden');
     scheduleAnalysis();
-    showEndModal(title, msg, winner, reason);
+  // Verificar y otorgar trofeos al terminar la partida
+  if (window.BCHESS_PROFILE && window.BCHESS_PROFILE.checkTrophies) {
+    try { window.BCHESS_PROFILE.checkTrophies(); } catch (e) {}
+  }
+  showEndModal(title, msg, winner, reason);
   }
 
   // ================= Modo explorar =================
@@ -6863,6 +6867,15 @@
     var MIX_LIST_ID = 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7';
     var MIX_FIRST_VIDEO_ID = 'JTzeh-qm7Qc';
     var MIX_FIRST_TITLE = 'UNTU - Only to Fall (Official Video)';
+    // ►► CARPETAS POR GÉNERO (playlist folders): cada entrada tiene id de lista, título y género
+    var MIX_LISTS = [
+      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Ambient / Chill', genre: 'ambient', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
+      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Indie / Suave', genre: 'indie', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
+      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Jazz / Concentración', genre: 'jazz', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
+      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Clásica / Piano', genre: 'classical', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
+      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Lo-Fi / Study', genre: 'lofi', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
+      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Electrónica / Focus', genre: 'electronic', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' }
+    ];
     var STATIONS = [
       { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
@@ -7098,23 +7111,42 @@
       if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
     }
 
-    function playMix() {
+    function playMix(listId) {
       mode = 'mix';
       stopRadio(false);
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
       if (!frame) return;
-      if (!MIX_LIST_ID) {
+      
+        // Usar la lista especificada o la predeterminada
+      var targetListId = listId || MIX_LIST_ID;
+      var targetFirstVideoId = MIX_FIRST_VIDEO_ID;
+      var targetFirstTitle = MIX_FIRST_TITLE;
+      
+      // Si se especifica una lista de MIX_LISTS, buscar sus datos
+      if (listId) {
+        var found = MIX_LISTS.find(function(l) { return l.id === listId; });
+        if (found) {
+          targetListId = found.listId || listId;
+          targetFirstVideoId = found.firstVideoId || MIX_FIRST_VIDEO_ID;
+          targetFirstTitle = found.title || MIX_FIRST_TITLE;
+        }
+        // Guardar la carpeta seleccionada en localStorage
+        try { localStorage.setItem('bchess-v2-media-folder', listId); } catch (e) {}
+      }
+      
+      if (!targetListId) {
         setMixStatus('La playlist de la app aún no tiene lista definida en el código.');
         setNowPlaying('Playlist', 'Tu playlist está en camino', 'Muy pronto suena aquí, sin tocar nada.', 'P');
         setPlayingUI(false);
         return;
       }
+      
       // Entramos por el PRIMER video de la lista (la lista sola da Error 153):
       // al sonar, la lista sigue sola en orden. El video se reproduce invisible
       // (solo audio); en la tarjeta se muestra portada o barras, según el modo.
       frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(MIX_FIRST_VIDEO_ID) +
-        '?list=' + encodeURIComponent(MIX_LIST_ID) +
+        '?list=' + encodeURIComponent(targetListId) +
         '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1&origin=' + encodeURIComponent(window.location.origin);
       frame.classList.remove('hidden');
       frame.classList.add('is-audio-only');
@@ -7124,7 +7156,7 @@
       setSoundDetected(false);
       lastMixState = null;
       showMixThumb(MIX_FIRST_VIDEO_ID, MIX_FIRST_TITLE);
-      mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + MIX_LIST_ID + ')');
+      mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + targetListId + ')');
       armMixWatchdog();
       setMixStatus('Sonando tu playlist.');
       setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
@@ -7535,7 +7567,7 @@
           Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (t) {
             var on = t === tab;
             t.classList.toggle('selected', on);
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
           var radioPane = $('media-pane-radio');
           var mixPane = $('media-pane-mix');
@@ -7545,6 +7577,33 @@
           else { stopRadio(false); setPlayingUI(mixPlaying); }
         });
       });
+      // Selector de carpeta de playlist (MIX_LISTS)
+      var folderSelect = document.getElementById('media-folder-select');
+      if (folderSelect) {
+        folderSelect.innerHTML = MIX_LISTS.map(function (f) {
+          return '<option value="' + f.id + '">' + f.title + '</option>';
+        }).join('');
+        folderSelect.value = MIX_LISTS[0]?.id || '';
+        folderSelect.addEventListener('change', function () {
+          var listId = this.value;
+          var found = MIX_LISTS.find(function (f) { return f.id === listId; });
+          if (found) {
+            MIX_LIST_ID = found.listId || found.id;
+            playMix(found.id);
+          }
+        });
+                                                        // Restaurar selección guardada
+        try {
+          var savedFolder = localStorage.getItem('bchess-v2-media-folder');
+          if (savedFolder && MIX_LISTS.some(function (f) { return f.id === savedFolder; })) {
+            folderSelect.value = savedFolder;
+            var found = MIX_LISTS.find(function (f) { return f.id === savedFolder; });
+            if (found) {
+              MIX_LIST_ID = found.listId || found.id;
+            }
+          }
+        } catch (e) {}
+      }
     }
 
     return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll, refreshMini: refreshMini, togglePlay: togglePlay, isSounding: isSounding, stepStation: stepStation, resetMiniPosition: resetMiniPosition };

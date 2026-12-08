@@ -10,14 +10,14 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261208a">
-  <link rel="stylesheet" href="css/about.css?v=20261207b">
-  <link rel="stylesheet" href="css/update_fix.css?v=20261121a">
-  <link rel="stylesheet" href="css/profile_home_fix.css?v=20261121a">
-  <link rel="stylesheet" href="css/ui_fixes.css?v=20261207a">
-<link rel="stylesheet" href="css/broadcast.css?v=20261207a">
-  <link rel="stylesheet" href="css/tournament.css?v=20261208a">
-  <link rel="stylesheet" href="css/settings_redesign.css?v=20261208a">
+  <link rel="stylesheet" href="css/app.css?v=20261209a">
+  <link rel="stylesheet" href="css/about.css?v=20261209a">
+  <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
+  <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
+  <link rel="stylesheet" href="css/ui_fixes.css?v=20261209a">
+<link rel="stylesheet" href="css/broadcast.css?v=20261209a">
+  <link rel="stylesheet" href="css/tournament.css?v=20261209a">
+  <link rel="stylesheet" href="css/settings_redesign.css?v=20261209a">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <!-- QR vendorizado localmente (funciona offline / file:// / Electron) -->
@@ -38,7 +38,7 @@
         <span class="brand-text">B-CHESS</span>
       </div>
       <div class="version-chip" id="version-chip" data-dev="version-chip">
-        <span class="version-chip-text" id="version-chip-text">v2.3.1</span>
+        <span class="version-chip-text" id="version-chip-text">v2.3.3</span>
         <span class="version-chip-dot hidden" id="version-chip-dot" aria-hidden="true"></span>
         <button id="btn-version-check" class="version-chip-btn" data-dev="btn-version-check" type="button" title="Buscar actualización">Buscar</button>
       </div>
@@ -745,7 +745,7 @@
               <!-- ===== ACERCA DE (tarjeta coloreada) — en configuración normal ===== -->
               <div class="settings-card card-about" data-dev="settings-about">
                 <div class="settings-card-title">Acerca de</div>
-                <p class="settings-card-text">B-Chess Desktop v2.3.1 — © 2026 Elal Chico</p>
+                <p class="settings-card-text">B-Chess Desktop v2.3.3 — © 2026 Elal Chico</p>
                 <p class="settings-signature-inline" aria-label="Firma del desarrollador">
                   <span class="sig-prompt">$</span> <span class="sig-s4moth">s4møth</span><span class="sig-cursor" aria-hidden="true">_</span>
                 </p>
@@ -769,7 +769,7 @@
                 <div class="settings-card card-update">
                   <div class="settings-card-title">Actualización</div>
                   <div id="update-status-wrap" style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.3.1</span>
+                    <span id="update-current-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">v2.3.3</span>
                     <span id="update-arrow" style="color:var(--muted);">→</span>
                     <span id="update-latest-v" class="muted" style="font-family: 'JetBrains Mono', monospace;">Comprobando…</span>
                   </div>
@@ -935,7 +935,7 @@
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
-                  <p class="about-text">B-Chess Desktop v2.3.1 — © 2026 Elal Chico</p>
+                  <p class="about-text">B-Chess Desktop v2.3.3 — © 2026 Elal Chico</p>
                 </div>
               </div>
               <div class="about-footer">
@@ -1499,6 +1499,11 @@
             </div>
 
             <div id="media-pane-mix" class="media-pane hidden" data-dev="media-pane-mix">
+              <div class="media-folder-selector" style="margin-bottom:12px;">
+                <label class="media-folder-label" for="media-folder-select">Carpeta</label>
+                <select id="media-folder-select" class="media-folder-select" aria-label="Seleccionar carpeta de playlist">
+                </select>
+              </div>
               <div id="media-mix-empty" class="media-yt-empty">Pulsa «Escuchar» y suena tu playlist: pensada para jugar.</div>
               <iframe id="media-mix-frame" class="media-yt-frame hidden" title="Mix" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
               <p id="media-mix-status" class="media-status" role="status"></p>
@@ -1875,18 +1880,18 @@
       <div id="chart-expand-body" class="chart chart-expand-body"></div>
     </div>
   </div>
-  <script src="js/firebase-config.js?v=20261210"></script>
-  <script src="js/pieces.js?v=20261207a"></script>
-  <script src="js/sounds.js?v=20261210"></script>
-  <script src="js/engine.js?v=20261121a"></script>
-  <script src="js/net.js?v=20261121a"></script>
-  <script src="js/lan.js?v=20261121a"></script>
-  <script src="js/profile.js?v=20261203i"></script>
-  <script src="js/stats.js?v=20261203c"></script>
-  <script src="js/inspector.js?v=20261121a"></script>
-  <script src="js/rating/rating-engine.js?v=20261121a"></script>
-  <script src="js/rating/rating-manager.js?v=20261203b"></script>
-  <script src="js/rating/elo-engine.js?v=20261203b"></script>
+  <script src="js/firebase-config.js?v=20261209a"></script>
+  <script src="js/pieces.js?v=20261209a"></script>
+  <script src="js/sounds.js?v=20261209a"></script>
+  <script src="js/engine.js?v=20261209a"></script>
+  <script src="js/net.js?v=20261209a"></script>
+  <script src="js/lan.js?v=20261209a"></script>
+  <script src="js/profile.js?v=20261209a"></script>
+  <script src="js/stats.js?v=20261209a"></script>
+  <script src="js/inspector.js?v=20261209a"></script>
+  <script src="js/rating/rating-engine.js?v=20261209a"></script>
+  <script src="js/rating/rating-manager.js?v=20261209a"></script>
+  <script src="js/rating/elo-engine.js?v=20261209a"></script>
   <script src="js/rating/idb.js?v=20261203b"></script>
   <script src="js/rating/rating-store.js?v=20261203b"></script>
   <script src="js/pairing/qr-payload.js?v=20261203a"></script>
