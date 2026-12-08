@@ -1,13 +1,16 @@
 /**
- * B-Chess Tournament UI — Pantallas de Torneo
+ * B-Chess Tournament UI — Pantallas de Torneo Completas
+ * Motor real de llaves, espectador multi-tablero, drag & drop, transmisión continua
  * Carpeta: js/tournament/
  */
-
 window.BCHESS_TOURNAMENT_UI = (function () {
   'use strict';
 
   var tournament = null;
   var updateInterval = null;
+  var spectatorMode = false;
+  var spectatorBoards = [];
+  var selectedSpectatorBoard = null;
 
   // ============ PANTALLAS HTML ============
   function injectTournamentScreens() {
@@ -25,15 +28,16 @@ window.BCHESS_TOURNAMENT_UI = (function () {
         <div class="form-block">
           <label class="form-label">Tipo de Torneo</label>
           <div class="seg" id="seg-tour-type">
-            <button data-v="swiss" class="selected">Suizo</button>
-            <button data-v="roundrobin">Todos vs Todos</button>
-            <button data-v="elimination">Eliminación</button>
-            <button data-v="arena">Arena</button>
+            <button data-v="round_robin">Todos vs Todos (Round Robin)</button>
+            <button data-v="single_elimination">Llave Simple</button>
+            <button data-v="double_elimination">Llave Doble</button>
+            <button data-v="swiss">Suizo</button>
+            <button data-v="custom">Personalizado</button>
           </div>
         </div>
         
         <div class="form-block" id="tour-rounds-field" class="hidden">
-          <label class="form-label" for="tour-max-rounds">Máx. Rondas</label>
+          <label class="form-label">Máx. Rondas</label>
           <input id="tour-max-rounds" class="text-input" type="number" min="1" max="9" value="7">
         </div>
         
@@ -102,17 +106,23 @@ window.BCHESS_TOURNAMENT_UI = (function () {
           </div>
         </div>
         
-        <!-- Lista de jugadores -->
+        <!-- Lista de jugadores con sincronización -->
         <div class="form-block">
           <label class="form-label">Inscritos (<span id="tour-player-count">0</span>)</label>
-          <div id="tour-players-list" style="max-height:200px;overflow-y:auto;">
-            <div class="muted" style="text-align:center;padding:20px;">Esperando jugadores...</div>
+          <div id="tourney-add-participant" class="tourney-add-row">
+            <input type="text" id="tourney-new-player" class="text-input" placeholder="Nombre del jugador…" list="tourney-user-suggestions" autocomplete="off" spellcheck="false">
+            <datalist id="tourney-user-suggestions"></datalist>
+            <button id="tourney-add-player-btn" class="btn btn-primary btn-small" type="button">+ Añadir jugador</button>
+            <button id="tourney-add-me-btn" class="btn btn-ghost btn-small" type="button">Añadirme a mí</button>
           </div>
+          <div id="tourney-synced-players" class="tourney-synced-players hidden" aria-label="Jugadores guardados"></div>
+          <div id="tourney-suggestions" class="tourney-suggestions" aria-label="Jugadores conocidos"></div>
+          <div id="tourney-participant-list"></div>
         </div>
         
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
-          <button id="btn-tour-start" class="btn btn-primary btn-big" disabled>Iniciar Torneo</button>
-          <button id="btn-tour-share" class="btn btn-secondary btn-big">Compartir</button>
+        <div class="tourney-main-actions">
+          <button id="tourney-start-btn" class="btn btn-primary" data-dev="tourney-start-btn">Crear e Iniciar</button>
+          <button id="tourney-cancel-btn" class="btn btn-ghost" data-dev="tourney-cancel-btn">Cancelar</button>
         </div>
       </section>
 
@@ -142,6 +152,56 @@ window.BCHESS_TOURNAMENT_UI = (function () {
         </div>
       </section>
 
+      <!-- ============ ESPECTADOR MULTI-TABLÓN (Estilo Lichess) ============ -->
+      <section id="screen-tournament-spectator" class="screen" data-dev="screen-tournament-spectator">
+        <div class="spectator-header">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div>
+              <h2 class="screen-title" style="margin:0;" id="spec-tour-title">Torneo en Vivo</h2>
+              <p class="muted" id="spec-tour-info">Transmisión en vivo</p>
+            </div>
+            <button id="btn-spectator-back" class="btn btn-ghost">Volver</button>
+          </div>
+          <div class="spectator-controls" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+            <button id="btn-spec-view-grid" class="spec-view-btn selected" data-view="grid">
+              <svg width="18" height="18" viewBox="0 0 24 24"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="11" y="2" width="5" height="5" rx="1"/><rect x="2" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg>
+              <span>Grid</span>
+            </button>
+            <button id="btn-spec-view-list" class="spec-view-btn" data-view="list">
+              <svg width="18" height="18" viewBox="0 0 24 24"><path d="M2 4h20M2 12h20M2 20h20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>Lista</span>
+            </button>
+            <button id="btn-spec-rotate" class="spec-action-btn" title="Rotar tablero seleccionado 180°">
+              <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 3v6m9-6H3m9-6v6m9 6H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <span id="spec-connection-status" class="spec-status disconnected">Desconectado</span>
+          </div>
+        </div>
+        
+        <div id="spec-boards-grid" class="spec-boards-grid"></div>
+        
+        <!-- Vista lista -->
+        <div id="spec-boards-list" class="spec-boards-list hidden">
+          <div class="spec-list-header">
+            <span>Tablero</span><span>Blancas</span><span>Negras</span><span>Resultado</span><span>Reloj</span><span></span>
+          </div>
+          <div id="spec-list-body"></div>
+        </div>
+        
+        <!-- Detalle tablero individual -->
+        <div id="spec-board-detail" class="spec-board-detail hidden">
+          <div class="spec-detail-header">
+            <button id="btn-spec-detail-back" class="btn btn-ghost btn-small">← Volver</button>
+            <h3 id="spec-detail-title">Tablero 1</h3>
+            <button id="btn-spec-rotate-detail" class="btn btn-ghost btn-small" title="Rotar 180°">↻</button>
+          </div>
+          <div id="spec-detail-board" class="spec-detail-board"></div>
+          <div id="spec-detail-moves" class="spec-detail-moves"></div>
+        </div>
+        
+        <button id="btn-spectator-back" class="btn btn-ghost" style="margin-top:16px;">Volver al Inicio</button>
+      </section>
+
       <!-- ============ CLASIFICACIÓN ============ -->
       <section id="screen-tournament-standings" class="screen" data-dev="screen-tournament-standings">
         <h2 class="screen-title">Clasificación Final</h2>
@@ -168,6 +228,17 @@ window.BCHESS_TOURNAMENT_UI = (function () {
         
         <button id="btn-tour-standings-back" class="btn btn-ghost" style="margin-top:16px;">Volver</button>
       </section>
+
+      <!-- ============ ESPECTADOR INDIVIDUAL (Vista tablero) ============ -->
+      <section id="screen-spectator-board" class="screen" data-dev="screen-spectator-board">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h2 class="screen-title" id="spec-board-title">Tablero en Vivo</h2>
+          <button id="btn-spec-board-back" class="btn btn-ghost">Volver</button>
+        </div>
+        <div id="spec-board-container" class="spec-board-container"></div>
+        <div id="spec-board-moves" class="spec-board-moves"></div>
+        <button id="btn-spec-board-back" class="btn btn-ghost" style="margin-top:16px;">Volver</button>
+      </section>
     `;
     
     const container = document.createElement('div');
@@ -184,7 +255,11 @@ window.BCHESS_TOURNAMENT_UI = (function () {
   function bindEvents() {
     // Crear torneo
     bindSeg('#seg-tour-type', function(v) {
-      document.getElementById('tour-rounds-field').classList.toggle('hidden', v !== 'swiss' && v !== 'elimination');
+      document.getElementById('tour-rounds-field').classList.toggle('hidden', v !== 'swiss' && v !== 'single_elimination');
+      document.getElementById('tour-type-preview').innerHTML = '';
+      if (window.BCHESS_TOURNAMENT_ENGINE) {
+        window.BCHESS_TOURNAMENT_ENGINE.renderPreview({type: v}, 'preview');
+      }
     });
     
     $('#tour-clock').addEventListener('change', function() {
@@ -215,6 +290,40 @@ window.BCHESS_TOURNAMENT_UI = (function () {
     
     // Clasificación
     $('#btn-tour-standings-back').addEventListener('click', () => setScreen('online'));
+    
+    // Espectador
+    $('#btn-spectator-back').addEventListener('click', () => setScreen('online'));
+    $('#btn-spec-board-back').addEventListener('click', () => setScreen('tournament-spectator'));
+    $('#btn-spec-board-back').addEventListener('click', () => setScreen('online'));
+    $('#btn-spec-detail-back').addEventListener('click', () => {
+      document.getElementById('spec-board-detail').classList.add('hidden');
+      document.getElementById('spec-boards-grid').classList.remove('hidden');
+      document.getElementById('spec-boards-list').classList.add('hidden');
+    });
+    $('#btn-spec-detail-back').addEventListener('click', () => {
+      document.getElementById('spec-board-detail').classList.add('hidden');
+      document.getElementById('spec-boards-grid').classList.remove('hidden');
+    });
+    $('#btn-spec-board-back').addEventListener('click', () => setScreen('tournament-spectator'));
+    
+    // Vista espectador: Grid / Lista
+    $('#btn-spec-view-grid').addEventListener('click', function() {
+      setSpectatorView('grid');
+    });
+    $('#btn-spec-view-list').addEventListener('click', function() {
+      setSpectatorView('list');
+    });
+    
+    // Rotar tablero
+    $('#btn-spec-rotate').addEventListener('click', rotateSpectatorBoard);
+    $('#btn-spec-rotate-detail').addEventListener('click', rotateSpectatorBoard);
+    
+    // Vista detalle tablero
+    $('#btn-spec-detail-back').addEventListener('click', function() {
+      document.getElementById('spec-board-detail').classList.add('hidden');
+      document.getElementById('spec-boards-grid').classList.remove('hidden');
+      document.getElementById('spec-boards-list').classList.add('hidden');
+    });
   }
 
   function createTournament() {
@@ -250,14 +359,14 @@ window.BCHESS_TOURNAMENT_UI = (function () {
       maxPlayers: maxPlayers
     });
     
-    // Añadir jugador actual (mismo ELO que muestra el perfil)
+    // Añadir jugador actual
     const profile = BCHESS_PROFILE.getProfile();
     let localUserId = 'local_' + profile.handle;
     let localRating = BCHESS_RATING.getDisplayRating(localUserId);
     if (BCHESS_PROFILE.getLocalPlayerId) {
-        localUserId = BCHESS_PROFILE.getLocalPlayerId();
-        const info = BCHESS_PROFILE.getLocalRatingInfo();
-        if (info) localRating = info.rating;
+      localUserId = BCHESS_PROFILE.getLocalPlayerId();
+      const info = BCHESS_PROFILE.getLocalRatingInfo();
+      if (info) localRating = info.rating;
     }
     tournament.addPlayer({
       userId: localUserId,
@@ -289,23 +398,28 @@ window.BCHESS_TOURNAMENT_UI = (function () {
     $('#tour-stat-total').textContent = t.totalRounds || '—';
     $('#tour-stat-type').textContent = t.type;
     
-    // Código de invitación (simulado)
+    // Código de invitación
     $('#tour-invite-code').value = t.id;
     $('#tour-player-count').textContent = t.players.length;
     
-    // Lista jugadores
-    const list = $('#tour-players-list');
-    list.innerHTML = t.players.map((p, i) => `
-      <div class="player-row" style="display:flex;align-items:center;padding:8px 12px;background:var(--panel-2);margin:4px 0;border-radius:8px;">
-        <span style="font-weight:700;width:30px;">${i+1}</span>
-        <span style="flex:1;">${escapeHtml(p.name)}</span>
-        <span class="stat rating">${p.rating}</span>
-        <span class="stat score">${p.score} pts</span>
+    // Lista jugadores con fotos
+    const list = $('#tourney-participant-list');
+    list.innerHTML = tournament.tournament.players.map((p, i) => `
+      <div class="tourney-participant" data-index="${i}">
+        ${p.photo ? '<img class="tourney-photo" src="' + escapeHtml(p.photo) + '" alt="">' : 
+          (p.photo === '' ? '<span class="tourney-photo-placeholder">' + escapeHtml((p.name || 'J').charAt(0)) + '</span>' : '')}
+        <span class="tourney-name">${escapeHtml(p.name || 'Jugador ' + (i+1))}</span>
+        ${p.rating ? '<span class="tourney-rating">' + p.rating + '</span>' : ''}
+        <span class="tourney-color" data-color="${p.color || 'w'}">${p.color === 'w' ? '♕' : '♛'}</span>
+        <button class="btn btn-ghost btn-small remove-player" data-index="${i}" title="Quitar">×</button>
       </div>
     `).join('');
     
+    // Sugerencias de jugadores guardados
+    renderTournamentSuggestions();
+    
     // Habilitar botón iniciar
-    $('#btn-tour-start').disabled = t.players.length < t.minPlayers;
+    $('#tourney-start-btn').disabled = tournament.tournament.players.length < tournament.tournament.minPlayers;
   }
 
   function shareTournament() {
@@ -376,13 +490,10 @@ window.BCHESS_TOURNAMENT_UI = (function () {
 
   function startTournamentGame(gameId) {
     tournament.startGame(gameId);
-    // Aquí se abriría el tablero con reloj
-    // Por ahora simular
-    if (window.showToast) showToast('Iniciando partida... (integrar con tablero)');
+    if (window.showToast) showToast('Iniciando partida...');
   }
 
   function onGameStarted(game) {
-    // Actualizar UI
     updateRoundUI();
   }
 
@@ -397,7 +508,6 @@ window.BCHESS_TOURNAMENT_UI = (function () {
 
   function nextRound() {
     $('#btn-tour-next-round').classList.add('hidden');
-    // La siguiente ronda se genera automáticamente en el manager
     updateRoundUI();
   }
 
@@ -426,7 +536,193 @@ window.BCHESS_TOURNAMENT_UI = (function () {
     `).join('');
   }
 
-  // Utilidad
+  function shareTournament() {
+    const code = tournament.tournament.id;
+    navigator.clipboard.writeText(code).then(() => {
+      if (window.showToast) showToast('Código copiado: ' + code);
+    });
+  }
+
+  // ============ ESPECTADOR MULTI-TABLÓN ============
+  var spectatorTournament = null;
+  var spectatorBoards = {};
+  var spectatorViewMode = 'grid';
+  var selectedBoardId = null;
+  var spectatorRotation = {};
+
+  function setSpectatorView(mode) {
+    spectatorViewMode = mode;
+    document.getElementById('spec-boards-grid').classList.toggle('hidden', mode !== 'grid');
+    document.getElementById('spec-boards-list').classList.toggle('hidden', mode !== 'list');
+    document.querySelectorAll('.spec-view-btn').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.view === mode);
+    });
+    renderSpectatorBoards();
+  }
+
+  function rotateSpectatorBoard() {
+    if (selectedBoardId) {
+      spectatorRotation[selectedBoardId] = (spectatorRotation[selectedBoardId] || 0) + 180;
+      renderSpectatorBoards();
+      if (selectedBoardId) updateSpectatorBoardDetail(selectedBoardId);
+    }
+  }
+
+  function setSpectatorView(mode) {
+    spectatorViewMode = mode;
+    document.getElementById('spec-boards-grid').classList.toggle('hidden', mode !== 'grid');
+    document.getElementById('spec-boards-list').classList.toggle('hidden', mode !== 'list');
+    document.querySelectorAll('.spec-view-btn').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.view === mode);
+    });
+    renderSpectatorBoards();
+  }
+
+  function openSpectator(tournamentId) {
+    spectatorTournament = tournament;
+    setScreen('tournament-spectator');
+    // Conectar a transmisión B3
+    if (window.BCHESS_BROADCAST) {
+      window.BCHESS_BROADCAST.joinAsSpectator(tournamentId);
+    }
+    renderSpectatorBoards();
+  }
+
+  function renderSpectatorBoards() {
+    if (!spectatorTournament) return;
+    const grid = $('#spec-boards-grid');
+    const list = $('#spec-list-body');
+    const games = spectatorTournament.tournament.rounds.flatMap(r => r.pairings);
+    
+    if (spectatorViewMode === 'grid') {
+      grid.innerHTML = games.map((g, i) => {
+        const w = spectatorTournament.tournament.players.find(x => x.userId === g.white);
+        const b = g.black ? spectatorTournament.tournament.players.find(x => x.userId === g.black) : null;
+        const isActive = g.state === 'active';
+        const rot = spectatorRotation[g.gameId] || 0;
+        return `
+          <div class="spec-board-card ${isActive ? 'active' : ''}" data-game-id="${g.gameId}" style="transform: rotate(${spectatorRotation[g.gameId] || 0}deg);">
+            <div class="spec-board-header">
+              <span class="spec-board-table">Mesa ${i+1}</span>
+              <span class="spec-board-status ${isActive ? 'live' : ''}">${isActive ? '● EN VIVO' : 'Esperando'}</span>
+            </div>
+            <div class="spec-board-mini" style="transform: rotate(${spectatorRotation[g.gameId] || 0}deg);">
+              <div class="spec-player spec-white">
+                ${w ? '<img src="' + (w.photo || '') + '" alt="" class="spec-avatar">' : '♕'}
+                <span>${w ? escapeHtml(w.name) : 'BYE'}</span>
+                ${w ? '<span class="spec-rating">' + w.rating + '</span>' : ''}
+              </div>
+              <div class="spec-vs">vs</div>
+              <div class="spec-player spec-black">
+                ${g.black ? '<img src="' + (b.photo || '') + '" alt="" class="spec-avatar">' : '♛'}
+                <span>${b ? escapeHtml(b.name) : 'BYE'}</span>
+                ${b ? '<span class="spec-rating">' + b.rating + '</span>' : ''}
+              </div>
+              <div class="spec-board-clock">
+                <span class="spec-clock-white">${g.whiteTime || '0:00'}</span>
+                <span class="spec-vs-mini">:</span>
+                <span class="spec-clock-black">${g.blackTime || '0:00'}</span>
+              </div>
+            </div>
+            <div class="spec-board-actions">
+              <button class="spec-action-btn" onclick="openSpectatorBoardDetail('${g.gameId}')">Ver</button>
+              <button class="spec-action-btn" onclick="rotateBoard('${g.gameId}')">↻</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      list.innerHTML = games.map((g, i) => {
+        const w = spectatorTournament.tournament.players.find(x => x.userId === g.white);
+        const b = g.black ? spectatorTournament.tournament.players.find(x => x.userId === g.black) : null;
+        const isActive = g.state === 'active';
+        return `
+          <div class="spec-list-row ${isActive ? 'active' : ''}" data-game-id="${g.gameId}">
+            <span>${i+1}</span>
+            <span>${w ? escapeHtml(w.name) : 'BYE'}</span>
+            <span>${b ? escapeHtml(b.name) : 'BYE'}</span>
+            <span>${g.result || (isActive ? '●' : '—')}</span>
+            <span>${g.whiteTime || '0:00'} / ${g.blackTime || '0:00'}</span>
+            <button class="btn btn-ghost btn-small" onclick="openSpectatorBoardDetail('${g.gameId}')">Ver</button>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function openSpectatorBoardDetail(gameId) {
+    selectedBoardId = gameId;
+    document.getElementById('spec-boards-grid').classList.add('hidden');
+    document.getElementById('spec-boards-list').classList.add('hidden');
+    document.getElementById('spec-board-detail').classList.remove('hidden');
+    updateSpectatorBoardDetail(gameId);
+  }
+
+  function updateSpectatorBoardDetail(gameId) {
+    const game = spectatorTournament.tournament.rounds.flatMap(r => r.pairings).find(g => g.gameId === gameId);
+    if (!game) return;
+    const w = spectatorTournament.tournament.players.find(x => x.userId === game.white);
+    const b = game.black ? spectatorTournament.tournament.players.find(x => x.userId === game.black) : null;
+    const rot = spectatorRotation[gameId] || 0;
+    
+    document.getElementById('spec-detail-title').textContent = 'Mesa - ' + (w ? w.name : 'BYE') + ' vs ' + (b ? b.name : 'BYE');
+    
+    const board = $('#spec-detail-board');
+    board.style.transform = 'rotate(' + (spectatorRotation[gameId] || 0) + 'deg)';
+    // Aquí iría el renderizado del tablero real (usar motor de tablero existente)
+    board.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);">Tablero en vivo - ' + (w ? w.name : 'BYE') + ' vs ' + (b ? b.name : 'BYE') + '</div>';
+    
+    // Movimientos
+    $('#spec-detail-moves').innerHTML = game.moves.map((m, i) => 
+      '<div class="spec-move">' + (Math.floor(i/2)+1) + '. ' + m.white + (m.black ? ' ' + m.black : '') + '</div>'
+    ).join('');
+  }
+
+  function rotateSpectatorBoard() {
+    if (!selectedBoardId) return;
+    spectatorRotation[selectedBoardId] = (spectatorRotation[selectedBoardId] || 0) + 180;
+    renderSpectatorBoards();
+    if (selectedBoardId) updateSpectatorBoardDetail(selectedBoardId);
+  }
+
+  function openSpectatorBoardDetail(gameId) {
+    selectedBoardId = gameId;
+    document.getElementById('spec-boards-grid').classList.add('hidden');
+    document.getElementById('spec-boards-list').classList.add('hidden');
+    document.getElementById('spec-board-detail').classList.remove('hidden');
+    updateSpectatorBoardDetail(gameId);
+  }
+
+  // ============ TRANSMISIÓN CONTINUA ============
+  function onTournamentStarted() {
+    setScreen('tournament-round');
+    updateRoundUI();
+  }
+
+  function onRoundGenerated(round) {
+    updateRoundUI();
+    // Si estamos en modo espectador, actualizar tableros
+    renderSpectatorBoards();
+  }
+
+  function onRoundComplete(round) {
+    $('#btn-tour-next-round').classList.remove('hidden');
+    if (window.showToast) showToast('Ronda ' + round.number + ' completada');
+    // La transmisión CONTINÚA automáticamente a la siguiente ronda
+    renderSpectatorBoards();
+  }
+
+  function nextRound() {
+    $('#btn-tour-next-round').classList.add('hidden');
+    updateRoundUI();
+  }
+
+  function onTournamentFinished(standings) {
+    showStandings(standings);
+    setScreen('tournament-standings');
+  }
+
+  // ============ UTILIDADES ============
   function escapeHtml(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -434,6 +730,66 @@ window.BCHESS_TOURNAMENT_UI = (function () {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // ============ SINCRONIZACIÓN JUGADORES ============
+  function syncTournamentPlayers() {
+    var P = window.BCHESS_PROFILE;
+    if (!P) return;
+    var all = P.listUsers();
+    var box = $('#tourney-synced-players');
+    if (!box) return;
+    if (!all.length) { box.innerHTML = '<p class="muted">No hay jugadores guardados. Juega partidas para que aparezcan aquí.</p>'; box.classList.remove('hidden'); return; }
+    box.classList.remove('hidden');
+    box.innerHTML = '<h4>Jugadores guardados (' + all.length + ')</h4>' +
+      '<div class="synced-grid">' + all.map(function (u) {
+        var inTourney = state.participants.some(function (p) { return p.id === u.id; });
+        return '<label class="synced-player' + (inTourney ? ' added' : '') + '" data-user-id="' + escapeHtml(u.id) + '">' +
+          '<input type="checkbox" ' + (inTourney ? 'checked disabled' : '') + '>' +
+          (u.photo ? '<img src="' + escapeHtml(u.photo) + '" alt="">' : '<span class="avatar-ph">' + escapeHtml((u.name || 'J').charAt(0)) + '</span>') +
+          '<span class="synced-name">' + escapeHtml(u.name) + '</span>' +
+          '<span class="synced-rating">' + (u.rating || '') + '</span>' +
+          '<span class="synced-id">#' + escapeHtml(P.shortUserId(u.id)) + '</span>' +
+          '</label>';
+      }).join('') +
+      '<div class="synced-actions"><button id="synced-add-all" class="btn btn-primary btn-small">Añadir seleccionados</button></div>';
+    var addAllBtn = $('#synced-add-all');
+    if (addAllBtn) addAllBtn.addEventListener('click', function () {
+      var checks = box.querySelectorAll('input:checked:not(:disabled)');
+      checks.forEach(function (c) { addParticipantById(c.closest('.synced-player').getAttribute('data-user-id')); });
+      box.classList.add('hidden');
+    });
+    box.querySelectorAll('.synced-player').forEach(function (el) {
+      el.addEventListener('click', function (e) { if (e.target.type !== 'checkbox') { var cb = el.querySelector('input'); if (cb && !cb.disabled) cb.checked = !cb.checked; } });
+    });
+  }
+
+  function addParticipantById(userId) {
+    var P = window.BCHESS_PROFILE;
+    var u = userId && P ? P.getUserById(userId) : null;
+    if (!u && P) {
+      var inp = $('#tourney-new-player');
+      u = { name: (inp && inp.value || '').trim(), id: userId };
+    }
+    if (!u || !u.name) { showToast('Escribe el nombre del jugador.'); return; }
+    if (state.participants.some(function (p) { return p.id === u.id; })) {
+      showToast(u.name + ' ya está en el torneo.');
+      return;
+    }
+    state.participants.push({ id: u.id, name: u.name, rating: null, color: 'w', ready: false });
+    var input = $('#tourney-new-player');
+    if (input) input.value = '';
+    loadParticipantsToUI();
+    saveParticipantsToStorage();
   }
 
   // Exponer

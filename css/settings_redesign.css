@@ -984,6 +984,99 @@
 #profile-stats-panel.hidden { display: none !important; visibility: hidden !important; }
 #profile-stats-panel.hidden canvas { display: none !important; width: 0 !important; height: 0 !important; }
 
+/* ============================================================
+   PERFIL - TROFEOS E INSIGNIA B-CHESS
+   ============================================================ */
+.profile-trophies {
+  margin-top: 26px;
+}
+.trophies-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.trophies-title {
+  margin: 0;
+  font-size: 18px;
+}
+.trophies-sim-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #0c0d0b;
+  background: #c9b458;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+.trophies-sim-badge.hidden { display: none !important; }
+.trophies-sub { margin: 0 0 14px; font-size: 12px; }
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.trophy-card {
+  position: relative;
+  padding: 18px 14px 14px;
+  border-radius: 16px;
+  text-align: center;
+  background: #101211;
+  border: 1px solid #26282d;
+}
+.trophy-card.earned {
+  border-color: var(--trophy-color, #c9b458);
+}
+.trophy-card.locked {
+  opacity: .52;
+  filter: saturate(.4);
+}
+.trophy-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--trophy-color, #c9b458);
+  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.08), rgba(0,0,0,.35));
+  border: 1px solid var(--trophy-color, #c9b458);
+}
+.trophy-name { font-weight: 800; font-size: 13px; color: var(--text); }
+.trophy-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.trophy-tier {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--trophy-color, #c9b458);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.trophy-lock { position: absolute; top: 8px; right: 10px; font-size: 13px; }
+
+/* Insignia B-CHESS en barra de jugador y perfil */
+.player-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #e6cf9a;
+  border: 1px solid #8a7a52;
+  border-radius: 999px;
+  padding: 2px 7px;
+  background: #1a1710;
+  white-space: nowrap;
+}
+.player-badge.hidden { display: none !important; }
+
 #screen-profile.active,
 #screen-history.active {
   width: 100% !important;

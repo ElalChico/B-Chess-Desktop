@@ -5214,10 +5214,10 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-status { min-height: 18px; color: #9aa79c; font-size: 12px; margin-top: 6px; }
 .media-yt-empty { padding: 26px 18px; border: 1px dashed rgba(207,166,79,.5); border-radius: 16px; text-align: center; color: #cfc8b8; background: rgba(207,166,79,.05); }
 .media-yt-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: #000; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
-/* La playlist suena SIN mostrar el video: iframe diminuto e invisible (audio only).
+/* La playlist suena SIN mostrar el video: iframe diminuto pero renderizado (audio only).
    Nunca display:none: el reproductor necesita estar renderizado para sonar. */
 .media-yt-frame.is-audio-only {
-  position: absolute; width: 2px; height: 2px; opacity: 0;
+  position: absolute; width: 4px; height: 4px; opacity: 0.01;
   pointer-events: none; border: 0; box-shadow: none; aspect-ratio: auto;
 }
 .media-player-card { position: relative; }

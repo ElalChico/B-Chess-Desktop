@@ -1,7 +1,7 @@
 /**
  * B-Chess Tournament Engine — Algoritmos reales de torneos
  * Basado en algoritmos estándar + adaptaciones para ajedrez (colores, byes, seeding)
- * Independiente de gm-3000 pero inspirado en sus algoritmos de bracket
+ * Independiente pero inspirado en algoritmos de bracket estilo gm-3000
  */
 window.BCHESS_TOURNAMENT_ENGINE = (function () {
 
@@ -302,7 +302,7 @@ window.BCHESS_TOURNAMENT_ENGINE = (function () {
     });
     html += '</div>';
     // Grand Final
-    html += '<div class="tpv-grand-final"><h4>Gran Final</h4>';
+    html += '<div class="tpv-bracket-col"><h4>Gran Final</h4>';
     data.grandFinal.forEach(function (m) {
       var p1 = m.p1 ? escapeHtml(m.p1.name || 'Ganador WB') : 'Ganador WB';
       var p2 = m.p2 ? escapeHtml(m.p2.name || 'Ganador LB') : 'Ganador LB';

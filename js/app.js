@@ -6720,6 +6720,8 @@
     var currentStation = null;
     var mode = 'radio'; // 'radio' | 'mix'
     var mixPlaying = false;
+    var mixLoadTimer = null;
+    var mixUnstartedTimer = null;
     // ►► PLAYLIST DE LA APP: ID de la lista + su primer video.
     //    La lista sola no se activa (Error 153): hay que entrar por el primer
     //    video y la lista sigue sola en orden. Más adelante: carpetas por género.
@@ -6948,6 +6950,7 @@
     }
     function armMixWatchdog() {
       stopMixWatchdog();
+      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
       mixWatchTimer = setTimeout(function () {
         if (mode === 'mix' && mixPlaying && !soundDetected) {
           mixLog('warn', 'La playlist no empezó a sonar en 8s (sin estado "sonando"). Revisa conexión o que el video permita reproducción embebida.');
@@ -6957,6 +6960,7 @@
     }
     function stopMixWatchdog() {
       if (mixWatchTimer) { clearTimeout(mixWatchTimer); mixWatchTimer = null; }
+      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
     }
 
     function playMix() {
@@ -6976,7 +6980,7 @@
       // (solo audio); en la tarjeta se muestra portada o barras, según el modo.
       frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(MIX_FIRST_VIDEO_ID) +
         '?list=' + encodeURIComponent(MIX_LIST_ID) +
-        '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1';
+        '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1&origin=' + encodeURIComponent(window.location.origin);
       frame.classList.remove('hidden');
       frame.classList.add('is-audio-only');
       if (empty) empty.classList.add('hidden');
@@ -6990,9 +6994,20 @@
       setMixStatus('Sonando tu playlist.');
       setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
       setPlayingUI(true);
+      // Watchdog adicional: si el iframe no carga en 15s, reintentar
+      if (mixLoadTimer) clearTimeout(mixLoadTimer);
+      mixLoadTimer = setTimeout(function () {
+        if (mode === 'mix' && mixPlaying && !soundDetected) {
+          mixLog('warn', 'El iframe de la playlist no cargó en 15s, reintentando...');
+          setMixStatus('Reintentando carga de la playlist…');
+          playMix();
+        }
+      }, 15000);
     }
     function stopMix(updateUi) {
       stopMixWatchdog();
+      if (mixLoadTimer) { clearTimeout(mixLoadTimer); mixLoadTimer = null; }
+      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
       setSoundDetected(false);
       clearCoverThumb();
       var wrap = $('media-cover-progress-wrap');
@@ -7008,7 +7023,14 @@
         setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
       }
     }
-    function stopAll() { stopRadio(false); stopMix(false); setPlayingUI(false); setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); }
+    function stopAll() { 
+      if (mixLoadTimer) { clearTimeout(mixLoadTimer); mixLoadTimer = null; }
+      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
+      stopRadio(false); 
+      stopMix(false); 
+      setPlayingUI(false); 
+      setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); 
+    }
 
     function mixCommand(func) {
       var frame = $('media-mix-frame');
@@ -7134,8 +7156,20 @@
       if (!data) return;
       if (data.event === 'onError') {
         var code = data.data;
-        mixLog('error', 'Error interno en una pista de la playlist (código ' + code + '): paso a la siguiente.');
-        setMixStatus('Una pista falló: pasando a la siguiente…');
+        var errorMsg = 'Error interno en una pista de la playlist';
+        // Detectar errores comunes de YouTube por código
+        var errorMessages = {
+          2: 'Parámetro inválido en la solicitud',
+          5: 'El contenido solicitado no se puede reproducir en el reproductor HTML5',
+          100: 'Video no encontrado o eliminado',
+          101: 'El propietario no permite la reproducción incrustada',
+          150: 'El propietario no permite la reproducción incrustada (restricción)'
+        };
+        if (errorMessages[code]) {
+          errorMsg = errorMessages[code];
+        }
+        mixLog('error', 'Error en pista de playlist (código ' + code + '): ' + errorMsg + ' — paso a la siguiente.');
+        setMixStatus('Pista no disponible (' + errorMsg + '): pasando a la siguiente…');
         setSoundDetected(false);
         mixErrorStreak++;
         mixLastErrorAt = Date.now();
@@ -7169,11 +7203,26 @@
         setSoundDetected(true);
         setPlayingUI(true);
       } else if (state === 3) {
+        // Loading state - si se queda mucho tiempo cargando, puede ser un error
         setSoundDetected(false);
         setPlayingUI(true);
-      } else {
+      } else if (state === 0 || state === 2) {
+        // 0 = ended, 2 = paused
         setSoundDetected(false);
         setPlayingUI(false);
+      } else if (state === -1) {
+        // Unstarted - si se queda así mucho tiempo, puede ser un error
+        setSoundDetected(false);
+        setPlayingUI(false);
+        // Si lleva más de 10s en unstarted, reintentar
+        if (!mixUnstartedTimer) {
+          mixUnstartedTimer = setTimeout(function () {
+            if (mode === 'mix' && mixPlaying && !soundDetected) {
+              mixLog('warn', 'Playlist en estado unstarted por más de 10s, reintentando...');
+              mixCommand('nextVideo');
+            }
+          }, 10000);
+        }
       }
     }
 

@@ -558,7 +558,7 @@
         </section>
 
         <!-- ============ SETTINGS ============ -->
-        <section id="screen-settings" class="screen" data-dev="screen-settings">
+        <section id="screen-settings" class="screen" data-dev="screen-settings" style="background:#000000;">
           <h2 class="screen-title" id="settings-title" data-dev="settings-title">Ajustes</h2>
           <div class="settings-tabs" role="tablist" aria-label="Secciones de ajustes">
             <button id="btn-settings-general" class="settings-tab active" type="button" role="tab" aria-selected="true" data-settings-view="general">General</button>
@@ -1233,8 +1233,11 @@
             <div class="profile-avatar" id="profile-avatar" data-dev="profile-avatar">J</div>
             <div class="profile-meta">
               <div class="profile-topline">
-                <h2 id="profile-handle" class="profile-handle" data-dev="profile-handle">@jugador</h2>
-                <span id="profile-elo-badge" class="profile-elo-badge" data-dev="profile-elo-badge" title="Tu ELO de B-Chess" aria-label="ELO de B-Chess">ELO —</span>
+                <div class="player-name-line">
+                  <h2 id="profile-handle" class="profile-handle" data-dev="profile-handle">@jugador</h2>
+                  <span id="profile-elo-badge" class="profile-elo-badge" data-dev="profile-elo-badge" title="Tu ELO de B-Chess" aria-label="ELO de B-Chess">ELO —</span>
+                  <span id="profile-bchess-badge" class="player-badge" title="Jugador legítimo de B-Chess (100+ partidas en 60+ días)" aria-label="Insignia B-CHESS: Jugador legítimo">B-CHESS</span>
+                </div>
                 <span id="profile-progressive-badge" class="profile-progressive-badge" title="Modo progreso contra Stockfish" style="color:#6fae8f;font-size:11px;font-weight:700;letter-spacing:.2px;">PROGRESIVO</span>
                 <button id="btn-edit-profile" class="btn btn-small btn-ghost" data-dev="btn-edit-profile" title="Editar perfil" aria-label="Editar perfil"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path d="M9.8 2.4a4.6 4.6 0 0 0-4.9 5.8L1.6 12a1.7 1.7 0 1 0 2.4 2.4l3.8-3.3a4.6 4.6 0 0 0 5.8-4.9l-2.8 2.8-2.5-2.5 2.8-2.6a4.5 4.5 0 0 0-1.3-2.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
               </div>
@@ -1890,8 +1893,9 @@
   <script src="js/pairing/qr-scanner.js?v=20261203a"></script>
   <script src="js/lichess.js?v=20261204a"></script>
   <script src="js/tournament/tournament-engine.js?v=20261208a"></script>
-  <script src="js/tournament/tournament-manager.js?v=20261208b"></script>
-  <script src="js/tournament/tournament-ui.js?v=20261203b"></script>
+  <script src="js/tournament/tournament-engine.js?v=20261209a"></script>
+  <script src="js/tournament/tournament-manager.js?v=20261209b"></script>
+  <script src="js/tournament/tournament-ui.js?v=20261209c"></script>
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
   <script src="js/app.js?v=20261207h"></script>
