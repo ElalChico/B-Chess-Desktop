@@ -6693,7 +6693,7 @@
         STATIONS.forEach(function (st) {
           var d = document.createElement('div');
           d.className = 'media-station media-station-checking';
-          d.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '♞' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre">Comprobando…</span></span>';
+          d.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '<img src="assets/pieces/lichess/cburnett/wn.svg" alt="">' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre">Comprobando…</span></span>';
           d.querySelector('.media-station-name').textContent = st.name;
           box.appendChild(d);
         });
@@ -6710,7 +6710,7 @@
         b.type = 'button';
         b.className = 'media-station' + (currentStation && currentStation.url === st.url ? ' active' : '');
         b.setAttribute('data-url', st.url);
-        b.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '♞' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+        b.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '<img src="assets/pieces/lichess/cburnett/wn.svg" alt="">' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
         b.querySelector('.media-station-name').textContent = st.name;
         b.querySelector('.media-station-genre').textContent = st.genre;
         b.addEventListener('click', function () { playStation(st); });
