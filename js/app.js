@@ -7443,45 +7443,40 @@
       var box = document.getElementById('tourney-type-preview');
       if (!sel || !box) return;
       var t = sel.value;
-      function node(label, cls) { return '<div class="tpv-node' + (cls ? ' ' + cls : '') + '">' + label + '</div>'; }
-      function arrow() { return '<div class="tpv-arrow" aria-hidden="true"></div>'; }
-      if (t === 'round_robin') {
-        box.innerHTML =
-          '<div class="tpv-head"><span class="tpv-title">Todos contra todos</span><span class="tpv-badge">Round Robin</span></div>' +
-          '<p class="tpv-desc">Cada jugador enfrenta a todos los demás. Gana quien más puntos sume.</p>' +
-          '<div class="tpv-rounds">' +
-            '<div class="tpv-round"><span class="tpv-pair">' + node('1') + '<em>vs</em>' + node('2') + '</span><span class="tpv-pair">' + node('3') + '<em>vs</em>' + node('4') + '</span></div>' +
-            '<div class="tpv-round"><span class="tpv-pair">' + node('1') + '<em>vs</em>' + node('3') + '</span><span class="tpv-pair">' + node('2') + '<em>vs</em>' + node('4') + '</span></div>' +
-            '<div class="tpv-round"><span class="tpv-pair">' + node('1') + '<em>vs</em>' + node('4') + '</span><span class="tpv-pair">' + node('2') + '<em>vs</em>' + node('3') + '</span></div>' +
-          '</div>' +
-          '<p class="tpv-note">Con 6 jugadores son 15 partidas. Ideal para grupos de 4 a 10.</p>';
-      } else if (t === 'single_elimination') {
-        box.innerHTML =
-          '<div class="tpv-head"><span class="tpv-title">Llave simple</span><span class="tpv-badge">Eliminación directa</span></div>' +
-          '<p class="tpv-desc">Ganas y avanzas; pierdes y quedas fuera. El camino a la copa es corto.</p>' +
-          '<div class="tpv-bracket">' +
-            '<div class="tpv-col"><span class="tpv-col-label">Cuartos</span>' + node('1 – 8') + node('4 – 5') + node('2 – 7') + node('3 – 6') + '</div>' + arrow() +
-            '<div class="tpv-col"><span class="tpv-col-label">Semifinal</span>' + node('G1') + node('G2') + '</div>' + arrow() +
-            '<div class="tpv-col"><span class="tpv-col-label">Final</span>' + node('🏆 Campeón', 'tpv-champion') + '</div>' +
-          '</div>' +
-          '<p class="tpv-note">Perfecto para 4, 8 o 16 jugadores. Rápido y emocionante.</p>';
-      } else if (t === 'double_elimination') {
-        box.innerHTML =
-          '<div class="tpv-head"><span class="tpv-title">Llave doble</span><span class="tpv-badge">Doble derrota</span></div>' +
-          '<p class="tpv-desc">Dos derrotas para quedar fuera: tienes una segunda oportunidad en la llave de perdedores.</p>' +
-          '<div class="tpv-bracket">' +
-            '<div class="tpv-col"><span class="tpv-col-label">Ganadores</span>' + node('W1') + node('W2') + '</div>' + arrow() +
-            '<div class="tpv-col"><span class="tpv-col-label">Perdedores</span>' + node('L1') + node('L2') + '</div>' + arrow() +
-            '<div class="tpv-col"><span class="tpv-col-label">Gran final</span>' + node('🏆 Campeón', 'tpv-champion') + '</div>' +
-          '</div>' +
-          '<p class="tpv-note">Más justo para torneos largos y competitivos.</p>';
-      } else {
-        box.innerHTML =
-          '<div class="tpv-head"><span class="tpv-title">Personalizado</span><span class="tpv-badge">A tu manera</span></div>' +
-          '<p class="tpv-desc">Define tus propias reglas y emparejamientos a mano.</p>' +
-          '<div class="tpv-rounds"><div class="tpv-round"><span class="tpv-pair">' + node('✎ Tú') + '<em>vs</em>' + node('✎ Tú') + '</span></div></div>' +
-          '<p class="tpv-note">Para ligas y formatos especiales.</p>';
+      var maxP = parseInt($('#tourney-maxplayers').value, 10) || 8;
+      // Generar participantes de prueba para la vista previa
+      var demoPlayers = [];
+      for (var i = 0; i < maxP; i++) {
+        demoPlayers.push({ name: 'Jugador ' + (i + 1), rating: 1500 + Math.floor(Math.random() * 500), color: 'w' });
       }
+      var engine = window.BCHESS_TOURNAMENT_ENGINE;
+      if (!engine) { box.innerHTML = '<p class="muted">Motor de torneos no cargado.</p>'; return; }
+      var html = '';
+      if (t === 'round_robin') {
+        var rr = engine.roundRobin(demoPlayers.slice(0, maxP));
+        html = '<div class="tpv-head"><span class="tpv-title">Todos contra todos</span><span class="tpv-badge">Round Robin</span></div>' +
+          '<p class="tpv-desc">Cada jugador enfrenta a todos. ' + rr.totalRounds + ' rondas, ' + rr.totalMatches + ' partidas.</p>' +
+          engine.renderPreview(rr, 'round_robin');
+      } else if (t === 'single_elimination') {
+        var se = engine.singleElimination(demoPlayers.slice(0, maxP));
+        html = '<div class="tpv-head"><span class="tpv-title">Llave simple</span><span class="tpv-badge">Eliminación directa</span></div>' +
+          '<p class="tpv-desc">' + se.byes + ' byes en R1. ' + se.totalRounds + ' rondas hasta el campeón.</p>' +
+          engine.renderPreview(se, 'single');
+      } else if (t === 'double_elimination') {
+        var de = engine.doubleElimination(demoPlayers.slice(0, maxP));
+        html = '<div class="tpv-head"><span class="tpv-title">Llave doble</span><span class="tpv-badge">Doble derrota</span></div>' +
+          '<p class="tpv-desc">Winners + Losers bracket. Gran final al final.</p>' +
+          engine.renderPreview(de, 'double');
+      } else if (t === 'swiss') {
+        var sw = engine.swiss(demoPlayers.slice(0, maxP), Math.min(5, maxP - 1));
+        html = '<div class="tpv-head"><span class="tpv-title">Sistema Suizo</span><span class="tpv-badge">Suizo</span></div>' +
+          '<p class="tpv-desc">Emparejamientos por score y rating. Sin eliminación.</p>' +
+          engine.renderPreview(sw, 'swiss');
+      } else {
+        html = '<div class="tpv-head"><span class="tpv-title">Personalizado</span><span class="tpv-badge">A tu manera</span></div>' +
+          '<p class="tpv-desc">Define tus propias reglas.</p>';
+      }
+      box.innerHTML = html;
     }
 
     // ---- Renderizado de la pantalla ----
@@ -7529,21 +7524,32 @@
             </section>
 
             <section id="tourney-participants" class="tournament-participants" data-dev="tourney-participants">
-              <h3>Participantes</h3>
-              <p class="muted tourney-how">Agrega a cada jugador <b>antes</b> de crear el torneo. Cada persona tiene un <b>ID propio</b> (aunque dos se llamen igual, el juego los distingue). Elige a alguien de tus jugadores conocidos o escribe un nombre nuevo: recibirá su ID al agregarlo.</p>
+              <div class="tourney-participants-head">
+                <h3>Participantes</h3>
+                <div class="tourney-participants-actions">
+                  <button id="tourney-sync-players" class="btn btn-secondary btn-small" type="button" title="Cargar jugadores guardados en la app">🔄 Sincronizar jugadores</button>
+                  <label class="tourney-mode-toggle">
+                    <input type="checkbox" id="tourney-manual-mode" title="Modo manual: arrastrar a la llave">
+                    <span>Modo manual</span>
+                  </label>
+                </div>
+              </div>
+              <p class="muted tourney-how">Agrega jugadores antes de crear el torneo. <b>Auto</b> (por defecto): el motor genera la llave según el tipo. <b>Manual</b>: arrastra de la lista a la llave para editarla a mano.</p>
               <div id="tourney-add-participant" class="tourney-add-row">
                 <input type="text" id="tourney-new-player" class="text-input" placeholder="Nombre del jugador…" list="tourney-user-suggestions" autocomplete="off" spellcheck="false">
                 <datalist id="tourney-user-suggestions"></datalist>
                 <button id="tourney-add-player-btn" class="btn btn-primary btn-small" type="button">+ Añadir jugador</button>
                 <button id="tourney-add-me-btn" class="btn btn-ghost btn-small" type="button">Añadirme a mí</button>
               </div>
+              <div id="tourney-synced-players" class="tourney-synced-players hidden" aria-label="Jugadores sincronizados"></div>
               <div id="tourney-suggestions" class="tourney-suggestions" aria-label="Jugadores conocidos"></div>
               <div id="tourney-participant-list">
                 ${state.participants.map(function (p, i) { return `
-                  <div class="tourney-participant" data-index="${i}">
+                  <div class="tourney-participant" data-index="${i}" draggable="true" data-player-id="${p.id || ''}">
+                    ${p.photo ? '<img class="tourney-photo" src="' + escapeHtml(p.photo) + '" alt="">' : (p.photo === '' ? '<span class="tourney-photo-placeholder">' + escapeHtml((p.name || 'J').charAt(0)) + '</span>' : '')}
                     <span class="tourney-name">${escapeHtml(p.name || 'Jugador ' + (i+1))}</span>
                     <span class="tourney-rating">${p.rating || ''}</span>
-                    <span class="tourney-color" data-color="${p.color || 'w'}">Color: ${p.color === 'w' ? 'Blancas' : 'Negras'}</span>
+                    <span class="tourney-color" data-color="${p.color || 'w'}">${p.color === 'w' ? '♕' : '♛'}</span>
                     <button class="btn btn-ghost btn-small remove-player" data-index="${i}" title="Quitar">×</button>
                   </div>`; }).join('')}
               </div>
@@ -7585,6 +7591,19 @@
       updateTournamentTypePreview();
       var newPlayerInp = $('#tourney-new-player');
       if (newPlayerInp) newPlayerInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addParticipant(); });
+      // Sincronizar jugadores guardados
+      var syncBtn = $('#tourney-sync-players');
+      if (syncBtn) syncBtn.addEventListener('click', syncTournamentPlayers);
+      // Modo manual (arrastrar a llave)
+      var manualMode = $('#tourney-manual-mode');
+      if (manualMode) manualMode.addEventListener('change', function () {
+        var manual = manualMode.checked;
+        $('#tourney-participant-list').classList.toggle('manual-drag', manual);
+        $('#tourney-bracket').classList.toggle('manual-drag', manual);
+        if (manual) renderBracketForDrag();
+      });
+      var newPlayerInp = $('#tourney-new-player');
+      if (newPlayerInp) newPlayerInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addParticipant(); });
       $('#tourney-participant-list').onclick = function(e) {
         var idx = e.target.getAttribute('data-index');
         if (idx !== null && e.target.classList.contains('remove-player')) {
@@ -7606,6 +7625,111 @@
     }
 
     // ---- Añadir participante (por ID propio; el nombre solo se muestra) ----
+    function resolveTournamentUser(name, userId) {
+      var P = window.BCHESS_PROFILE;
+      if (!P) return { id: userId || ('local-' + Date.now().toString(36)), name: name };
+      if (userId) {
+        var byId = P.getUserById(userId);
+        if (byId) return byId;
+        return P.registerUser({ id: userId, name: name, source: 'tournament' });
+      }
+      // Si el nombre coincide exactamente con un conocido, se reutiliza SU id
+      var byName = P.findUserByName(name);
+      if (byName) return byName;
+      // Nombre nuevo: ID nuevo (aunque exista otro con el mismo nombre luego)
+      return P.registerUser({ name: name, source: 'tournament' });
+    }
+
+    function addParticipant() {
+      var input = $('#tourney-new-player');
+      var name = ((input && input.value) || '').trim();
+      if (!name) { showToast('Escribe el nombre del jugador o elígelo de tus jugadores conocidos.'); return; }
+      addParticipantById(null);
+    }
+
+    // ===== SINCRONIZACIÓN Y ARRASTRAR A LLAVE =====
+    function syncTournamentPlayers() {
+      var P = window.BCHESS_PROFILE;
+      if (!P) return;
+      var all = P.listUsers();
+      var box = $('#tourney-synced-players');
+      if (!box) return;
+      if (!all.length) { box.innerHTML = '<p class="muted">No hay jugadores guardados. Juega partidas para que aparezcan aquí.</p>'; box.classList.remove('hidden'); return; }
+      box.classList.remove('hidden');
+      box.innerHTML = '<h4>Jugadores guardados (' + all.length + ')</h4>' +
+        '<div class="synced-grid">' + all.map(function (u) {
+          var inTourney = state.participants.some(function (p) { return p.id === u.id; });
+          return '<label class="synced-player' + (inTourney ? ' added' : '') + '" data-user-id="' + escapeHtml(u.id) + '">' +
+            '<input type="checkbox" ' + (inTourney ? 'checked disabled' : '') + '>' +
+            (u.photo ? '<img src="' + escapeHtml(u.photo) + '" alt="">' : '<span class="avatar-ph">' + escapeHtml((u.name || 'J').charAt(0)) + '</span>') +
+            '<span class="synced-name">' + escapeHtml(u.name) + '</span>' +
+            '<span class="synced-rating">' + (u.rating || '') + '</span>' +
+            '<span class="synced-id">#' + escapeHtml(P.shortUserId(u.id)) + '</span>' +
+            '</label>';
+        }).join('') +
+        '<div class="synced-actions"><button id="synced-add-all" class="btn btn-primary btn-small">Añadir seleccionados</button></div>';
+      var addAllBtn = $('#synced-add-all');
+      if (addAllBtn) addAllBtn.addEventListener('click', function () {
+        var checks = box.querySelectorAll('input:checked:not(:disabled)');
+        checks.forEach(function (c) { addParticipantById(c.closest('.synced-player').getAttribute('data-user-id')); });
+        box.classList.add('hidden');
+      });
+      box.querySelectorAll('.synced-player').forEach(function (el) {
+        el.addEventListener('click', function (e) { if (e.target.type !== 'checkbox') { var cb = el.querySelector('input'); if (cb && !cb.disabled) cb.checked = !cb.checked; } });
+      });
+    }
+
+    // Renderizar llave para arrastrar (modo manual)
+    function renderBracketForDrag() {
+      var bracketEl = $('#tourney-bracket-grid');
+      if (!bracketEl) return;
+      var engine = window.BCHESS_TOURNAMENT_ENGINE;
+      if (!engine || state.tournamentType !== 'single_elimination') {
+        bracketEl.innerHTML = '<p class="muted">Arrastra jugadores aquí para crear la llave manualmente.</p>';
+        return;
+      }
+      var se = engine.singleElimination(state.participants);
+      bracketEl.innerHTML = engine.renderPreview(se, 'single');
+      // Hacer droppable los slots vacíos
+      bracketEl.querySelectorAll('.tpv-player:empty, .tpv-player:contains("TBD")').forEach(function (slot) {
+        slot.classList.add('drop-target');
+        slot.addEventListener('dragover', function (e) { e.preventDefault(); slot.classList.add('drag-over'); });
+        slot.addEventListener('dragleave', function () { slot.classList.remove('drag-over'); });
+        slot.addEventListener('drop', function (e) {
+          e.preventDefault();
+          slot.classList.remove('drag-over');
+          var pid = e.dataTransfer.getData('text/player-id');
+          if (!pid) return;
+          var P = window.BCHESS_PROFILE;
+          var u = P ? P.getUserById(pid) : null;
+          if (u) { slot.textContent = u.name; slot.setAttribute('data-player-id', pid); slot.classList.remove('drop-target'); }
+        });
+      });
+      // Hacer draggable los participantes
+      var list = $('#tourney-participant-list');
+      if (list) list.querySelectorAll('.tourney-participant').forEach(function (p) {
+        p.draggable = true;
+        p.addEventListener('dragstart', function (e) {
+          e.dataTransfer.setData('text/player-id', p.getAttribute('data-player-id'));
+          p.classList.add('dragging');
+        });
+        p.addEventListener('dragend', function () { p.classList.remove('dragging'); });
+      });
+    }
+
+    // Sincronizar foto en llave cuando cambie en perfil
+    function syncBracketPhotos() {
+      if (!state.bracket) return;
+      var P = window.BCHESS_PROFILE;
+      if (!P) return;
+      $('#tourney-bracket-grid .tpv-player[data-player-id]').forEach(function (slot) {
+        var pid = slot.getAttribute('data-player-id');
+        var u = P ? P.getUserById(pid) : null;
+        if (u && u.photo) { slot.style.backgroundImage = 'url(' + u.photo + ')'; slot.style.backgroundSize = 'cover'; }
+      });
+    }
+
+    // ===== Añadir participante (por ID propio; el nombre solo se muestra) -=====
     function resolveTournamentUser(name, userId) {
       var P = window.BCHESS_PROFILE;
       if (!P) return { id: userId || ('local-' + Date.now().toString(36)), name: name };

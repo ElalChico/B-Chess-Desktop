@@ -309,3 +309,39 @@
 }
 .tourney-participant .tourney-name { font-weight: 800; color: var(--text); }
 .tourney-participant .tourney-color { font-size: 11px; color: var(--muted); }
+
+/* ===== Sincronización jugadores + drag & drop llave ===== */
+.tourney-participants-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.tourney-participants-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tourney-mode-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.tourney-mode-toggle input { accent-color: #2fd36f; }
+
+.tourney-synced-players { margin-top: 12px; padding: 14px; border-radius: 12px; background: #0d100e; border: 1px solid #2a2c31; }
+.tourney-synced-players h4 { margin: 0 0 10px; font-size: 14px; }
+.synced-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.synced-player { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; background: #171a17; border: 1px solid #33382f; transition: border-color .15s, background .15s; }
+.synced-player:hover { border-color: #8a7a52; background: #1d211b; }
+.synced-player.added { opacity: .6; border-color: #2fd36f; }
+.synced-player input { accent-color: #2fd36f; }
+.synced-player .avatar-ph { width: 28px; height: 28px; border-radius: 50%; background: #2c4638; color: #dce8de; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+.synced-player img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.synced-name { font-weight: 700; font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.synced-rating { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.synced-id { font-family: var(--font-mono); font-size: 9px; color: #8b958c; }
+.synced-actions { display: flex; justify-content: flex-end; }
+
+/* Drag & drop en lista y llave */
+.tourney-participant.dragging { opacity: .5; box-shadow: 0 8px 20px rgba(0,0,0,.4); transform: scale(1.02); }
+.tourney-participant .tourney-photo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid #33382f; }
+.tourney-photo-placeholder { width: 28px; height: 28px; border-radius: 50%; background: #2c4638; color: #dce8de; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+.tourney-participant .tourney-color { font-size: 14px; line-height: 1; }
+
+/* Llave arrastrable */
+.tourney-bracket.manual-drag .tpv-player { cursor: grab; }
+.tourney-bracket.manual-drag .drop-target { background: rgba(47,211,111,.15); border: 2px dashed #2fd36f; border-radius: 8px; min-height: 36px; }
+.tourney-bracket.manual-drag .drop-target.drag-over { background: rgba(47,211,111,.35); border-color: #2fd36f; }
+.tourney-bracket.manual-drag .tpv-player.dragging { opacity: .4; }
+
+/* Sincronizados */
+.synced-player input:disabled { opacity: .5; cursor: not-allowed; }
+.synced-player.added input:disabled { opacity: 1; }
