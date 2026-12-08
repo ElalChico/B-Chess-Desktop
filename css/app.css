@@ -1831,7 +1831,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .end-modal #end-title { font-size: 22px; margin-bottom: 4px; }
 .end-modal #end-title.win { color: var(--ok); }
 .end-modal #end-title.loss { color: #e2a89c; }
-.end-modal #end-message { margin-bottom: 18px; font-size: 14px; }
+.end-modal #end-message { display: none; }
 
 /* ===== Recorte de avatar ===== */
 .cropper-modal .modal-content { width: min(92vw, 380px); }
