@@ -5109,8 +5109,14 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
     radial-gradient(700px 380px at 85% -10%, rgba(207,166,79,.14), transparent 60%),
     radial-gradient(640px 420px at 8% 110%, rgba(47,211,111,.12), transparent 60%),
     linear-gradient(180deg, #0b0d0c 0%, #070807 55%, #050505 100%);
+  /* El fondo llega hasta los bordes de la ventana (rompe el padding de #screens) */
+  margin: -16px -18px -24px -24px;
+  padding: 22px 30px 30px;
 }
-.media-shell { max-width: 860px; margin: 0 auto; padding: 6px 4px 18px; }
+@media (max-width: 560px) {
+  #screen-multimedia.media-screen { margin: -10px -8px -16px; padding: 14px 14px 20px; }
+}
+.media-shell { width: 100%; max-width: none; margin: 0; padding: 6px 0 18px; box-sizing: border-box; }
 .media-head { text-align: center; margin-bottom: 8px; }
 .media-head-eyebrow {
   display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 800;
