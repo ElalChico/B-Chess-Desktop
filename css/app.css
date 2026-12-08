@@ -1881,26 +1881,26 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   display: flex; flex-direction: row; align-items: center; justify-content: center;
   gap: 8px; width: auto; min-width: 140px; height: 44px;
   border-radius: 8px; cursor: pointer;
-  background: #101012; border: 1px solid #3a3a3c;
-  color: #e8e5df; font-family: var(--font-body);
-  transition: border-color .15s, background-color .15s;
+  background: transparent; border: 1px solid rgba(255,255,255,0.2);
+  color: #cfd8e8; font-family: var(--font-body);
+  transition: background .15s, border-color .15s, color .15s;
   padding: 8px 16px;
 }
 .home-hero-actions .home-act:hover { background: #17171a; border-color: #6fae8f; }
 .home-hero-actions .home-act:active { transform: scale(0.98); }
 .home-hero-actions .home-act svg { width: 20px; height: 20px; }
 .home-hero-actions .home-act-label { font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-align: center; color: #cfd3d8; }
-.home-hero-actions .home-act-bot { background: #101012; border: 1px solid #3a3a3c; }
+.home-hero-actions .home-act-bot { background: transparent; border: 1px solid rgba(255,255,255,0.2); }
 .home-hero-actions .home-act-bot svg { color: #6fae8f; }
 .home-hero-actions .home-act-bot .home-act-label { color: #6fae8f; }
-.home-hero-actions .home-act-online { background: #101012; border: 1px solid #3a3a3c; }
+.home-hero-actions .home-act-online { background: transparent; border: 1px solid rgba(255,255,255,0.2); }
 .home-hero-actions .home-act-online svg { color: #8ab4f8; }
 .home-hero-actions .home-act-online .home-act-label { color: #8ab4f8; }
 .home-act {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 6px; width: 140px; height: 132px;
   border-radius: 10px; cursor: pointer;
-  background: #101012; border: 1px solid #3a3a3c;
+  background: transparent; border: 1px solid rgba(255,255,255,0.2);
   color: #e8e5df; font-family: var(--font-body);
   transition: border-color .15s, background-color .15s, transform .1s;
   /* Sin estado active forzado - el color se mantiene neutro */
@@ -1928,7 +1928,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .setup-progressive-bar {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 8px 12px; border-radius: 10px; margin: 8px auto;
-  background: #101012; border: 1px solid #3a3a3c;
+  background: transparent; border: 1px solid rgba(255,255,255,0.2);
   color: #6fae8f; font-family: var(--font-body); font-size: 12px;
   font-weight: 700; letter-spacing: .2px; text-align: center;
   white-space: nowrap;
@@ -1937,7 +1937,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .setup-progressive-bar .setup-progressive-desc { font-size: 11px; color: #7e838c; }
 .setup-progressive-stockfish {
   display: flex; align-items: center; gap: 6px; margin: 6px auto;
-  background: #101012; border: 1px solid #3a3a3c; border-radius: 8px;
+  background: transparent; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
   padding: 4px 8px; color: #6fae8f; font-size: 11px; font-weight: 700;
 }
 .setup-progressive-stockfish .setup-progressive-sf-img {
