@@ -6814,11 +6814,37 @@
 
     // Vista del reproductor: 'cover' (miniatura del tema) o 'bars' (barras de sonido)
     var MEDIA_VIEW_KEY = 'bchess-v2-media-view';
+    var MEDIA_WAVE_KEY = 'bchess-v2-media-wave';
+    var MEDIA_THEME_KEY = 'bchess-v2-media-theme';
     var mediaView = 'cover';
+    var mediaWave = 'bars';
+    var mediaTheme = 'forest';
     try {
       var savedView = localStorage.getItem(MEDIA_VIEW_KEY);
       if (savedView === 'bars' || savedView === 'cover') mediaView = savedView;
+      var savedWave = localStorage.getItem(MEDIA_WAVE_KEY);
+      if (['bars', 'wave', 'pulse', 'mirror'].indexOf(savedWave) !== -1) mediaWave = savedWave;
+      var savedTheme = localStorage.getItem(MEDIA_THEME_KEY);
+      if (['forest', 'midnight', 'sepia', 'coal'].indexOf(savedTheme) !== -1) mediaTheme = savedTheme;
     } catch (e) {}
+    function applyMediaFx() {
+      var card = $('media-player-card');
+      var cover = $('media-cover');
+      if (card) { card.setAttribute('data-wave', mediaWave); card.setAttribute('data-theme', mediaTheme); }
+      if (cover) cover.setAttribute('data-wave', mediaWave);
+      var wSel = $('media-wave-type'); if (wSel) wSel.value = mediaWave;
+      var tSel = $('media-theme-type'); if (tSel) tSel.value = mediaTheme;
+    }
+    function setMediaWave(v) {
+      mediaWave = ['bars', 'wave', 'pulse', 'mirror'].indexOf(v) !== -1 ? v : 'bars';
+      try { localStorage.setItem(MEDIA_WAVE_KEY, mediaWave); } catch (e) {}
+      applyMediaFx();
+    }
+    function setMediaTheme(v) {
+      mediaTheme = ['forest', 'midnight', 'sepia', 'coal'].indexOf(v) !== -1 ? v : 'forest';
+      try { localStorage.setItem(MEDIA_THEME_KEY, mediaTheme); } catch (e) {}
+      applyMediaFx();
+    }
     function applyMediaView() {
       var card = $('media-player-card');
       if (card) {
@@ -7026,6 +7052,11 @@
         b.addEventListener('click', function () { setMediaView(b.getAttribute('data-media-view')); });
       });
       applyMediaView();
+      applyMediaFx();
+      var waveSel = $('media-wave-type');
+      if (waveSel) waveSel.addEventListener('change', function () { setMediaWave(waveSel.value); });
+      var themeSel = $('media-theme-type');
+      if (themeSel) themeSel.addEventListener('change', function () { setMediaTheme(themeSel.value); });
       var stopBtn = $('btn-media-stop');
       if (stopBtn) stopBtn.addEventListener('click', stopAll);
       var vol = $('media-volume');
