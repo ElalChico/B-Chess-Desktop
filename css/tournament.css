@@ -211,3 +211,69 @@
 }
 .tour-card-meta span { display: flex; align-items: center; gap: 4px; }
 .tour-card-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+/* ============================================================
+   TORNEO — casillas siempre oscuras (estilo de la app) y preview
+   ============================================================ */
+:root { color-scheme: dark; }
+
+.tournament-container .form-label { color: var(--muted); }
+.tournament-container input[type="text"],
+.tournament-container input[type="number"],
+.tournament-container select,
+.tournament-container textarea {
+  background: #101012 !important;
+  color: var(--text) !important;
+  border: 1px solid #2a2c31 !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  font-family: var(--font-body) !important;
+  font-size: 13px !important;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.tournament-container input:focus,
+.tournament-container select:focus,
+.tournament-container textarea:focus {
+  border-color: #8a7a52 !important;
+  box-shadow: 0 0 0 1px rgba(207,166,79,.35);
+}
+.tournament-container select option { background: #141518; color: var(--text); }
+.tournament-container .form-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tournament-container .tourney-add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin-bottom: 10px; }
+.tournament-container .tourney-add-row input { flex: 1 1 220px; width: auto; }
+
+/* Vista previa del formato: diagrama simple y legible */
+.tourney-type-preview {
+  margin-top: 10px; padding: 14px 16px; border-radius: 14px;
+  background: #0d100e; border: 1px solid #2a2c31; color: var(--muted);
+}
+.tourney-preview-title { color: var(--text); font-weight: 800; font-size: 14px; margin-bottom: 2px; }
+.tourney-preview-desc { font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
+.tourney-preview-diagram { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tourney-preview-diagram span {
+  padding: 8px 14px; border-radius: 10px; background: #171a17;
+  border: 1px solid #33382f; color: #dfe6dc; font-weight: 800; font-size: 12px; font-family: var(--font-mono);
+}
+.tourney-preview-diagram span:last-child { border-color: #8a7a52; color: #e6cf9a; }
+.tourney-preview-note { font-size: 11px; margin-top: 10px; color: #8b958c; }
+
+/* Sugerencias de jugadores conocidos + lista de participantes */
+.tourney-suggestions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.tourney-suggestions-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.tourney-suggestion-chip {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: #171a17; border: 1px solid #33382f; color: #dfe6dc; font-family: var(--font-body);
+}
+.tourney-suggestion-chip:hover { border-color: #8a7a52; color: #fff; }
+.tourney-suggestion-id, .tourney-uid { font-family: var(--font-mono); font-size: 10px; color: #8b958c; }
+.tourney-participant {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: 10px; margin-bottom: 6px;
+  background: #12140f; border: 1px solid #26282d;
+}
+.tourney-participant .tourney-name { font-weight: 800; color: var(--text); }
+.tourney-participant .tourney-color { font-size: 11px; color: var(--muted); }

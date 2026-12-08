@@ -323,9 +323,9 @@
     if (prevScreen === 'broadcast' && name !== 'broadcast' && window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.closeWindow) {
       try { window.BCHESS_BROADCAST_UI.closeWindow(); } catch (e) {}
     }
-    // Al salir de Multimedia, todo deja de sonar (radio y mix)
-    if (prevScreen === 'multimedia' && name !== 'multimedia' && window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.stopAll) {
-      try { window.BCHESS_MULTIMEDIA.stopAll(); } catch (e) {}
+    // Al cambiar de pantalla la música SIGUE sonando: aparece el minirreproductor
+    if (window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.refreshMini) {
+      try { window.BCHESS_MULTIMEDIA.refreshMini(); } catch (e) {}
     }
     $$('.screen').forEach(function (el) { el.classList.remove('active'); });
     var el = $('#screen-' + name);
@@ -2768,7 +2768,7 @@
         // Obtener rating del jugador local
         var playerRating = getPlayerRating();
         
-        BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'HELLO', name: name, isHost: BCHESS_NET.isHost(), color: S.settings.colorOnline === 'b' ? 'black' : 'white', rating: playerRating }));
+        BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'HELLO', name: name, userId: (window.BCHESS_PROFILE && BCHESS_PROFILE.ensureSelfUserId) ? BCHESS_PROFILE.ensureSelfUserId() : null, isHost: BCHESS_NET.isHost(), color: S.settings.colorOnline === 'b' ? 'black' : 'white', rating: playerRating }));
         
         // El host envía la configuración (LOBBY) — como el APK
         if (BCHESS_NET.isHost()) {
@@ -3063,6 +3063,11 @@
     switch (msg.type) {
       case 'HELLO':
         S.remoteName = msg.name || 'Rival';
+        // ID propio del rival (mismo formato que el móvil): queda registrado
+        if (msg.userId) {
+          S.remoteUserId = msg.userId;
+          try { if (window.BCHESS_PROFILE) BCHESS_PROFILE.registerUser({ id: msg.userId, name: S.remoteName, source: 'remote' }); } catch (e) {}
+        }
         // Recibir rating del invitado (para primera partida)
         if (msg.rating !== undefined) {
           try {
@@ -4198,6 +4203,118 @@
     if (btnOpenMediaDevs) btnOpenMediaDevs.addEventListener('click', function () {
       setScreen('multimedia');
       if (window.BCHESS_MULTIMEDIA) window.BCHESS_MULTIMEDIA.init();
+    });
+
+    // ── Copia de seguridad completa (perfil+ID, ajustes, historial, jugadores, puntajes) ──
+    function maintStatus(txt) {
+      var el = document.getElementById('settings-maint-status');
+      if (el) el.textContent = txt || '';
+    }
+    function backupFileName() {
+      var d = new Date();
+      function p(n) { return String(n).padStart(2, '0'); }
+      return 'B-Chess-backup-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+    }
+    function buildBackupObject() {
+      var P = window.BCHESS_PROFILE;
+      var profile = P ? P.getProfile() : {};
+      var rating = null;
+      try { if (window.BCHESS_RATING && BCHESS_RATING.exportData) rating = JSON.parse(BCHESS_RATING.exportData()); } catch (e) {}
+      return {
+        app: 'B-Chess Desktop',
+        format: 1,
+        exportedAt: new Date().toISOString(),
+        version: '2.3.1',
+        profile: {
+          name: profile.name || 'Jugador',
+          handle: profile.handle || 'jugador',
+          bio: profile.bio || '',
+          avatar: profile.avatar || null,
+          userId: P && P.ensureSelfUserId ? P.ensureSelfUserId() : (profile.userId || null)
+        },
+        settings: S.settings,
+        games: P ? P.getGames() : [],
+        users: P ? P.exportUsers() : [],
+        rating: rating
+      };
+    }
+    function downloadBackupWeb(content, name) {
+      var blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    }
+    var btnExportData = document.getElementById('btn-settings-export-data');
+    if (btnExportData) btnExportData.addEventListener('click', function () {
+      var content = JSON.stringify(buildBackupObject(), null, 2);
+      var name = backupFileName();
+      var api = window.BCHESS_DESKTOP;
+      if (api && typeof api.saveBackupFile === 'function') {
+        maintStatus('Elige dónde guardar tu copia de seguridad…');
+        api.saveBackupFile(content, name).then(function (res) {
+          if (res && res.canceled) { maintStatus('Guardado cancelado.'); return; }
+          maintStatus('Copia guardada: ' + (res && res.path ? res.path : name));
+        }).catch(function (e) { maintStatus('No se pudo guardar: ' + e.message); });
+      } else {
+        downloadBackupWeb(content, name);
+        maintStatus('Copia descargada: ' + name);
+      }
+    });
+    var btnImportData = document.getElementById('btn-settings-import-data');
+    var importFile = document.getElementById('settings-import-file');
+    if (btnImportData && importFile) btnImportData.addEventListener('click', function () { importFile.click(); });
+    if (importFile) importFile.addEventListener('change', function () {
+      var f = importFile.files && importFile.files[0];
+      importFile.value = '';
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(String(reader.result || ''));
+          if (!data || (data.app !== 'B-Chess Desktop' && !data.profile && !data.games)) {
+            maintStatus('Ese archivo no es una copia de seguridad de B-Chess.');
+            return;
+          }
+          var P = window.BCHESS_PROFILE;
+          if (P && data.profile) P.saveProfile(data.profile);
+          if (data.settings) {
+            for (var k in data.settings) if (data.settings.hasOwnProperty(k)) S.settings[k] = data.settings[k];
+            saveSettings();
+          }
+          if (P && Array.isArray(data.games)) P.importGames(data.games);
+          if (P && Array.isArray(data.users)) P.importUsers(data.users);
+          if (P && data.profile && data.profile.userId) {
+            P.registerUser({ id: data.profile.userId, name: data.profile.name, handle: data.profile.handle, source: 'self' });
+          }
+          try { if (window.BCHESS_RATING && BCHESS_RATING.importData && data.rating) BCHESS_RATING.importData(JSON.stringify(data.rating)); } catch (e) {}
+          try { renderSettingsUI(); } catch (e) {}
+          try { BCHESS_PROFILE.refreshProfile(); BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+          maintStatus('Copia importada: perfil, ajustes, historial (' + (data.games ? data.games.length : 0) + ' partidas) y jugadores restaurados. Recarga la app si algo no se refleja al instante.');
+        } catch (e) {
+          maintStatus('No se pudo leer la copia: ' + e.message);
+        }
+      };
+      reader.readAsText(f);
+    });
+    var btnClearCache = document.getElementById('btn-settings-clear-cache');
+    if (btnClearCache) btnClearCache.addEventListener('click', function () {
+      var done = function () { maintStatus('Caché limpiada. La app seguirá cargando igual; recarga si notas algo raro.'); };
+      try {
+        if (window.caches && caches.keys) {
+          caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }).then(done, done);
+        } else done();
+      } catch (e) { done(); }
+    });
+    var btnResetPrefs = document.getElementById('btn-settings-reset-prefs');
+    if (btnResetPrefs) btnResetPrefs.addEventListener('click', function () {
+      if (!confirm('¿Restablecer todas las preferencias? Tu perfil, historial y jugadores NO se borran.')) return;
+      try { localStorage.removeItem('bchess-v2-settings'); } catch (e) {}
+      maintStatus('Preferencias restablecidas. Recargando…');
+      setTimeout(function () { location.reload(); }, 400);
     });
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
     $('#btn-settings-back').addEventListener('click', function () { setScreen('home'); });
@@ -6458,14 +6575,16 @@
     var currentStation = null;
     var mode = 'radio'; // 'radio' | 'mix'
     var mixPlaying = false;
-    // ►► MIX DE LA APP: pega aquí el ID de la lista (el `list=` de tu enlace).
+    // ►► PLAYLIST DE LA APP: pega aquí el ID de la lista (el `list=` de tu enlace).
     //    Ejemplo: var MIX_LIST_ID = 'PLxxxxxxxxxxxxxxxxxxxxxx';
     var MIX_LIST_ID = '';
     var STATIONS = [
       { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
       { name: 'SomaFM Secret Agent', genre: 'Jazz espía instrumental', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
-      { name: 'SomaFM Deep Space One', genre: 'Ambient espacial', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' }
+      { name: 'SomaFM Deep Space One', genre: 'Ambient espacial', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
+      { name: 'Clásica · WQXR', genre: 'Concierto para concentrarte', kind: 'classical', url: 'https://fm939.wqxr.org/wqxr' },
+      { name: 'Clásica · Radio Swiss', genre: 'Ambiente de ajedrez', kind: 'classical', url: 'https://stream.srg-ssr.ch/m/rs2/mp_128' }
     ];
 
     function $(id) { return document.getElementById(id); }
@@ -6474,7 +6593,7 @@
 
     function setNowPlaying(eyebrow, title, sub, initial) {
       var e = $('media-now-eyebrow'); if (e) e.textContent = eyebrow || 'Nada sonando';
-      var t = $('media-now-title'); if (t) t.textContent = title || 'Elige una emisora o tu mix';
+      var t = $('media-now-title'); if (t) t.textContent = title || 'Elige una emisora o tu playlist';
       var s = $('media-now-sub'); if (s) s.textContent = sub || 'Pulsa «Escuchar» y la música empieza aquí.';
       var ini = $('media-cover-initial'); if (ini) ini.textContent = (initial || 'B').charAt(0).toUpperCase();
     }
@@ -6485,6 +6604,7 @@
       if (btn) btn.textContent = playing ? '❚❚' : '▶';
       var cover = $('media-cover');
       if (cover) cover.classList.toggle('is-playing', !!playing);
+      refreshMini();
     }
     function markStation(url) {
       Array.prototype.forEach.call(document.querySelectorAll('.media-station'), function (el) {
@@ -6499,7 +6619,7 @@
       setStatus('');
       if (updateUi !== false) {
         setPlayingUI(false);
-        setNowPlaying('Nada sonando', 'Elige una emisora o tu mix', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
+        setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
       }
     }
 
@@ -6536,8 +6656,8 @@
       var empty = $('media-mix-empty');
       if (!frame) return;
       if (!MIX_LIST_ID) {
-        setMixStatus('El mix de la app aún no tiene lista definida en el código.');
-        setNowPlaying('Mix', 'Tu mix está en camino', 'Muy pronto suena aquí, sin tocar nada.', 'M');
+        setMixStatus('La playlist de la app aún no tiene lista definida en el código.');
+        setNowPlaying('Playlist', 'Tu playlist está en camino', 'Muy pronto suena aquí, sin tocar nada.', 'P');
         setPlayingUI(false);
         return;
       }
@@ -6545,8 +6665,8 @@
       frame.classList.remove('hidden');
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
-      setMixStatus('Sonando tu mix.');
-      setNowPlaying('Mix', 'Tu mix para jugar', 'Lista de reproducción de B-Chess.', 'M');
+      setMixStatus('Sonando tu playlist.');
+      setNowPlaying('Playlist', 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
       setPlayingUI(true);
     }
     function stopMix(updateUi) {
@@ -6558,10 +6678,10 @@
       setMixStatus('');
       if (updateUi !== false && mode === 'mix') {
         setPlayingUI(false);
-        setNowPlaying('Nada sonando', 'Elige una emisora o tu mix', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
+        setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
       }
     }
-    function stopAll() { stopRadio(false); stopMix(false); setPlayingUI(false); setNowPlaying('Nada sonando', 'Elige una emisora o tu mix', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); }
+    function stopAll() { stopRadio(false); stopMix(false); setPlayingUI(false); setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); }
 
     function togglePlay() {
       if (mode === 'mix') {
@@ -6570,6 +6690,37 @@
       }
       if (audio && currentStation && !audio.paused) stopRadio();
       else playStation(currentStation || STATIONS[0]);
+    }
+
+    function isPlayingNow() {
+      return mixPlaying || !!(audio && currentStation && !audio.paused);
+    }
+
+    // Minirreproductor: sigue visible (y controlable) fuera de la pantalla Multimedia
+    function refreshMini() {
+      var bar = $('media-mini-bar');
+      if (!bar) return;
+      var playing = isPlayingNow();
+      var onMediaScreen = S.currentScreen === 'multimedia';
+      bar.classList.toggle('hidden', !playing || onMediaScreen);
+      if (playing) {
+        var titleEl = $('media-mini-title');
+        if (titleEl) {
+          titleEl.textContent = mode === 'mix'
+            ? 'Playlist'
+            : (currentStation ? currentStation.name : 'Multimedia');
+        }
+        var btn = $('btn-media-mini-toggle');
+        if (btn) btn.textContent = '❚❚';
+      }
+    }
+    function setVolume(v) {
+      var n = parseInt(v, 10);
+      if (isNaN(n)) return;
+      var frac = Math.max(0, Math.min(1, n / 100));
+      if (audio) audio.volume = frac;
+      var a = $('media-volume'); if (a) a.value = String(n);
+      var b = $('media-mini-volume'); if (b) b.value = String(n);
     }
 
     function init() {
@@ -6583,7 +6734,7 @@
           b.type = 'button';
           b.className = 'media-station';
           b.setAttribute('data-url', st.url);
-          b.innerHTML = '<span class="media-station-disc" aria-hidden="true"></span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+          b.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '♞' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
           b.querySelector('.media-station-name').textContent = st.name;
           b.querySelector('.media-station-genre').textContent = st.genre;
           b.addEventListener('click', function () { playStation(st); });
@@ -6595,10 +6746,15 @@
       var stopBtn = $('btn-media-stop');
       if (stopBtn) stopBtn.addEventListener('click', stopAll);
       var vol = $('media-volume');
-      if (vol) vol.addEventListener('input', function () {
-        var v = parseInt(vol.value, 10);
-        if (audio && !isNaN(v)) audio.volume = Math.max(0, Math.min(1, v / 100));
-      });
+      if (vol) vol.addEventListener('input', function () { setVolume(vol.value); });
+      var miniVol = $('media-mini-volume');
+      if (miniVol) miniVol.addEventListener('input', function () { setVolume(miniVol.value); });
+      var miniToggle = $('btn-media-mini-toggle');
+      if (miniToggle) miniToggle.addEventListener('click', togglePlay);
+      var miniStop = $('btn-media-mini-stop');
+      if (miniStop) miniStop.addEventListener('click', stopAll);
+      var miniOpen = $('btn-media-mini-open');
+      if (miniOpen) miniOpen.addEventListener('click', function () { setScreen('multimedia'); });
       // Pestañas Radio / Mix
       Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (tab) {
         tab.addEventListener('click', function () {
@@ -6619,7 +6775,7 @@
       });
     }
 
-    return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll };
+    return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll, refreshMini: refreshMini, togglePlay: togglePlay };
   })();
 
   // ── Chat flotante de partida (solo en pantalla completa + tablero completo) ──
@@ -6885,11 +7041,14 @@
 
             <section id="tourney-participants" class="tournament-participants" data-dev="tourney-participants">
               <h3>Participantes</h3>
-              <p class="muted tourney-how">Agrega a cada jugador <b>antes</b> de crear el torneo. En local escribe sus nombres (los guardados en este equipo se recuerdan). Para jugar a distancia, crea el torneo y comparte el código: cada rival entra desde <b>Conexión → Unirse</b> con su nombre, y tú lo sumas aquí con el nombre que te dé. El anfitrión puede editar nombres en cualquier momento.</p>
-              <div id="tourney-add-participant" class="form-row">
-                <input type="text" id="tourney-new-player" placeholder="Nombre del jugador...">
-                <button id="tourney-add-player-btn" class="btn btn-small btn-primary">Añadir</button>
+              <p class="muted tourney-how">Agrega a cada jugador <b>antes</b> de crear el torneo. Cada persona tiene un <b>ID propio</b> (aunque dos se llamen igual, el juego los distingue). Elige a alguien de tus jugadores conocidos o escribe un nombre nuevo: recibirá su ID al agregarlo.</p>
+              <div id="tourney-add-participant" class="tourney-add-row">
+                <input type="text" id="tourney-new-player" class="text-input" placeholder="Nombre del jugador…" list="tourney-user-suggestions" autocomplete="off" spellcheck="false">
+                <datalist id="tourney-user-suggestions"></datalist>
+                <button id="tourney-add-player-btn" class="btn btn-primary btn-small" type="button">+ Añadir jugador</button>
+                <button id="tourney-add-me-btn" class="btn btn-ghost btn-small" type="button">Añadirme a mí</button>
               </div>
+              <div id="tourney-suggestions" class="tourney-suggestions" aria-label="Jugadores conocidos"></div>
               <div id="tourney-participant-list">
                 ${state.participants.map(function (p, i) { return `
                   <div class="tourney-participant" data-index="${i}">
@@ -6918,6 +7077,20 @@
       $('#tourney-start-btn').onclick = startTournament;
       $('#tourney-cancel-btn').onclick = function() { setScreen('home'); };
       $('#tourney-add-player-btn').onclick = addParticipant;
+      var addMeBtn = $('#tourney-add-me-btn');
+      if (addMeBtn) addMeBtn.onclick = function () {
+        var P = window.BCHESS_PROFILE;
+        if (!P) return;
+        var id = P.ensureSelfUserId();
+        var inp = $('#tourney-new-player');
+        if (inp) inp.value = (P.getProfile().name || '');
+        addParticipantById(id);
+      };
+      var suggBox = $('#tourney-suggestions');
+      if (suggBox) suggBox.addEventListener('click', function (e) {
+        var chip = e.target.closest('[data-user-id]');
+        if (chip) addParticipantById(chip.getAttribute('data-user-id'));
+      });
       var typeSel = $('#tourney-type');
       if (typeSel) typeSel.addEventListener('change', updateTournamentTypePreview);
       updateTournamentTypePreview();
@@ -6943,17 +7116,66 @@
       return html;
     }
 
-    // ---- Añadir participante ----
-    function addParticipant() {
+    // ---- Añadir participante (por ID propio; el nombre solo se muestra) ----
+    function resolveTournamentUser(name, userId) {
+      var P = window.BCHESS_PROFILE;
+      if (!P) return { id: userId || ('local-' + Date.now().toString(36)), name: name };
+      if (userId) {
+        var byId = P.getUserById(userId);
+        if (byId) return byId;
+        return P.registerUser({ id: userId, name: name, source: 'tournament' });
+      }
+      // Si el nombre coincide exactamente con un conocido, se reutiliza SU id
+      var byName = P.findUserByName(name);
+      if (byName) return byName;
+      // Nombre nuevo: ID nuevo (aunque exista otro con el mismo nombre luego)
+      return P.registerUser({ name: name, source: 'tournament' });
+    }
+
+    function addParticipantById(userId) {
+      var P = window.BCHESS_PROFILE;
+      var u = userId && P ? P.getUserById(userId) : null;
+      if (!u && P) {
+        var inp = $('#tourney-new-player');
+        u = resolveTournamentUser((inp && inp.value || '').trim(), userId);
+      }
+      if (!u || !u.name) { showToast('Escribe el nombre del jugador.'); return; }
+      if (state.participants.some(function (p) { return p.id === u.id; })) {
+        showToast(u.name + ' ya está en el torneo.');
+        return;
+      }
+      state.participants.push({ id: u.id, name: u.name, rating: null, color: 'w', ready: false });
       var input = $('#tourney-new-player');
-      var name = (input.value || '').trim();
-      if (!name) return;
-      // Evitar duplicados
-      if (state.participants.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) return;
-      state.participants.push({ name: name, rating: null, color: 'w', ready: false });
-      input.value = '';
+      if (input) input.value = '';
       loadParticipantsToUI();
       saveParticipantsToStorage();
+    }
+
+    function addParticipant() {
+      var input = $('#tourney-new-player');
+      var name = ((input && input.value) || '').trim();
+      if (!name) { showToast('Escribe el nombre del jugador o elígelo de tus jugadores conocidos.'); return; }
+      addParticipantById(null);
+    }
+
+    function renderTournamentSuggestions() {
+      var box = $('#tourney-suggestions');
+      var dl = $('#tourney-user-suggestions');
+      var P = window.BCHESS_PROFILE;
+      if (!box || !P) return;
+      var known = P.listUsers().filter(function (u) {
+        return !state.participants.some(function (p) { return p.id === u.id; });
+      });
+      if (dl) {
+        dl.innerHTML = known.map(function (u) {
+          return '<option value="' + escapeHtml(u.name) + '"></option>';
+        }).join('');
+      }
+      if (!known.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span class="tourney-suggestions-label">Tus jugadores:</span>' + known.slice(0, 12).map(function (u) {
+        return '<button type="button" class="tourney-suggestion-chip" data-user-id="' + escapeHtml(u.id) + '">' +
+          escapeHtml(u.name) + '<span class="tourney-suggestion-id">' + escapeHtml(P.shortUserId(u.id)) + '</span></button>';
+      }).join('');
     }
 
     function removeParticipant(idx) {
@@ -6970,6 +7192,11 @@
           var parsed = JSON.parse(stored);
           // Filtrar participantes sin nombre (solo rating quizás)
           state.participants = (parsed || []).filter(function (p) { return p && p.name; });
+          // Participantes antiguos sin ID: se les asigna el de su usuario conocido
+          var P = window.BCHESS_PROFILE;
+          if (P) state.participants.forEach(function (p) {
+            if (!p.id) { var u = resolveTournamentUser(p.name, null); if (u) p.id = u.id; }
+          });
         }
       } catch (e) { /* ignore */ }
       loadParticipantsToUI();
@@ -6984,17 +7211,16 @@
     function loadParticipantsToUI() {
       var list = $('#tourney-participant-list');
       if (!list) return;
+      var P = window.BCHESS_PROFILE;
       if (state.participants.length === 0) {
-        list.innerHTML = '<p class="muted">Añade participantes arriba para comenzar.</p>';
-        var partSection = $('#tourney-participants');
-        if (partSection) partSection.classList.remove('hidden');
+        list.innerHTML = '<p class="muted">Todavía no hay jugadores. Agrega al menos 2 para crear el torneo.</p>';
       } else {
-        var partSection2 = $('#tourney-participants');
-        if (partSection2) partSection2.classList.remove('hidden');
         list.innerHTML = state.participants.map(function (p, i) {
-          return '<div class="tourney-participant" data-index="' + i + '"><span class="tourney-name">' + (p.name || 'Jugador ' + (i+1)) + '</span><span class="tourney-rating">' + (p.rating || '') + '</span><span class="tourney-color" data-color="' + (p.color || 'w') + '">Color: ' + (p.color === 'w' ? 'Blancas' : 'Negras') + '</span><button class="btn btn-ghost btn-small remove-player" data-index="' + i + '" title="Quitar">×</button></div>';
+          var uid = p.id ? '<span class="tourney-uid">' + escapeHtml(P ? P.shortUserId(p.id) : '') + '</span>' : '';
+          return '<div class="tourney-participant" data-index="' + i + '"><span class="tourney-name">' + escapeHtml(p.name || 'Jugador ' + (i+1)) + '</span>' + uid + '<span class="tourney-rating">' + (p.rating || '') + '</span><span class="tourney-color" data-color="' + (p.color || 'w') + '">Color: ' + (p.color === 'w' ? 'Blancas' : 'Negras') + '</span><button class="btn btn-ghost btn-small remove-player" data-index="' + i + '" title="Quitar">×</button></div>';
         }).join('');
       }
+      renderTournamentSuggestions();
     }
 
     // ---- Iniciar torneo ----

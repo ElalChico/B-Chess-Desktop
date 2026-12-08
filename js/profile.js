@@ -65,6 +65,7 @@ window.BCHESS_PROFILE = (function () {
         base.name = nameFromHandle(handle || base.handle);
         base.bio = p.bio || '';
         base.avatar = typeof p.avatar === 'string' ? p.avatar : null;
+        base.userId = typeof p.userId === 'string' && p.userId ? p.userId : null;
       }
     } catch (e) {}
     base.name = nameFromHandle(base.handle);
@@ -78,7 +79,9 @@ window.BCHESS_PROFILE = (function () {
       handle: handle || 'jugador',
       name: nameFromHandle(handle),
       bio: profile.bio || '',
-      avatar: typeof profile.avatar === 'string' ? profile.avatar : null
+      avatar: typeof profile.avatar === 'string' ? profile.avatar : null,
+      // El ID propio (UUID, mismo formato que el móvil) nunca se pierde al guardar
+      userId: profile.userId || (function () { try { var cur = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); return cur.userId || null; } catch (e) { return null; } })()
     };
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(stored)); } catch (e) {}
     syncNameToSettings(stored.name);
@@ -88,6 +91,146 @@ window.BCHESS_PROFILE = (function () {
   function syncNameToSettings(name) {
     // Avisa a la app principal para que actualice su estado en memoria y persista.
     try { window.dispatchEvent(new CustomEvent('bchess:profile-saved', { detail: { name: name } })); } catch (e) {}
+  }
+
+  // ================= Registro de usuarios conocidos (IDs propios) =================
+  // Cada persona tiene un ID UUID estable (mismo formato que la app móvil:
+  // ProfileEntity.id). El nombre es solo para mostrar: dos "Fabian R"
+  // distintos conviven porque lo que manda es el ID.
+  var USERS_KEY = 'bchess-v2-users';
+
+  function newUserId() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = (Math.random() * 16) | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+  function userKey(name) { return String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+
+  function loadUsers() {
+    try {
+      var raw = localStorage.getItem(USERS_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list.filter(function (u) { return u && u.id; }) : [];
+    } catch (e) { return []; }
+  }
+  function saveUsers(list) {
+    try { localStorage.setItem(USERS_KEY, JSON.stringify(list.slice(0, 500))); } catch (e) {}
+  }
+
+  // ID propio: se genera una vez y queda en el perfil (y en la copia de seguridad)
+  function ensureSelfUserId() {
+    var p = getProfile();
+    if (p.userId) return p.userId;
+    var id = newUserId();
+    p.userId = id;
+    saveProfile(p);
+    registerUser({ id: id, name: p.name, handle: p.handle, source: 'self' });
+    return id;
+  }
+
+  // Registra/actualiza un usuario. Con id: manda el id. Sin id y mergeByName:
+  // reutiliza el registro de ese nombre (para historial). Devuelve el registro.
+  function registerUser(entry) {
+    if (!entry) return null;
+    var list = loadUsers();
+    var found = null;
+    if (entry.id) {
+      for (var i = 0; i < list.length; i++) if (list[i].id === entry.id) { found = list[i]; break; }
+    }
+    if (!found && entry.mergeByName && entry.name) {
+      var k = userKey(entry.name);
+      for (var j = 0; j < list.length; j++) if (userKey(list[j].name) === k) { found = list[j]; break; }
+    }
+    var now = Date.now();
+    if (!found) {
+      found = {
+        id: entry.id || newUserId(),
+        name: String(entry.name || 'Jugador').trim() || 'Jugador',
+        handle: entry.handle || '',
+        games: parseInt(entry.games, 10) || 0,
+        source: entry.source || 'local',
+        createdAt: now,
+        lastSeen: now
+      };
+      list.push(found);
+    } else {
+      if (entry.name) found.name = String(entry.name).trim() || found.name;
+      if (entry.handle) found.handle = entry.handle;
+      if (entry.games) found.games = Math.max(found.games || 0, parseInt(entry.games, 10) || 0);
+      found.lastSeen = now;
+    }
+    saveUsers(list);
+    return found;
+  }
+
+  function listUsers() {
+    var list = loadUsers();
+    list.sort(function (a, b) { return (b.lastSeen || 0) - (a.lastSeen || 0); });
+    return list;
+  }
+  function getUserById(id) {
+    var list = loadUsers();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function findUserByName(name) {
+    var k = userKey(name);
+    var list = listUsers();
+    for (var i = 0; i < list.length; i++) if (userKey(list[i].name) === k) return list[i];
+    return null;
+  }
+  function shortUserId(id) { return id ? '#' + String(id).replace(/-/g, '').slice(0, 6) : ''; }
+
+  // Siembra el registro con el yo mismo y los rivales del historial guardado
+  function seedUsersFromHistory() {
+    try {
+      var self = ensureSelfUserId();
+      var p = getProfile();
+      registerUser({ id: self, name: p.name, handle: p.handle, source: 'self' });
+    } catch (e) {}
+    try {
+      var counts = {};
+      getGames().forEach(function (g) {
+        [g.white, g.black].forEach(function (n) {
+          var name = String(n || '').trim();
+          if (!name || /stockfish/i.test(name)) return;
+          counts[name] = (counts[name] || 0) + 1;
+        });
+      });
+      Object.keys(counts).forEach(function (name) {
+        registerUser({ name: name, games: counts[name], source: 'history', mergeByName: true });
+      });
+    } catch (e) {}
+  }
+
+  function exportUsers() { return loadUsers(); }
+  // Fusiona usuarios de una copia de seguridad (manda el ID; conserva los locales)
+  function importUsers(incoming) {
+    if (!Array.isArray(incoming)) return 0;
+    var list = loadUsers();
+    var added = 0;
+    incoming.forEach(function (u) {
+      if (!u || !u.id) return;
+      var found = null;
+      for (var i = 0; i < list.length; i++) if (list[i].id === u.id) { found = list[i]; break; }
+      if (!found) { list.push(u); added++; }
+      else {
+        if (u.name) found.name = u.name;
+        found.lastSeen = Math.max(found.lastSeen || 0, u.lastSeen || 0);
+        found.games = Math.max(found.games || 0, u.games || 0);
+      }
+    });
+    saveUsers(list);
+    return added;
+  }
+
+  // Reemplaza el historial guardado (al importar una copia de seguridad)
+  function importGames(games) {
+    if (!Array.isArray(games)) return false;
+    try { localStorage.setItem(GAMES_KEY, JSON.stringify(games.slice(0, MAX_GAMES))); return true; }
+    catch (e) { return false; }
   }
 
   function avatarInitial(name) {
@@ -168,6 +311,16 @@ window.BCHESS_PROFILE = (function () {
       var games = getGames();
       games.unshift(record);
       saveGames(games);
+      // El rival de esta partida queda en el registro de usuarios conocidos
+      try {
+        var me = (getProfile().name || '').toLowerCase();
+        [record.white, record.black].forEach(function (n) {
+          var nm = String(n || '').trim();
+          if (nm && nm.toLowerCase() !== me && !/stockfish/i.test(nm)) {
+            registerUser({ id: record.opponentUserId || null, name: nm, source: 'history', mergeByName: !record.opponentUserId, games: 1 });
+          }
+        });
+      } catch (e) {}
     } catch (e) {}
   }
 
@@ -1324,6 +1477,8 @@ window.BCHESS_PROFILE = (function () {
     bindFilterGroup('profile-filters', 'profile', refreshProfile);
     bindFilterGroup('history-filters', 'history', refreshHistory);
     bindViewToggle();
+    // Registro de usuarios: yo (con ID propio) + rivales del historial
+    try { seedUsersFromHistory(); } catch (e) {}
 
     // Barra superior al arrancar: foto y nombre del perfil guardado
     try {
@@ -1813,6 +1968,17 @@ window.BCHESS_PROFILE = (function () {
     getLocalPlayerId: getLocalPlayerId,
     ensureLocalRatingPlayer: ensureLocalRatingPlayer,
     getLocalRatingInfo: getLocalRatingInfo,
+    // Registro de usuarios (IDs propios compatibles con el móvil)
+    ensureSelfUserId: ensureSelfUserId,
+    registerUser: registerUser,
+    listUsers: listUsers,
+    getUserById: getUserById,
+    findUserByName: findUserByName,
+    shortUserId: shortUserId,
+    seedUsersFromHistory: seedUsersFromHistory,
+    exportUsers: exportUsers,
+    importUsers: importUsers,
+    importGames: importGames,
     // Seguridad historial
     isHistoryPasswordEnabled: isHistoryPasswordEnabled,
     verifyHistoryPassword: verifyHistoryPassword,

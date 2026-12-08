@@ -486,6 +486,29 @@ ipcMain.handle('open-external', async (_event, url) => {
   }
 });
 
+// Guardar la copia de seguridad (JSON) en la carpeta «backups» de los datos
+// de la app (%APPDATA%\B-Chess Desktop\backups), con diálogo para elegir sitio.
+ipcMain.handle('backup-save', async (_event, payload) => {
+  try {
+    var content = String((payload && payload.content) || '');
+    var name = String((payload && payload.name) || 'B-Chess-backup.json').replace(/[\\/:*?"<>|]/g, '-');
+    var backupsDir = path.join(userDataDir(), 'backups');
+    fs.mkdirSync(backupsDir, { recursive: true });
+    var result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Guardar copia de seguridad de B-Chess',
+      defaultPath: path.join(backupsDir, name),
+      filters: [{ name: 'Copia de seguridad B-Chess (JSON)', extensions: ['json'] }]
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    fs.writeFileSync(result.filePath, content, 'utf8');
+    appendLog('[backup] guardada en ' + result.filePath);
+    return { canceled: false, path: result.filePath };
+  } catch (e) {
+    appendLog('[backup][error] ' + (e && e.message));
+    throw e;
+  }
+});
+
 // ── Modo ventana: ocultar/mostrar botones nativos de Electron ──────────────
 let windowButtonsHidden = false;
 

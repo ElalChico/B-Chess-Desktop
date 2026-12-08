@@ -10,14 +10,14 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261207g">
+  <link rel="stylesheet" href="css/app.css?v=20261208a">
   <link rel="stylesheet" href="css/about.css?v=20261207b">
   <link rel="stylesheet" href="css/update_fix.css?v=20261121a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261121a">
   <link rel="stylesheet" href="css/ui_fixes.css?v=20261207a">
 <link rel="stylesheet" href="css/broadcast.css?v=20261207a">
-  <link rel="stylesheet" href="css/tournament.css?v=20261121a">
-  <link rel="stylesheet" href="css/settings_redesign.css?v=20261207c">
+  <link rel="stylesheet" href="css/tournament.css?v=20261208a">
+  <link rel="stylesheet" href="css/settings_redesign.css?v=20261208a">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <!-- QR vendorizado localmente (funciona offline / file:// / Electron) -->
@@ -578,7 +578,7 @@
                 <button id="toggle-sound" class="toggle on" role="switch" aria-checked="true"></button>
               </div>
               <div class="form-block" data-dev="settings-volume">
-                <label class="form-label" for="volume">Volumen</label>
+                <label class="form-label" for="volume">Volumen del juego (sonidos)</label>
                 <div class="volume-row">
                   <input id="volume" class="range" type="range" min="0" max="100" value="80" aria-label="Volumen">
                   <span id="volume-level" class="volume-level">50%</span>
@@ -807,9 +807,12 @@
                   <p class="settings-card-text">Utilidades locales de la aplicación: caché, preferencias y copia de seguridad de tus datos.</p>
                   <div class="settings-card-actions">
                     <button id="btn-settings-clear-cache" class="btn btn-small" type="button">Limpiar caché</button>
-                    <button id="btn-settings-export-data" class="btn btn-small btn-ghost" type="button">Exportar mis datos</button>
+                    <button id="btn-settings-export-data" class="btn btn-small btn-ghost" type="button">Exportar copia de seguridad</button>
+                    <button id="btn-settings-import-data" class="btn btn-small btn-ghost" type="button">Importar copia…</button>
+                    <input id="settings-import-file" type="file" accept="application/json,.json" class="hidden" aria-label="Archivo de copia de seguridad">
                     <button id="btn-settings-reset-prefs" class="btn btn-small btn-ghost" type="button">Restablecer preferencias</button>
                   </div>
+                  <p class="settings-card-text">La copia guarda tu perfil (con tu ID), ajustes, historial, jugadores conocidos y puntajes. Sirve para llevar tu B-Chess tal cual a otra PC o reinstalar sin perder nada. Al desinstalar, el programa te pregunta si conservarla.</p>
                   <div id="settings-maint-status" class="settings-maint-status" role="status"></div>
                 </div>
 
@@ -1411,7 +1414,7 @@
             </header>
             <div class="media-tabs" role="tablist" aria-label="Multimedia">
               <button class="media-tab selected" type="button" role="tab" aria-selected="true" data-media-tab="radio" data-dev="media-tab-radio">Radio</button>
-              <button class="media-tab" type="button" role="tab" aria-selected="false" data-media-tab="mix" data-dev="media-tab-mix">Mix</button>
+              <button class="media-tab" type="button" role="tab" aria-selected="false" data-media-tab="mix" data-dev="media-tab-mix">Playlist</button>
             </div>
 
             <div class="media-player-card" id="media-player-card" data-dev="media-player-card">
@@ -1421,13 +1424,13 @@
               </div>
               <div class="media-player-info">
                 <div class="media-now-eyebrow" id="media-now-eyebrow">Nada sonando</div>
-                <div class="media-now-title" id="media-now-title">Elige una emisora o tu mix</div>
+                <div class="media-now-title" id="media-now-title">Elige una emisora o tu playlist</div>
                 <div class="media-now-sub" id="media-now-sub">Pulsa «Escuchar» y la música empieza aquí.</div>
               </div>
               <div class="media-player-controls">
                 <button id="btn-media-toggle" class="media-play-btn" type="button" data-dev="btn-media-toggle" aria-label="Reproducir o detener">▶</button>
                 <button id="btn-media-stop" class="media-stop-btn" type="button" data-dev="btn-media-stop" aria-label="Detener">■</button>
-                <label class="media-volume-label" for="media-volume">Volumen <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
+                <label class="media-volume-label" for="media-volume">Volumen de la música <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
               </div>
             </div>
 
@@ -1437,7 +1440,7 @@
             </div>
 
             <div id="media-pane-mix" class="media-pane hidden" data-dev="media-pane-mix">
-              <div id="media-mix-empty" class="media-yt-empty">Pulsa «Escuchar» y suena tu mix: una lista pensada para jugar.</div>
+              <div id="media-mix-empty" class="media-yt-empty">Pulsa «Escuchar» y suena tu playlist: pensada para jugar.</div>
               <iframe id="media-mix-frame" class="media-yt-frame hidden" title="Mix" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
               <p id="media-mix-status" class="media-status" role="status"></p>
             </div>
@@ -1491,10 +1494,13 @@
               <section id="tourney-participants" class="tournament-participants" data-dev="tourney-participants">
                 <h3>Participantes</h3>
                 <p class="muted tourney-how">Agrega a cada jugador <b>antes</b> de crear el torneo. En local escribe sus nombres. Para jugar a distancia, crea el torneo y comparte el código: cada rival entra desde <b>Conexión → Unirse</b> con su nombre, y tú lo sumas aquí con ese nombre.</p>
-                <div id="tourney-add-participant">
-                  <input type="text" id="tourney-new-player" placeholder="Nombre del jugador...">
-                  <button id="tourney-add-player-btn" class="btn btn-small btn-primary">Añadir</button>
+                <div id="tourney-add-participant" class="tourney-add-row">
+                  <input type="text" id="tourney-new-player" class="text-input" placeholder="Nombre del jugador…" list="tourney-user-suggestions" autocomplete="off" spellcheck="false">
+                  <datalist id="tourney-user-suggestions"></datalist>
+                  <button id="tourney-add-player-btn" class="btn btn-small btn-primary" type="button">+ Añadir jugador</button>
+                  <button id="tourney-add-me-btn" class="btn btn-ghost btn-small" type="button">Añadirme a mí</button>
                 </div>
+                <div id="tourney-suggestions" class="tourney-suggestions" aria-label="Jugadores conocidos"></div>
                 <div id="tourney-participant-list">
                   <!-- Participants will be injected here -->
                 </div>
@@ -1507,7 +1513,18 @@
           </div>
         </section>
       </main>
-    </div>    <!-- Chat flotante (solo pantalla completa + tablero completo) -->
+    </div>    <!-- Minirreproductor: la música sigue sonando en cualquier pantalla -->
+    <div id="media-mini-bar" class="media-mini-bar hidden" data-dev="media-mini-bar">
+      <span class="media-mini-disc" aria-hidden="true">♞</span>
+      <button id="btn-media-mini-open" class="media-mini-title-btn" type="button" title="Abrir Multimedia">
+        <span id="media-mini-title" class="media-mini-title">Multimedia</span>
+        <span class="media-mini-sub">Multimedia de B-Chess</span>
+      </button>
+      <button id="btn-media-mini-toggle" class="media-mini-btn" type="button" aria-label="Pausar o seguir">▶</button>
+      <button id="btn-media-mini-stop" class="media-mini-btn media-mini-stop" type="button" aria-label="Detener">■</button>
+      <label class="media-mini-vol-label" for="media-mini-volume">Vol.<input id="media-mini-volume" class="range media-mini-volume" type="range" min="0" max="100" value="80"></label>
+    </div>
+    <!-- Chat flotante (solo pantalla completa + tablero completo) -->
     <div id="game-chat-widget" class="game-chat-widget" data-dev="game-chat-widget">
       <div id="game-chat-panel" class="game-chat-panel hidden" data-dev="game-chat-panel">
         <div id="game-chat-header" class="game-chat-header" title="Arrastra para mover">
