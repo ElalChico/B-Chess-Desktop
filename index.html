@@ -438,8 +438,18 @@
         </section>
         <!-- ============ ACTUALIZACIÓN DE VERSIÓN ============ -->
         <section id="screen-update" class="screen update-screen-root" data-dev="screen-update">
+          <!-- Barra de progreso siempre visible en la parte superior -->
+          <div id="update-progress-wrap" class="update-progress-wrap fixed-top hidden" data-dev="update-progress-wrap">
+            <div class="update-progress-info">
+              <span id="update-progress-percent">0%</span> · <span id="update-progress-bytes">0 B / 0 B</span>
+            </div>
+            <div class="update-progress-track">
+              <div id="update-progress-bar" class="update-progress-bar" style="width:0%"></div>
+            </div>
+            <div id="update-progress-status" class="update-progress-status">Preparando descarga…</div>
+          </div>
+
           <div class="update-shell">
-            <div class="update-banner">
               <div class="update-logo">
                 <img src="assets/img/icon-512.png" alt="B-Chess Desktop" class="update-logo-img">
                 <span class="update-app-name">B-CHESS</span>
@@ -479,16 +489,6 @@
             <div class="update-card">
               <div class="update-card-title">Novedades</div>
               <div id="update-notes-list" class="update-notes-list"></div>
-            </div>
-
-            <div id="update-progress-wrap" class="update-progress-wrap hidden" data-dev="update-progress-wrap">
-              <div class="update-progress-info">
-                <span id="update-progress-percent">0%</span> · <span id="update-progress-bytes">0 B / 0 B</span>
-              </div>
-              <div class="update-progress-track">
-                <div id="update-progress-bar" class="update-progress-bar" style="width:0%"></div>
-              </div>
-              <div id="update-progress-status" class="update-progress-status">Preparando descarga…</div>
             </div>
 
             <div id="update-error-wrap" class="update-error-wrap hidden" data-dev="update-error-wrap">

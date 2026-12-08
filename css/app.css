@@ -2628,6 +2628,18 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 /* ===== Pantalla dedicada: Actualización ===== */
 #screen-update.active { overflow-y: auto !important; display: flex; justify-content: center; align-items: flex-start; padding: 22px 22px 34px; }
 .update-shell { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+
+.update-progress-wrap.fixed-top {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  margin: 16px 0;
+  background: var(--panel-3);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+}
 .update-logo-img { width: 56px; height: 56px; border-radius: 10px; }
 .update-banner { display: flex; align-items: center; gap: 16px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 16px; padding: 18px 20px; }
 .update-logo { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
