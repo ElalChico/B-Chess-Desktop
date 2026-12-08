@@ -1234,6 +1234,7 @@ window.BCHESS_UPDATE = (function () {
     getLogText: getLogText,
     copyConsole: copyConsole,
     downloadConsole: downloadConsole,
-    setDiagLevel: setDiagLevel
+    setDiagLevel: setDiagLevel,
+    log: updateConsole
   };
 })();

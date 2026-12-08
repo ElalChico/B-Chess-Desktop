@@ -6640,9 +6640,12 @@
     var currentStation = null;
     var mode = 'radio'; // 'radio' | 'mix'
     var mixPlaying = false;
-    // ►► PLAYLIST DE LA APP: ID de la lista de reproducción por defecto.
-    //    Más adelante: carpetas por género (varias listas, una por género).
+    // ►► PLAYLIST DE LA APP: ID de la lista + su primer video.
+    //    La lista sola no se activa (Error 153): hay que entrar por el primer
+    //    video y la lista sigue sola en orden. Más adelante: carpetas por género.
     var MIX_LIST_ID = 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7';
+    var MIX_FIRST_VIDEO_ID = 'JTzeh-qm7Qc';
+    var MIX_FIRST_TITLE = 'UNTU - Only to Fall (Official Video)';
     var STATIONS = [
       { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
@@ -6763,6 +6766,27 @@
       });
     }
 
+    var mixWatchTimer = null;
+    var lastMixState = null;
+    function mixLog(level, msg) {
+      try {
+        if (window.BCHESS_UPDATE && BCHESS_UPDATE.log) BCHESS_UPDATE.log(level, '[multimedia] ' + msg);
+        else console.log('[multimedia]', msg);
+      } catch (e) {}
+    }
+    function armMixWatchdog() {
+      stopMixWatchdog();
+      mixWatchTimer = setTimeout(function () {
+        if (mode === 'mix' && mixPlaying && !soundDetected) {
+          mixLog('warn', 'La playlist no empezó a sonar en 8s (sin estado "sonando"). Revisa conexión o que el video permita reproducción embebida.');
+          setMixStatus('Tarda en sonar… si sigue así, revisa tu conexión y toca ▶ otra vez.');
+        }
+      }, 8000);
+    }
+    function stopMixWatchdog() {
+      if (mixWatchTimer) { clearTimeout(mixWatchTimer); mixWatchTimer = null; }
+    }
+
     function playMix() {
       mode = 'mix';
       stopRadio(false);
@@ -6775,20 +6799,27 @@
         setPlayingUI(false);
         return;
       }
-      // La playlist necesita reproducir un video para activarse (si no, Error 153).
-      // Lo reproducimos INVISIBLE (solo audio) y en la tarjeta mostramos la
-      // portada (miniatura del tema) o las barras, según el modo elegido.
-      frame.src = 'https://www.youtube-nocookie.com/embed?listType=playlist&list=' + encodeURIComponent(MIX_LIST_ID) + '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1';
+      // Entramos por el PRIMER video de la lista (la lista sola da Error 153):
+      // al sonar, la lista sigue sola en orden. El video se reproduce invisible
+      // (solo audio); en la tarjeta se muestra portada o barras, según el modo.
+      frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(MIX_FIRST_VIDEO_ID) +
+        '?list=' + encodeURIComponent(MIX_LIST_ID) +
+        '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1';
       frame.classList.remove('hidden');
       frame.classList.add('is-audio-only');
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
       setSoundDetected(false);
+      lastMixState = null;
+      showMixThumb(MIX_FIRST_VIDEO_ID, MIX_FIRST_TITLE);
+      mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + MIX_LIST_ID + ')');
+      armMixWatchdog();
       setMixStatus('Sonando tu playlist.');
-      setNowPlaying('Playlist', 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
+      setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
       setPlayingUI(true);
     }
     function stopMix(updateUi) {
+      stopMixWatchdog();
       setSoundDetected(false);
       clearCoverThumb();
       var frame = $('media-mix-frame');
@@ -6898,10 +6929,24 @@
       if (origin.indexOf('youtube') === -1) return;
       var data = null;
       try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
-      if (!data || data.event !== 'infoDelivery' || !data.info) return;
+      if (!data) return;
+      if (data.event === 'onError') {
+        mixLog('error', 'El reproductor de la playlist reportó un error (código ' + data.data + ').');
+        setMixStatus('El reproductor reportó un error (código ' + data.data + '). Revisa el registro en Ajustes → Diagnóstico.');
+        setSoundDetected(false);
+        setPlayingUI(false);
+        return;
+      }
+      if (data.event !== 'infoDelivery' || !data.info) return;
       if (data.info.video_id) showMixThumb(data.info.video_id, data.info.title);
       var state = data.info.playerState;
+      if (state !== lastMixState) {
+        lastMixState = state;
+        var stateName = state === 1 ? 'SONANDO' : state === 3 ? 'cargando' : state === 2 ? 'pausado' : state === 0 ? 'detenido' : ('estado ' + state);
+        mixLog(state === 1 ? 'info' : 'debug', 'playlist: ' + stateName + (data.info.title ? ' — ' + data.info.title : ''));
+      }
       if (state === 1) {
+        stopMixWatchdog();
         setSoundDetected(true);
         setPlayingUI(true);
       } else if (state === 3) {
