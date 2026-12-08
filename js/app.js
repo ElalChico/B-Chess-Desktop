@@ -6858,6 +6858,8 @@
 
     var mixWatchTimer = null;
     var lastMixState = null;
+    var mixErrorStreak = 0;
+    var mixLastErrorAt = 0;
     function mixLog(level, msg) {
       try {
         if (window.BCHESS_UPDATE && BCHESS_UPDATE.log) BCHESS_UPDATE.log(level, '[multimedia] ' + msg);
@@ -6899,6 +6901,7 @@
       frame.classList.add('is-audio-only');
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
+      mixErrorStreak = 0;
       setSoundDetected(false);
       lastMixState = null;
       showMixThumb(MIX_FIRST_VIDEO_ID, MIX_FIRST_TITLE);
@@ -7021,10 +7024,22 @@
       try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
       if (!data) return;
       if (data.event === 'onError') {
-        mixLog('error', 'El reproductor de la playlist reportó un error (código ' + data.data + ').');
-        setMixStatus('El reproductor reportó un error (código ' + data.data + '). Revisa el registro en Ajustes → Diagnóstico.');
+        var code = data.data;
+        mixLog('error', 'Error interno en una pista de la playlist (código ' + code + '): paso a la siguiente.');
+        setMixStatus('Una pista falló: pasando a la siguiente…');
         setSoundDetected(false);
-        setPlayingUI(false);
+        mixErrorStreak++;
+        mixLastErrorAt = Date.now();
+        if (mixErrorStreak >= 4) {
+          mixLog('error', 'Demasiados errores seguidos en la playlist: me detengo aquí.');
+          setMixStatus('Varias pistas fallaron seguidas. Pulsa ▶ para reintentar la playlist.');
+          setPlayingUI(false);
+          return;
+        }
+        armMixWatchdog();
+        setTimeout(function () {
+          if (mode === 'mix' && mixPlaying) mixCommand('nextVideo');
+        }, 700);
         return;
       }
       if (data.event !== 'infoDelivery' || !data.info) return;
@@ -7037,6 +7052,7 @@
       }
       if (state === 1) {
         stopMixWatchdog();
+        if (Date.now() - mixLastErrorAt > 10000) mixErrorStreak = 0;
         setSoundDetected(true);
         setPlayingUI(true);
       } else if (state === 3) {
@@ -7132,25 +7148,19 @@
       if (!bar || !handle) return;
       applyMiniPosition();
       var drag = null;
-      handle.addEventListener('pointerdown', function (e) {
-        var r = bar.getBoundingClientRect();
-        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-        bar.classList.add('mini-floating');
-        bar.style.left = r.left + 'px';
-        bar.style.top = r.top + 'px';
-        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
-        e.preventDefault();
-      });
-      handle.addEventListener('pointermove', function (e) {
+      function onMove(e) {
         if (!drag) return;
         var x = Math.max(4, Math.min(window.innerWidth - 80, e.clientX - drag.dx));
         var y = Math.max(4, Math.min(window.innerHeight - 56, e.clientY - drag.dy));
         bar.style.left = x + 'px';
         bar.style.top = y + 'px';
-      });
-      function endDrag(e) {
+      }
+      function onUp(e) {
         if (!drag) return;
         drag = null;
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('pointercancel', onUp, true);
         try {
           localStorage.setItem(MINI_POS_KEY, JSON.stringify({
             x: parseInt(bar.style.left, 10) || 0,
@@ -7158,8 +7168,23 @@
           }));
         } catch (err) {}
       }
-      handle.addEventListener('pointerup', endDrag);
-      handle.addEventListener('pointercancel', endDrag);
+      // Agarre robusto: el movimiento se escucha en la ventana (no se pierde
+      // aunque el puntero salga rápido del asa), área amplia y sin clic fantasma.
+      handle.addEventListener('pointerdown', function (e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        var r = bar.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        bar.classList.add('mini-floating');
+        bar.style.left = r.left + 'px';
+        bar.style.top = r.top + 'px';
+        window.addEventListener('pointermove', onMove, true);
+        window.addEventListener('pointerup', onUp, true);
+        window.addEventListener('pointercancel', onUp, true);
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      handle.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
+      handle.addEventListener('dragstart', function (e) { e.preventDefault(); });
     }
 
     function init() {

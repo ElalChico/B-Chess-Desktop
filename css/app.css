@@ -5481,9 +5481,12 @@ body.fullscreen.full-board .player-bar .player-role { display: none; }
   left: auto; top: auto; right: auto; bottom: auto;
 }
 .media-mini-drag {
-  background: none; border: none; color: #8b958c; cursor: grab; padding: 2px 4px;
-  font-size: 14px; line-height: 1; touch-action: none; flex: 0 0 auto;
+  background: none; border: none; color: #8b958c; cursor: grab; padding: 7px 9px;
+  font-size: 15px; line-height: 1; touch-action: none; flex: 0 0 auto;
+  border-radius: 999px; user-select: none; -webkit-user-select: none;
 }
+.media-mini-drag:hover { color: #c9b98a; background: rgba(255,255,255,.06); }
+.media-mini-bar { user-select: none; -webkit-user-select: none; }
 .media-mini-drag:active { cursor: grabbing; color: #c9b98a; }
 .media-mini-title-btn {
   background: none; border: none; cursor: pointer; color: #eef2ee; font-family: var(--font-body);
