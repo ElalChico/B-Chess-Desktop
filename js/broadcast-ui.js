@@ -101,9 +101,20 @@
     var label = refs.connPill.querySelector('.bc-pill-label');
     if (label) label.textContent = k === 'live' ? 'Conectado' : k === 'connecting' ? 'Conectando' : k === 'error' ? 'Error' : 'Desconectado';
     updateRailDot();
+    updateFocusLights();
   }
 
-  // Luz del botón "Transmisión" del rail: verde si está conectada y emitiendo, rojo si no
+  // Focos del panel: servidor (anfitrión) y transmisión conectada
+  function updateFocusLights() {
+    var serverOn = !!(state.connecting || state.live);
+    var clientOn = !!state.live;
+    if (refs.focusServer) refs.focusServer.classList.toggle('server-running', serverOn);
+    if (refs.focusClient) refs.focusClient.classList.toggle('client-connected', clientOn);
+    var onlineFocus = document.getElementById('conn-focus-broadcast');
+    if (onlineFocus) onlineFocus.classList.toggle('on', clientOn);
+  }
+
+  // Luz del botón "Transmisión" del rail: gris si está apagada, verde si emite
   function updateRailDot() {
     var dot = document.querySelector('[data-rail="broadcast"] .rail-broadcast-dot');
     if (!dot) return;
@@ -276,6 +287,21 @@
     statusRow.appendChild(pill);
     panel.appendChild(statusRow);
 
+    // --- Focos de estado: servidor (anfitrion) y transmision conectada ---
+    var focusRow = el('div', 'broadcast-focus-row');
+    focusRow.id = 'broadcast-focus-row';
+    var focusServer = el('span', 'broadcast-focus-server');
+    focusServer.id = 'broadcast-focus-server';
+    focusServer.appendChild(el('span', 'focus-dot'));
+    focusServer.appendChild(el('span', null, 'Servidor de transmisión'));
+    var focusClient = el('span', 'broadcast-focus-client');
+    focusClient.id = 'broadcast-focus-client';
+    focusClient.appendChild(el('span', 'focus-dot'));
+    focusClient.appendChild(el('span', null, 'Transmitiendo'));
+    focusRow.appendChild(focusServer);
+    focusRow.appendChild(focusClient);
+    panel.appendChild(focusRow);
+
     // --- Seccion: conexion ---
     var secConn = el('div', 'broadcast-section');
     secConn.appendChild(el('div', 'broadcast-section-title', 'Conexión'));
@@ -352,6 +378,8 @@
     refs.btnView = btnView;
     refs.btnCopy = btnCode;
     refs.connPill = pill;
+    refs.focusServer = focusServer;
+    refs.focusClient = focusClient;
 
     btnStart.addEventListener('click', startBroadcast);
     btnStop.addEventListener('click', stopBroadcast);
@@ -424,6 +452,17 @@
   function openConfig(opts) {
     opts = opts || {};
     mount();
+    // Dentro de Conexión: el panel queda abierto en la propia pantalla
+    if (opts.inline) {
+      var inlineHost = document.getElementById('online-broadcast-panel');
+      if (inlineHost) {
+        refs.overlay.classList.remove('visible');
+        document.body.classList.remove('broadcast-config-open');
+        if (refs.panel && refs.panel.parentNode !== inlineHost) inlineHost.appendChild(refs.panel);
+        updateOverlayHint();
+        return;
+      }
+    }
     // Desde el rail: se abre como pantalla normal (no modal)
     if (opts.window) {
       var host = document.getElementById('broadcast-window-body');
@@ -527,6 +566,7 @@
     refs.btnStart.style.display = '';
     refs.btnStop.style.display = 'none';
     updateBadge();
+    updateFocusLights();
     setStatus('Transmision detenida.');
   }
 
@@ -648,6 +688,10 @@
 
     openPanel: function (opts) {
       openConfig(opts);
+    },
+
+    openInline: function () {
+      openConfig({ inline: true });
     },
 
     closeWindow: function () {

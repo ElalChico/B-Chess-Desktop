@@ -47,6 +47,7 @@ window.BCHESS_ENGINE = (function () {
   var workerReady = false;
   var workerBooting = false;
   var bootResolvers = [];
+  var bootTimer = null;
   var requestSeq = 0;
   var currentReq = null; // {id, resolve, timer}
 
@@ -75,8 +76,9 @@ window.BCHESS_ENGINE = (function () {
     // En dificultades altas (8-10), dar tiempo suficiente para que depth sea real.
     // 2.5s no basta para depth 22; escalar exponencialmente.
     if (difficulty >= 8) {
-      // diff 8 -> ~8s, diff 9 -> ~18s, diff 10 -> ~35s
-      return Math.round(base * Math.pow(2.2, difficulty - 7));
+      var t = Math.round(base * Math.pow(2.2, difficulty - 7));
+      // En equipos modestos (Atom) 26 s por jugada se siente como un bloqueo
+      return LOW_POWER ? Math.min(t, 8000) : t;
     }
     return base;
   }
@@ -91,6 +93,7 @@ window.BCHESS_ENGINE = (function () {
   }
 
   function killWorker() {
+    if (bootTimer) { clearTimeout(bootTimer); bootTimer = null; }
     finishCurrent(null, 'kill');
     if (worker) { try { worker.terminate(); } catch (e) {} }
     worker = null;
@@ -105,6 +108,7 @@ window.BCHESS_ENGINE = (function () {
       return;
     }
     if (line === 'readyok') {
+      if (bootTimer) { clearTimeout(bootTimer); bootTimer = null; }
       workerReady = true;
       workerBooting = false;
       var rs = bootResolvers.slice();
@@ -127,7 +131,10 @@ window.BCHESS_ENGINE = (function () {
       bootResolvers.push(resolve);
       try {
         // En Electron, usar la ruta absoluta del preload, en navegador usar ruta relativa
-        var stockfishUrl = 'js/vendor/stockfish-19-lite-single.js';
+        // El wrapper del motor acepta la URL del wasm como fragmento (#...).
+        // Así funciona también con file:// y dentro de app.asar.
+        var wasmUrl = new URL('js/vendor/stockfish-19-lite-single.wasm', document.baseURI).href;
+        var stockfishUrl = 'js/vendor/stockfish-19-lite-single.js#' + wasmUrl;
         var isElectron = !!(window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.isElectron);
         if (isElectron && window.BCHESS_DESKTOP && typeof window.BCHESS_DESKTOP.getVendorPath === 'function') {
           var vendorPath = window.BCHESS_DESKTOP.getVendorPath();
@@ -146,6 +153,15 @@ window.BCHESS_ENGINE = (function () {
           rs.forEach(function (r) { r(false); });
         };
         worker.postMessage('uci');
+        // Si el wasm no llega a cargar (file://, asar, CPU lenta), uciok/readyok
+        // nunca llega. Sin este timeout la promesa queda colgada para siempre y
+        // la IA aparece "pensando" indefinidamente.
+        bootTimer = setTimeout(function () {
+          log('boot timeout → fallback');
+          killWorker();
+          var rs = bootResolvers.slice(); bootResolvers = [];
+          rs.forEach(function (r) { r(false); });
+        }, LOW_POWER ? 12000 : 8000);
       } catch (e) {
         log('no se pudo crear worker', e);
         workerBooting = false;
@@ -181,8 +197,8 @@ window.BCHESS_ENGINE = (function () {
             log('engine timeout req', id);
             finishCurrent(null, 'timeout');
             try { if (worker) worker.postMessage('stop'); } catch (e) {}
-            // Reiniciar worker: un timeout suele dejarlo en estado inconsistente
-            setTimeout(function () { killWorker(); }, 60);
+            // Reiniciar worker inmediatamente: nunca enviar 'go' a un worker condenado
+            killWorker();
           }, Math.max(6000, thinkMs + 8000))
         };
         try {
@@ -199,7 +215,8 @@ window.BCHESS_ENGINE = (function () {
             // Niveles altos: solo movetime (sin límite depth).
             // UCI_LimitStrength + UCI_Elo + Skill Level limitan la fuerza internamente.
             // Stockfish usará todo el tiempo para buscar lo más profundo posible.
-            worker.postMessage('go movetime ' + thinkMs);
+            if (LOW_POWER) worker.postMessage('go depth ' + Math.min(level.depth, MAX_DEPTH) + ' movetime ' + thinkMs);
+            else worker.postMessage('go movetime ' + thinkMs);
           } else {
             worker.postMessage('go depth ' + Math.min(level.depth, MAX_DEPTH) + ' movetime ' + thinkMs);
           }

@@ -32,6 +32,11 @@
         <img class="brand-logo" src="assets/img/logo.png" alt="B-Chess" data-dev="brand-logo">
         <span class="brand-text">B-CHESS</span>
       </div>
+      <div class="version-chip" id="version-chip" data-dev="version-chip">
+        <span class="version-chip-text" id="version-chip-text">v2.3.1</span>
+        <span class="version-chip-dot hidden" id="version-chip-dot" aria-hidden="true"></span>
+        <button id="btn-version-check" class="version-chip-btn" data-dev="btn-version-check" type="button" title="Buscar actualización">Buscar</button>
+      </div>
       <button id="btn-top-profile" class="top-profile" data-dev="btn-top-profile" title="Mi perfil" aria-label="Mi perfil">
         <span class="top-avatar" id="top-avatar" data-dev="top-avatar">J</span>
         <span class="top-profile-handle" id="top-profile-handle" data-dev="top-profile-handle">Jugador</span>
@@ -199,6 +204,12 @@
               <span class="ant-dot" aria-hidden="true"></span>
             </div>
           </div>
+          <!-- Focos de estado: sala creada / adversario conectado / transmitiendo -->
+          <div class="conn-focus-row" id="conn-focus-row" data-dev="conn-focus-row">
+            <span class="conn-focus" id="conn-focus-room"><span class="focus-dot"></span><span>Sala creada</span></span>
+            <span class="conn-focus" id="conn-focus-rival"><span class="focus-dot"></span><span>Adversario conectado</span></span>
+            <span class="conn-focus" id="conn-focus-broadcast"><span class="focus-dot"></span><span>Transmitiendo</span></span>
+          </div>
           <div class="conn-modes" data-dev="conn-modes">
             <button class="conn-mode" id="conn-mode-p2p" data-dev="conn-mode-p2p" title="Usar conexión P2P (internet, con código de sala)" aria-label="Conexión P2P">
               <svg viewBox="0 0 24 24" width="22" height="22"><path d="M2.5 9.5a14.5 14.5 0 0 1 19 0M5.5 13a10 10 0 0 1 13 0M8.5 16.5a5 5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></svg>
@@ -284,6 +295,8 @@
               <span>Configurar transmisión</span>
             </button>
           </div>
+          <!-- Panel de transmisión abierto dentro de Conexión -->
+          <div id="online-broadcast-panel" class="online-broadcast-panel" data-dev="online-broadcast-panel"></div>
           <button id="btn-online-back" class="btn btn-ghost" data-dev="btn-online-back">Volver</button>
         </section>
         <!-- ============ CREAR SALA (configuración) ============ -->
@@ -508,7 +521,6 @@
               <div id="update-console" class="update-console" aria-live="polite"></div>
             </div>
 
-          </div>
         </section>
 
         <!-- ============ SETTINGS ============ -->
@@ -646,6 +658,10 @@
                   <div id="last-move-palette" class="lm-palette" role="group" aria-label="Color del resaltado del último movimiento"></div>
                 </div>
               </div>
+              <div class="form-block row" data-dev="settings-save-default">
+                <label class="form-label">Guardar partidas por defecto</label>
+                <button id="toggle-save-default" class="toggle on" type="button" role="switch" aria-checked="true" data-dev="toggle-save-default"></button>
+              </div>
               <div class="form-block privacy-card" data-dev="settings-privacy">
                 <label class="form-label">Privacidad (partidas en línea)</label>
                 <p class="privacy-note text-warn">Elige qué compartes con el rival conectado. Todo está activado por defecto; nada de esto te afecta si juegas vs IA.</p>
@@ -683,6 +699,11 @@
               <div class="form-block" data-dev="settings-rail">
                 <label class="form-label">Barra lateral</label>
                 <button id="btn-settings-rail" class="btn btn-small" data-dev="btn-settings-rail">Personalizar barra</button>
+              </div>
+              <!-- ===== MARCA B-CHESS (logo + palabra) ===== -->
+              <div class="settings-brand-card" data-dev="settings-brand">
+                <img class="settings-brand-logo" src="assets/img/logo.png" alt="B-Chess">
+                <span class="settings-brand-name">B-CHESS</span>
               </div>
               <!-- ===== ACERCA DE (tarjeta coloreada) — en configuración normal ===== -->
               <div class="settings-card card-about" data-dev="settings-about">
@@ -872,6 +893,7 @@
                 <div class="avatar" id="avatar-them">R</div>
                 <div class="player-info">
                   <div class="player-name" id="name-them">Rival</div>
+                  <span class="player-handle" id="handle-them" data-dev="handle-them"></span>
                   <div class="player-role" id="role-them">Negras</div>
                 </div>
                 <div class="clock-stack">
@@ -1041,10 +1063,6 @@
                   <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M11.3 2.3l2.4 2.4L5.4 13H3v-2.4l8.3-8.3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
                   Añadir comentario
                 </button>
-                <button id="btn-end-no-save" class="btn end-common-btn end-no-save-btn" type="button" data-dev="btn-end-no-save">
-                  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5a1 1 0 0 0 1 .9h3.4a1 1 0 0 0 1-.9L11.5 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  No guardar esta partida
-                </button>
               </div>
               <!-- ===== Guardar con comentario (visible al final) ===== -->
               <div class="end-save-box collapsed" id="end-save-box" data-dev="end-save-box">
@@ -1060,10 +1078,11 @@
                 <div class="end-save-status hidden" id="end-save-status"></div>
               </div>
 
-              <!-- Switch de decisión: Guardar (verde) vs No guardar (gris) -->
-              <div class="end-save-decision-row" id="end-save-decision-row">
-                <button id="btn-save-decision" class="btn btn-primary save-option" data-dev="btn-save-decision" aria-pressed="true">Guardar esta partida</button>
-                <button id="btn-no-save-decision" class="btn btn-ghost save-option no-save-option" data-dev="btn-no-save-decision" aria-pressed="false">No guardar esta partida</button>
+              <!-- Un solo switch: a la izquierda "No guardar" (gris), a la derecha "Guardar" (verde) -->
+              <div class="end-save-switch-row" id="end-save-switch-row" data-dev="end-save-switch-row">
+                <span class="end-save-switch-label nosave" id="end-label-nosave">No guardar esta partida</span>
+                <button id="toggle-save-decision" class="toggle save-decision-toggle on" type="button" role="switch" aria-checked="true" data-dev="toggle-save-decision" title="Guardar esta partida"></button>
+                <span class="end-save-switch-label save" id="end-label-save">Guardar esta partida</span>
               </div>
               <div class="end-options" id="end-options" data-dev="end-options">
                 <button class="end-option" id="btn-same-game" data-dev="btn-same-game">

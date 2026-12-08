@@ -331,6 +331,11 @@
     if (name === 'online') {
       // Restaurar transporte elegido
       applyTransport(S.transport || 'p2p');
+      // Mostrar el panel de transmisión abierto dentro de esta pantalla
+      if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openInline) {
+        try { window.BCHESS_BROADCAST_UI.openInline(); } catch (e) {}
+      }
+      updateConnFocus();
     }
     if (name === 'broadcast') {
       if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openPanel) window.BCHESS_BROADCAST_UI.openPanel({ window: true });
@@ -602,6 +607,20 @@
     });
   }
 
+  // Focos de Conexión: sala creada / rival conectado / transmitiendo
+  function updateConnFocus() {
+    var roomOn = !!(S.onlineConnected || S.connState === 'connected' || (S.tournament && S.tournament.active));
+    var rivalOn = !!(S.remoteProfile || S.connState === 'connected');
+    var bst = (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.getState) ? window.BCHESS_BROADCAST_UI.getState() : null;
+    var liveOn = !!(bst && bst.live);
+    var room = document.getElementById('conn-focus-room');
+    var rival = document.getElementById('conn-focus-rival');
+    var bc = document.getElementById('conn-focus-broadcast');
+    if (room) room.classList.toggle('on', roomOn);
+    if (rival) rival.classList.toggle('on', rivalOn);
+    if (bc) bc.classList.toggle('on', liveOn);
+  }
+
   // ================= Estado de conexión =================
   function applyConnState(state) {
     var prev = S.connState;
@@ -609,6 +628,7 @@
     var transport = S.transport || currentTransport || 'p2p';
     setTransportState(transport, S.connState);
     updateRailAntenna();
+    updateConnFocus();
 
     var transportName = transport === 'lan' ? 'LAN' : 'P2P';
     var subId = transport === 'lan' ? 'conn-lan-state' : 'conn-p2p-state';
@@ -1375,8 +1395,13 @@
     if (actions) actions.classList.remove('hidden');
     var switchRow = $('#end-save-switch-row');
     var switchBtn = $('#toggle-save-decision');
-    if (switchRow) switchRow.classList.add('hidden');
-    if (switchBtn) { switchBtn.classList.remove('on'); switchBtn.setAttribute('aria-checked', 'false'); }
+    var saveDefault = saveDecisionDefault();
+    if (switchRow) switchRow.classList.remove('hidden');
+    if (switchBtn) { switchBtn.classList.toggle('on', saveDefault); switchBtn.setAttribute('aria-checked', saveDefault ? 'true' : 'false'); }
+    var lblSave = $('#end-label-save');
+    var lblNoSave = $('#end-label-nosave');
+    if (lblSave) lblSave.classList.toggle('on', saveDefault);
+    if (lblNoSave) lblNoSave.classList.toggle('on', !saveDefault);
     S.revivableGameResult = null;
     if (box) {
       box.classList.remove('saved', 'skipped', 'decided');
@@ -1505,30 +1530,35 @@
     var label = document.querySelector('.end-save-label');
     var actions = $('#end-save-actions');
     var status = $('#end-save-status');
+    var lblSave = $('#end-label-save');
+    var lblNoSave = $('#end-label-nosave');
     if (switchBtn) {
-      switchBtn.classList.toggle('on', on);
+      switchBtn.classList.toggle('on', !!on);
       switchBtn.setAttribute('aria-checked', on ? 'true' : 'false');
     }
+    if (lblSave) lblSave.classList.toggle('on', !!on);
+    if (lblNoSave) lblNoSave.classList.toggle('on', !on);
     if (on) {
       if (S.revivableGameResult) { S.pendingGameResult = S.revivableGameResult; S.revivableGameResult = null; }
-      else if (!S.pendingGameResult) {
-        if (switchBtn) { switchBtn.classList.remove('on'); switchBtn.setAttribute('aria-checked', 'false'); }
-        return;
-      }
+      if (!S.pendingGameResult) return;
       if (box) box.classList.remove('skipped', 'decided', 'saved');
       if (textarea) { textarea.classList.remove('hidden'); textarea.removeAttribute('readonly'); textarea.focus(); }
       if (label) label.classList.remove('hidden');
       if (actions) actions.classList.remove('hidden');
       if (status) { status.className = 'end-save-status hidden'; status.textContent = ''; }
     } else {
-      if (S.pendingGameResult) { S.revivableGameResult = S.pendingGameResult; S.pendingGameResult = null; }
-      if (box) box.classList.add('skipped', 'decided');
-      if (textarea) { textarea.classList.add('hidden'); textarea.setAttribute('readonly', 'readonly'); }
-      if (label) label.classList.add('hidden');
-      if (actions) actions.classList.add('hidden');
-      if (status) { status.className = 'end-save-status muted'; status.textContent = 'No se guardó en el historial ni afecta a tu ELO.'; }
+      handleSaveGameDecision(false, '');
     }
     if (switchRow) switchRow.classList.remove('hidden');
+  }
+
+  // Estado inicial del switch según la preferencia guardada en Ajustes
+  function saveDecisionDefault() {
+    if (S.settings && S.settings.saveGameByDefault !== undefined) return S.settings.saveGameByDefault !== false;
+    try {
+      var cfg = JSON.parse(localStorage.getItem('bchess-v2-settings') || '{}');
+      return cfg.saveGameByDefault !== false;
+    } catch (e) { return true; }
   }
 
   // Si el usuario cierra el cuadro sin decidir, se guarda por defecto
@@ -1662,7 +1692,8 @@
 
   function startClock() {
     stopClock();
-    S._lastTickTs = 0; // reiniciar el delta: el primer tick no descuenta tiempo pasado
+    S._lastTickTs = 0;
+    S._lastTickPerf = performance.now(); // reloj monótono: inmune a cambios de hora
     if (S.timeMs <= 0) return;
     // Iniciar con intervalo rápido; tickClock se ajustará solo
     currentClockInterval = CLOCK_BASE_INTERVAL;
@@ -1679,6 +1710,7 @@
       lastSecondUs: -1, lastSecondThem: -1
     };
     currentClockInterval = CLOCK_BASE_INTERVAL;
+    S._lastTickPerf = 0;
   }
 
   // ================= Reloj optimizado =================
@@ -1697,7 +1729,7 @@
   var currentClockInterval = CLOCK_BASE_INTERVAL;
 
   function setClockInterval(ms) {
-    if (ms === currentClockInterval) return;
+    if (!clockTimer || ms === currentClockInterval) return;
     currentClockInterval = ms;
     if (clockTimer) {
       clearInterval(clockTimer);
@@ -1721,9 +1753,10 @@
     var isOnlineGuest = S.mode === 'online' && !BCHESS_NET.isHost();
     var side = S.game.turn();
     // Descontar el tiempo REAL transcurrido (el intervalo puede ser 100 ms o 1000 ms)
-    var _now = Date.now();
-    var _delta = S._lastTickTs ? Math.min(2000, _now - S._lastTickTs) : currentClockInterval;
-    S._lastTickTs = _now;
+    var _now = performance.now();
+    var _delta = S._lastTickPerf ? Math.max(0, _now - S._lastTickPerf) : currentClockInterval;
+    S._lastTickPerf = _now;
+    S._lastTickTs = Date.now();
     var prevMs = S.clocks[side];
     S.clocks[side] = Math.max(0, S.clocks[side] - _delta);
     var remaining = S.clocks[side];
@@ -1737,8 +1770,8 @@
     } catch (e) {}
 
     // Ajuste de intervalo adaptativo: rápido (<10s) vs lento (>10s)
-    var minRemaining = Math.min(S.clocks.w, S.clocks.b);
-    var wantFast = S.timeMs > 0 && minRemaining > 0 && minRemaining <= 10000;
+    var activeMs = S.clocks[side];
+    var wantFast = S.timeMs > 0 && activeMs > 0 && activeMs <= 10000;
     setClockInterval(wantFast ? CLOCK_BASE_INTERVAL : CLOCK_SLOW_INTERVAL);
 
     if (isOnlineGuest) {
@@ -1794,7 +1827,7 @@
   var currentClockInterval = CLOCK_BASE_INTERVAL;
 
   function setClockInterval(ms) {
-    if (ms === currentClockInterval) return;
+    if (!clockTimer || ms === currentClockInterval) return;
     currentClockInterval = ms;
     if (clockTimer) {
       clearInterval(clockTimer);
@@ -1818,9 +1851,10 @@
     var isOnlineGuest = S.mode === 'online' && !BCHESS_NET.isHost();
     var side = S.game.turn();
     // Descontar el tiempo REAL transcurrido (el intervalo puede ser 100 ms o 1000 ms)
-    var _now = Date.now();
-    var _delta = S._lastTickTs ? Math.min(2000, _now - S._lastTickTs) : currentClockInterval;
-    S._lastTickTs = _now;
+    var _now = performance.now();
+    var _delta = S._lastTickPerf ? Math.max(0, _now - S._lastTickPerf) : currentClockInterval;
+    S._lastTickPerf = _now;
+    S._lastTickTs = Date.now();
     var prevMs = S.clocks[side];
     S.clocks[side] = Math.max(0, S.clocks[side] - _delta);
     var remaining = S.clocks[side];
@@ -1834,8 +1868,8 @@
     } catch (e) {}
 
     // Ajuste de intervalo adaptativo: rápido (<10s) vs lento (>10s)
-    var minRemaining = Math.min(S.clocks.w, S.clocks.b);
-    var wantFast = S.timeMs > 0 && minRemaining > 0 && minRemaining <= 10000;
+    var activeMs = S.clocks[side];
+    var wantFast = S.timeMs > 0 && activeMs > 0 && activeMs <= 10000;
     setClockInterval(wantFast ? CLOCK_BASE_INTERVAL : CLOCK_SLOW_INTERVAL);
 
     if (isOnlineGuest) {
@@ -2396,6 +2430,9 @@
     var myHandle = (profile.handle) || (S.settings.name || 'jugador');
     $('#name-us').textContent = myHandle;
     $('#name-them').textContent = S.mode === 'ai' ? 'Stockfish' : (S.remoteProfile && S.remoteProfile.name ? S.remoteProfile.name : 'Rival');
+    var hThem = $('#handle-them');
+    if (hThem) hThem.textContent = (S.mode === 'online' && S.remoteProfile && (S.remoteProfile.handle || S.remoteProfile.name))
+      ? ('@' + String(S.remoteProfile.handle || S.remoteProfile.name).replace(/^@/, '')) : '';
     setPgnHeaders(localColor);
     updateMoveList();
     setScreen('game');
@@ -2790,6 +2827,7 @@
     var handleEl = $('#lobby-rival-handle'); if (handleEl) handleEl.textContent = '@' + rp.name.toLowerCase().replace(/\s+/g, '_');
     if (S.game) {
       var rc = $('#name-them'); if (rc) rc.textContent = rp.name;
+      var rh = $('#handle-them'); if (rh) rh.textContent = rp.handle ? ('@' + String(rp.handle).replace(/^@/, '')) : '';
       var on = $('#role-them'); if (on && S.orientation) on.textContent = (S.orientation === 'w' ? 'Negras' : 'Blancas');
     }
     showOnlineRemoteCard();
@@ -3520,6 +3558,7 @@
     syncPrivacyToggle('#toggle-share-identity', priv.shareIdentity);
     syncPrivacyToggle('#toggle-share-stats', priv.shareStats);
     syncPrivacyToggle('#toggle-share-history', priv.shareHistory);
+    syncPrivacyToggle('#toggle-save-default', S.settings.saveGameByDefault !== false);
 
     syncSeg('#seg-color', S.settings.colorAI);
     syncSeg('#seg-color-online', S.settings.colorOnline);
@@ -3878,6 +3917,7 @@
     }
     $('#name-us').textContent = profile.handle || profile.name || 'Tú';
     $('#name-them').textContent = oppName;
+    var oh = $('#handle-them'); if (oh) oh.textContent = '';
     $('#game-status').textContent = 'Partida terminada';
     $('#game-status').classList.remove('yours');
 
@@ -4831,7 +4871,10 @@
     });
     var btnOnlineBroadcast = $('#btn-online-broadcast');
     if (btnOnlineBroadcast) btnOnlineBroadcast.addEventListener('click', function () {
-      if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openPanel) window.BCHESS_BROADCAST_UI.openPanel({ focus: true });
+      if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openInline) window.BCHESS_BROADCAST_UI.openInline();
+      else if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openPanel) window.BCHESS_BROADCAST_UI.openPanel({ focus: true });
+      var host = document.getElementById('online-broadcast-panel');
+      if (host) host.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     var btnBroadcastWindowBack = $('#btn-broadcast-window-back');
     if (btnBroadcastWindowBack) btnBroadcastWindowBack.addEventListener('click', function () { setScreen('home'); });
@@ -4984,6 +5027,11 @@
         S.settings.privacy[key] = !(S.settings.privacy[key] !== false);
         saveSettings(); renderSettingsUI();
       });
+    });
+    var saveDefaultToggle = $('#toggle-save-default');
+    if (saveDefaultToggle) saveDefaultToggle.addEventListener('click', function () {
+      S.settings.saveGameByDefault = !(S.settings.saveGameByDefault !== false);
+      saveSettings(); renderSettingsUI();
     });
     var railEdit = $('#btn-settings-rail');
     if (railEdit) railEdit.addEventListener('click', openRailModal);
@@ -6197,6 +6245,7 @@
     } catch (e) {}
     try { _init(); }
     catch (e) { try { console.error('[app] init:', e); } catch (e2) {} }
+    try { bindSaveBox(); } catch (e) {}
     try { bindConnAnimClose(); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

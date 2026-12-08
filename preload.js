@@ -68,20 +68,18 @@ desktopApi.openExternal = function (url) {
   return ipcRenderer.invoke('open-external', String(url || ''));
 };
 
-contextBridge.exposeInMainWorld('BCHESS_DESKTOP', desktopApi);
-
-// Helper para obtener la ruta del directorio vendor (para workers en Electron)
+// URL del motor para el worker en Electron. Debe ir ANTES de exposeInMainWorld:
+// contextBridge copia y congela el objeto en ese instante. Además evitamos
+// require('path') porque en un preload sandboxed solo se puede require('electron').
 desktopApi.getVendorPath = function () {
-  // En Electron, __dirname apunta al directorio del ejecutable
-  // Necesitamos subir un nivel para llegar al directorio 'js/vendor'
   try {
-    const path = require('path');
-    // El preload está en el directorio del ejecutable, js/vendor está en el mismo nivel
-    return path.join(__dirname, 'js', 'vendor', 'stockfish-19-lite-single.js');
+    return 'file:///' + (__dirname + '/js/vendor/stockfish-19-lite-single.js').replace(/\\/g, '/');
   } catch (e) {
     return null;
   }
 };
+
+contextBridge.exposeInMainWorld('BCHESS_DESKTOP', desktopApi);
 
 // Indicar que estamos en Electron para aplicar estilos de body
 if (typeof document !== 'undefined') {

@@ -4654,3 +4654,114 @@ html.low-power .board-frame { box-shadow: none !important; }
   background: rgba(255,255,255,0.06) !important;
   border-color: #6fae8f !important;
 }
+
+/* ===== Focos de estado en Conexion ===== */
+.conn-focus-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 2px 0 8px; }
+.conn-focus {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent; border: 1px solid rgba(255,255,255,.16); border-radius: 999px;
+  padding: 5px 10px; font-size: 11px; font-weight: 700; color: #9aa0ab;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.conn-focus .focus-dot { width: 8px; height: 8px; border-radius: 50%; background: #5a5a5a; transition: background .2s, box-shadow .2s; }
+.conn-focus.on { color: #9fe0ba; border-color: rgba(47,211,111,.5); background: rgba(47,211,111,.08); }
+.conn-focus.on .focus-dot { background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,.55); }
+
+/* ===== Marca B-CHESS en Ajustes ===== */
+.settings-brand-card {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: transparent; border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+  padding: 14px; margin-bottom: 12px;
+}
+.settings-brand-logo { width: 56px; height: 56px; object-fit: contain; }
+.settings-brand-name { font-size: 22px; font-weight: 800; letter-spacing: 4px; color: #e6e6e6; font-family: var(--font-body); }
+
+/* ===== Rival: handle, avatar grande y reloj sin desbordes ===== */
+.player-handle { display: block; font-size: 10px; color: #8d9099; margin-top: 1px; line-height: 1.1; }
+.player-handle:empty { display: none; }
+.player-bar#card-them .avatar { width: 52px; height: 52px; }
+.player-bar#card-them .player-name { font-size: 14px; max-width: 160px; }
+.player-bar#card-them .clock {
+  width: auto; min-width: 120px; max-width: 45%;
+  padding: 6px 10px; font-size: clamp(16px, 2.2vw, 24px);
+  overflow: hidden;
+}
+
+/* ===== Relojes: verde con letras negras activo, rojo con poco tiempo ===== */
+.clock.active,
+.player-bar .clock.active,
+.player-bar#card-them .clock.active {
+  background: #2fd36f !important; color: #062012 !important; border-color: #1e9e50 !important;
+}
+.clock.warn,
+.clock.lowtime,
+.player-bar .clock.warn,
+.player-bar .clock.lowtime,
+.player-bar#card-them .clock.warn,
+.player-bar#card-them .clock.lowtime {
+  background: #ff3b3b !important; color: #1c0505 !important; border-color: #ff3b3b !important; box-shadow: none !important;
+}
+
+/* ===== Focos del panel de transmision: gris apagado / verde encendido ===== */
+.broadcast-focus-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.broadcast-focus-server,
+.broadcast-focus-client {
+  background: transparent !important;
+  border-color: rgba(255,255,255,.16) !important;
+  color: #9aa0ab !important;
+}
+.broadcast-focus-server.server-running,
+.broadcast-focus-client.client-connected {
+  color: #9fe0ba !important;
+  border-color: rgba(47,211,111,.5) !important;
+  background: rgba(47,211,111,.08) !important;
+}
+
+/* ===== El rail respeta la title bar de Electron y no tapa las ventanas ===== */
+body[data-desktop] .side-rail,
+body[data-desktop] body:has(.screen.active) .side-rail {
+  top: 48px !important;
+  height: calc(100vh - 48px) !important;
+  min-height: calc(100vh - 48px) !important;
+}
+
+/* ===== Conexion: el transporte mide su contenido real (evita botones encimados) ===== */
+#screen-online .online-transport {
+  flex: 0 0 auto !important;
+  min-height: auto !important;
+  height: auto !important;
+}
+
+/* ===== Switch unico: No guardar (gris) / Guardar (verde) ===== */
+.end-save-switch-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 10px 0 14px; }
+.end-save-switch-row.hidden { display: none !important; }
+.end-save-switch-label { font-size: 12px; font-weight: 700; color: #9aa0ab; transition: color .2s; }
+.end-save-switch-label.save.on { color: #2fd36f; }
+.end-save-switch-label.nosave.on { color: #e8e5df; }
+.save-decision-toggle { flex: 0 0 auto; }
+.save-decision-toggle.on { background: #2fd36f !important; border-color: #2fd36f !important; }
+.save-decision-toggle.on::after { background: #062012 !important; }
+
+/* ===== Cuadrito de version en la barra superior ===== */
+.version-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 8px;
+  padding: 4px 6px 4px 10px; font-size: 11px; color: var(--muted);
+  font-family: var(--font-mono);
+}
+.version-chip-text { font-weight: 700; color: var(--text); }
+.version-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: #2fd36f; }
+.version-chip-dot.hidden { display: none; }
+.version-chip-btn {
+  border: 1px solid var(--line-2); background: #16171a; color: var(--text);
+  border-radius: 6px; padding: 3px 8px; font-size: 10px; font-weight: 700; cursor: pointer;
+}
+.version-chip-btn:hover { border-color: var(--ok); color: var(--ok-strong); }
+.version-chip.update-available { border-color: #2fd36f; }
+
+/* ===== Progreso de descarga siempre por encima de todo ===== */
+.update-progress-wrap.fixed-top {
+  z-index: 99999 !important;
+  box-shadow: 0 12px 40px rgba(0,0,0,.75);
+}
+body[data-desktop] .update-progress-wrap.fixed-top { top: 48px !important; }

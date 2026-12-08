@@ -294,6 +294,12 @@ window.BCHESS_UPDATE = (function () {
           }
           
           if (assetUrl) {
+            // Solo ofrecer versiones POSTERIORES a la instalada (evita detectar
+            // la misma versión como nueva actualización).
+            if (compareSemver(tagVersion, current) <= 0) {
+              updateConsole('info', 'Release ' + tagVersion + ' no es posterior a la instalada ' + current);
+              continue;
+            }
             // Comparar con el mejor encontrado hasta ahora
             if (!bestMatch || compareSemver(tagVersion, bestVersion) > 0) {
               bestMatch = {
@@ -618,57 +624,58 @@ window.BCHESS_UPDATE = (function () {
   }
 
   function wireBadge() {
-    var badge = document.getElementById('version-badge');
-    if (!badge) return;
+    var chip = document.getElementById('version-chip');
+    var chipText = document.getElementById('version-chip-text');
+    var chipDot = document.getElementById('version-chip-dot');
+    var chipBtn = document.getElementById('btn-version-check');
+    var legacyBadge = document.getElementById('version-badge');
     var v = installedVersion();
-    badge.textContent = 'B-Chess Desktop v' + v;
-    badge.classList.add('is-clickable');
-    badge.title = 'Ver actualizaciones';
-    badge.addEventListener('click', function () {
-      window.BCHESS_UPDATE.showUpdateScreen && window.BCHESS_UPDATE.showUpdateScreen({ state: 'initial' });
-    });
-    // Si hay update disponible, mostrar notificación en el pie (lado izquierdo)
+
+    if (chipText) chipText.textContent = 'v' + v;
+    if (chipBtn) {
+      chipBtn.addEventListener('click', function () {
+        window.BCHESS_UPDATE.showUpdateScreen && window.BCHESS_UPDATE.showUpdateScreen({ state: 'initial' });
+      });
+    }
+
+    function setAvailable(latest) {
+      if (!latest || compareSemver(latest, v) <= 0) return;
+      if (chipText) chipText.textContent = 'v' + v + ' \u2192 v' + latest;
+      if (chipDot) chipDot.classList.remove('hidden');
+      if (chip) chip.classList.add('update-available');
+      if (chipBtn) { chipBtn.textContent = 'Descargar'; chipBtn.title = 'Descargar v' + latest; }
+      if (legacyBadge) {
+        legacyBadge.textContent = 'v' + v + ' \u2192 v' + latest;
+        legacyBadge.classList.add('update-available');
+      }
+      var noticeCard = document.getElementById('update-notice-card');
+      var noticeCurrent = document.getElementById('update-notice-current');
+      var noticeLatest = document.getElementById('update-notice-latest');
+      if (noticeCard) noticeCard.classList.remove('hidden');
+      if (noticeCurrent) noticeCurrent.textContent = 'v' + v;
+      if (noticeLatest) noticeLatest.textContent = 'v' + latest;
+      showUpdateAvailableToast(latest, v);
+    }
+
+    // Electron: la \u00fanica fuente de verdad es electron-updater.
     var desk = deskBridge();
     if (desk && typeof desk.onUpdateAvailable === 'function') {
       desk.onUpdateAvailable(function (info) {
-        var latest = String((info && info.version) || '?').replace(/^v/, '');
-        if (latest && latest !== installedVersion()) {
-          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
-          badge.classList.add('update-available');
-          badge.title = 'Descargar v' + latest;
-          // Mostrar notificación en el pie (lado izquierdo)
-          var noticeCard = document.getElementById('update-notice-card');
-          var noticeCurrent = document.getElementById('update-notice-current');
-          var noticeLatest = document.getElementById('update-notice-latest');
-          if (noticeCard) noticeCard.classList.remove('hidden');
-          if (noticeCurrent) noticeCurrent.textContent = 'v' + installedVersion();
-          if (noticeLatest) noticeLatest.textContent = 'v' + latest;
-          showUpdateAvailableToast(latest, installedVersion());
-        } else {
-          var noticeCard = document.getElementById('update-notice-card');
-          if (noticeCard) noticeCard.classList.add('hidden');
-        }
+        setAvailable(String((info && info.version) || '').replace(/^v/, ''));
+      });
+      desk.onUpdateNotAvailable && desk.onUpdateNotAvailable(function () {
+        if (chipText) chipText.textContent = 'v' + v;
+        if (chipDot) chipDot.classList.add('hidden');
+        if (chip) chip.classList.remove('update-available');
+        if (chipBtn) { chipBtn.textContent = 'Buscar'; chipBtn.title = 'Buscar actualizaci\u00f3n'; }
+        var noticeCard = document.getElementById('update-notice-card');
+        if (noticeCard) noticeCard.classList.add('hidden');
       });
     }
-    // En Electron la única fuente de verdad es electron-updater (eventos del main
-    // process). La consulta directa a la API de GitHub se usa solo en el navegador:
-    // si las dos fuentes se mezclan, el renderer puede anunciar una versión que
-    // electron-updater no tiene cacheada y el botón de descarga falla.
+    // Navegador: consulta directa a la API de GitHub.
     if (!desk || !desk.isElectron) {
       checkForUpdateAPKStyle().then(function (info) {
-        if (info && info.available) {
-          var latest = info.latest;
-          badge.textContent = 'v' + installedVersion() + ' → v' + latest;
-          badge.classList.add('update-available');
-          badge.title = 'Descargar v' + latest;
-          var noticeCard = document.getElementById('update-notice-card');
-          var noticeCurrent = document.getElementById('update-notice-current');
-          var noticeLatest = document.getElementById('update-notice-latest');
-          if (noticeCard) noticeCard.classList.remove('hidden');
-          if (noticeCurrent) noticeCurrent.textContent = 'v' + installedVersion();
-          if (noticeLatest) noticeLatest.textContent = 'v' + latest;
-          showUpdateAvailableToast(latest, installedVersion());
-        }
+        if (info && info.available) setAvailable(info.latest);
       });
     }
   }
