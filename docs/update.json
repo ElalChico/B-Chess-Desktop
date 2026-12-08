@@ -1,0 +1,12 @@
+{
+  "version": "2.3.1",
+  "files": [
+    {
+      "url": "https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe",
+      "sha512": "GbnQsZHsEflTmgmLQv8/4CzwPBaKJVQ36eYjyJ5V+Q9ZgC0RXlCvZeaeyRRYzaqnNU1vCWgRQZ3LGLbyIwRIoA==",
+      "size": 92123764,
+      "isAdminRightsRequired": true
+    }
+  ],
+  "releaseDate": "2026-12-08T01:26:07.137Z"
+}

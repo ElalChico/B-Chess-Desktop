@@ -388,7 +388,7 @@ window.BCHESS_UPDATE = (function () {
     var latest = document.getElementById('update-latest-version');
     if (latest) latest.textContent = 'v' + ver;
     var link = document.getElementById('btn-update-release');
-    if (link) link.href = 'https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v' + ver;
+    if (link && ver) link.href = 'https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v' + ver;
     var primary = document.getElementById('btn-update-primary');
     var isDesktop = deskBridge() && deskBridge().isElectron;
     if (primary) {
