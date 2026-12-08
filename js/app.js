@@ -6575,9 +6575,9 @@
     var currentStation = null;
     var mode = 'radio'; // 'radio' | 'mix'
     var mixPlaying = false;
-    // ►► PLAYLIST DE LA APP: pega aquí el ID de la lista (el `list=` de tu enlace).
-    //    Ejemplo: var MIX_LIST_ID = 'PLxxxxxxxxxxxxxxxxxxxxxx';
-    var MIX_LIST_ID = '';
+    // ►► PLAYLIST DE LA APP: ID de la lista de reproducción por defecto.
+    //    Más adelante: carpetas por género (varias listas, una por género).
+    var MIX_LIST_ID = 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7';
     var STATIONS = [
       { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
@@ -6606,6 +6606,44 @@
       if (cover) cover.classList.toggle('is-playing', !!playing);
       refreshMini();
     }
+
+    // Las barras del ecualizador SOLO se mueven con sonido real detectado:
+    // en radio, cuando el audio avanza; en la playlist, cuando el reproductor
+    // reporta que está sonando (estado 1). Nada de animar por animar.
+    var soundDetected = false;
+    var radioWatchTimer = null;
+    var lastAudioTime = 0;
+    var stallCount = 0;
+    function setSoundDetected(v) {
+      soundDetected = !!v;
+      var card = $('media-player-card');
+      if (card) card.classList.toggle('is-sounding', soundDetected);
+      var cover = $('media-cover');
+      if (cover) cover.classList.toggle('is-sounding', soundDetected);
+      Array.prototype.forEach.call(document.querySelectorAll('.media-station'), function (el) {
+        el.classList.toggle('is-sounding', soundDetected && el.classList.contains('active'));
+      });
+    }
+    function startRadioWatch() {
+      stopRadioWatch();
+      lastAudioTime = audio ? audio.currentTime || 0 : 0;
+      stallCount = 0;
+      radioWatchTimer = setInterval(function () {
+        if (!audio || !currentStation || mode !== 'radio') { setSoundDetected(false); stopRadioWatch(); return; }
+        var t = audio.currentTime || 0;
+        if (!audio.paused && t > lastAudioTime + 0.03) {
+          stallCount = 0;
+          lastAudioTime = t;
+          setSoundDetected(true);
+        } else {
+          stallCount++;
+          if (stallCount >= 3) setSoundDetected(false);
+        }
+      }, 600);
+    }
+    function stopRadioWatch() {
+      if (radioWatchTimer) { clearInterval(radioWatchTimer); radioWatchTimer = null; }
+    }
     function markStation(url) {
       Array.prototype.forEach.call(document.querySelectorAll('.media-station'), function (el) {
         el.classList.toggle('active', !!url && el.getAttribute('data-url') === url);
@@ -6613,6 +6651,8 @@
     }
 
     function stopRadio(updateUi) {
+      stopRadioWatch();
+      setSoundDetected(false);
       if (audio) { try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {} }
       currentStation = null;
       markStation(null);
@@ -6636,17 +6676,23 @@
       setStatus('Sintonizando ' + st.name + '…');
       setNowPlaying('Radio en vivo', st.name, st.genre, st.name);
       setPlayingUI(true);
+      setSoundDetected(false);
       markStation(st.url);
+      audio.onplaying = function () { setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); startRadioWatch(); };
+      audio.onpause = function () { setSoundDetected(false); };
+      audio.onwaiting = function () { setSoundDetected(false); };
+      audio.onstalled = function () { setSoundDetected(false); };
+      audio.onerror = function () {
+        setStatus('Error al reproducir la emisora. Puede que esté saturada; prueba otra.');
+        setPlayingUI(false);
+        setSoundDetected(false);
+      };
       var p = audio.play();
       if (p && p.catch) p.catch(function () {
         setStatus('No se pudo sintonizar. Revisa tu conexión y vuelve a intentar.');
         setPlayingUI(false);
+        setSoundDetected(false);
       });
-      audio.onplaying = function () { setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); };
-      audio.onerror = function () {
-        setStatus('Error al reproducir la emisora. Puede que esté saturada; prueba otra.');
-        setPlayingUI(false);
-      };
     }
 
     function playMix() {
@@ -6661,15 +6707,17 @@
         setPlayingUI(false);
         return;
       }
-      frame.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(MIX_LIST_ID) + '&autoplay=1&rel=0';
+      frame.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(MIX_LIST_ID) + '&autoplay=1&rel=0&enablejsapi=1';
       frame.classList.remove('hidden');
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
+      setSoundDetected(false);
       setMixStatus('Sonando tu playlist.');
       setNowPlaying('Playlist', 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
       setPlayingUI(true);
     }
     function stopMix(updateUi) {
+      setSoundDetected(false);
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
       if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); }
@@ -6683,9 +6731,41 @@
     }
     function stopAll() { stopRadio(false); stopMix(false); setPlayingUI(false); setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); }
 
+    function mixCommand(func) {
+      var frame = $('media-mix-frame');
+      if (!frame || !frame.contentWindow) return;
+      try {
+        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+      } catch (e) {}
+    }
+
+    // El reproductor de la playlist reporta su estado real por postMessage:
+    // 1 = sonando (las barras se mueven), 2 = pausado, 0 = detenido, 3 = cargando
+    function onMixStateMessage(e) {
+      if (!e || !e.data || mode !== 'mix') return;
+      var origin = String(e.origin || '');
+      if (origin.indexOf('youtube') === -1) return;
+      var data = null;
+      try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+      if (!data || data.event !== 'infoDelivery' || !data.info) return;
+      var state = data.info.playerState;
+      if (state === 1) {
+        setSoundDetected(true);
+        setPlayingUI(true);
+      } else if (state === 3) {
+        setSoundDetected(false);
+        setPlayingUI(true);
+      } else {
+        setSoundDetected(false);
+        setPlayingUI(false);
+      }
+    }
+
     function togglePlay() {
       if (mode === 'mix') {
-        if (mixPlaying) stopMix(); else playMix();
+        if (!mixPlaying) { playMix(); return; }
+        if (soundDetected) mixCommand('pauseVideo');
+        else mixCommand('playVideo');
         return;
       }
       if (audio && currentStation && !audio.paused) stopRadio();
@@ -6726,6 +6806,7 @@
     function init() {
       if (inited) return;
       inited = true;
+      window.addEventListener('message', onMixStateMessage);
       var list = $('media-stations');
       if (list) {
         list.innerHTML = '';
