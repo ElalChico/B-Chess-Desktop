@@ -7049,26 +7049,44 @@
       var box = document.getElementById('tourney-type-preview');
       if (!sel || !box) return;
       var t = sel.value;
+      function node(label, cls) { return '<div class="tpv-node' + (cls ? ' ' + cls : '') + '">' + label + '</div>'; }
+      function arrow() { return '<div class="tpv-arrow" aria-hidden="true"></div>'; }
       if (t === 'round_robin') {
-        box.innerHTML = '<div class="tourney-preview-title">Todos contra todos</div>' +
-          '<div class="tourney-preview-desc">Cada jugador enfrenta a todos los demás. Gana quien más puntos sume.</div>' +
-          '<div class="tourney-preview-diagram tourney-preview-rr"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>' +
-          '<div class="tourney-preview-note">Ideal con 4–10 jugadores en local o en línea.</div>';
+        box.innerHTML =
+          '<div class="tpv-head"><span class="tpv-title">Todos contra todos</span><span class="tpv-badge">Round Robin</span></div>' +
+          '<p class="tpv-desc">Cada jugador enfrenta a todos los demás. Gana quien más puntos sume.</p>' +
+          '<div class="tpv-rounds">' +
+            '<div class="tpv-round"><span class="tpv-pair">' + node('1') + '<em>vs</em>' + node('2') + '</span><span class="tpv-pair">' + node('3') + '<em>vs</em>' + node('4') + '</span></div>' +
+            '<div class="tpv-round"><span class="tpv-pair">' + node('1') + '<em>vs</em>' + node('3') + '</span><span class="tpv-pair">' + node('2') + '<em>vs</em>' + node('4') + '</span></div>' +
+            '<div class="tpv-round"><span class="tpv-pair">' + node('1') + '<em>vs</em>' + node('4') + '</span><span class="tpv-pair">' + node('2') + '<em>vs</em>' + node('3') + '</span></div>' +
+          '</div>' +
+          '<p class="tpv-note">Con 6 jugadores son 15 partidas. Ideal para grupos de 4 a 10.</p>';
       } else if (t === 'single_elimination') {
-        box.innerHTML = '<div class="tourney-preview-title">Llave simple</div>' +
-          '<div class="tourney-preview-desc">Cuartos → semifinal → final. Quien pierde, queda fuera.</div>' +
-          '<div class="tourney-preview-diagram tourney-preview-se"><span>CF</span><span>SF</span><span>FINAL</span><span>🏆</span></div>' +
-          '<div class="tourney-preview-note">Rápido y emocionante. Perfecto para 4, 8 o 16 jugadores.</div>';
+        box.innerHTML =
+          '<div class="tpv-head"><span class="tpv-title">Llave simple</span><span class="tpv-badge">Eliminación directa</span></div>' +
+          '<p class="tpv-desc">Ganas y avanzas; pierdes y quedas fuera. El camino a la copa es corto.</p>' +
+          '<div class="tpv-bracket">' +
+            '<div class="tpv-col"><span class="tpv-col-label">Cuartos</span>' + node('1 – 8') + node('4 – 5') + node('2 – 7') + node('3 – 6') + '</div>' + arrow() +
+            '<div class="tpv-col"><span class="tpv-col-label">Semifinal</span>' + node('G1') + node('G2') + '</div>' + arrow() +
+            '<div class="tpv-col"><span class="tpv-col-label">Final</span>' + node('🏆 Campeón', 'tpv-champion') + '</div>' +
+          '</div>' +
+          '<p class="tpv-note">Perfecto para 4, 8 o 16 jugadores. Rápido y emocionante.</p>';
       } else if (t === 'double_elimination') {
-        box.innerHTML = '<div class="tourney-preview-title">Llave doble</div>' +
-          '<div class="tourney-preview-desc">Dos derrotas para quedar fuera: bracket de ganadores y de perdedores.</div>' +
-          '<div class="tourney-preview-diagram tourney-preview-de"><span>WINNERS</span><span>LOSERS</span><span>GRAN FINAL</span></div>' +
-          '<div class="tourney-preview-note">Más justo para torneos largos y competitivos.</div>';
+        box.innerHTML =
+          '<div class="tpv-head"><span class="tpv-title">Llave doble</span><span class="tpv-badge">Doble derrota</span></div>' +
+          '<p class="tpv-desc">Dos derrotas para quedar fuera: tienes una segunda oportunidad en la llave de perdedores.</p>' +
+          '<div class="tpv-bracket">' +
+            '<div class="tpv-col"><span class="tpv-col-label">Ganadores</span>' + node('W1') + node('W2') + '</div>' + arrow() +
+            '<div class="tpv-col"><span class="tpv-col-label">Perdedores</span>' + node('L1') + node('L2') + '</div>' + arrow() +
+            '<div class="tpv-col"><span class="tpv-col-label">Gran final</span>' + node('🏆 Campeón', 'tpv-champion') + '</div>' +
+          '</div>' +
+          '<p class="tpv-note">Más justo para torneos largos y competitivos.</p>';
       } else {
-        box.innerHTML = '<div class="tourney-preview-title">Personalizado</div>' +
-          '<div class="tourney-preview-desc">Define tus propias reglas y emparejamientos a mano.</div>' +
-          '<div class="tourney-preview-diagram tourney-preview-cu"><span>✎</span><span>VS</span><span>✎</span></div>' +
-          '<div class="tourney-preview-note">Para ligas y formatos especiales.</div>';
+        box.innerHTML =
+          '<div class="tpv-head"><span class="tpv-title">Personalizado</span><span class="tpv-badge">A tu manera</span></div>' +
+          '<p class="tpv-desc">Define tus propias reglas y emparejamientos a mano.</p>' +
+          '<div class="tpv-rounds"><div class="tpv-round"><span class="tpv-pair">' + node('✎ Tú') + '<em>vs</em>' + node('✎ Tú') + '</span></div></div>' +
+          '<p class="tpv-note">Para ligas y formatos especiales.</p>';
       }
     }
 
@@ -7114,10 +7132,6 @@
                   </select>
                 </div>
               </div>
-              <div class="actions">
-                <button id="tourney-start-btn" class="btn btn-primary" data-dev="tourney-start-btn">Crear e Iniciar</button>
-                <button id="tourney-cancel-btn" class="btn btn-ghost" data-dev="tourney-cancel-btn">Cancelar</button>
-              </div>
             </section>
 
             <section id="tourney-participants" class="tournament-participants" data-dev="tourney-participants">
@@ -7139,9 +7153,9 @@
                     <button class="btn btn-ghost btn-small remove-player" data-index="${i}" title="Quitar">×</button>
                   </div>`; }).join('')}
               </div>
-              <div id="tourney-add-participant" class="form-row">
-                <input type="text" id="tourney-new-player" placeholder="Nombre del jugador...">
-                <button id="tourney-add-player-btn" class="btn btn-small btn-primary">Añadir</button>
+              <div class="tourney-main-actions">
+                <button id="tourney-start-btn" class="btn btn-primary" data-dev="tourney-start-btn">Crear e iniciar torneo</button>
+                <button id="tourney-cancel-btn" class="btn btn-ghost" data-dev="tourney-cancel-btn">Cancelar</button>
               </div>
             </section>
 

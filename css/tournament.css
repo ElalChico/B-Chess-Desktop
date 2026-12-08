@@ -245,20 +245,52 @@
 .tournament-container .tourney-add-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin-bottom: 10px; }
 .tournament-container .tourney-add-row input { flex: 1 1 220px; width: auto; }
 
-/* Vista previa del formato: diagrama simple y legible */
-.tourney-type-preview {
-  margin-top: 10px; padding: 14px 16px; border-radius: 14px;
+/* Vista previa del formato: diagramas limpios por tipo */
+.tournament-container .tourney-type-preview {
+  margin-top: 10px; padding: 16px; border-radius: 14px;
   background: #0d100e; border: 1px solid #2a2c31; color: var(--muted);
 }
-.tourney-preview-title { color: var(--text); font-weight: 800; font-size: 14px; margin-bottom: 2px; }
-.tourney-preview-desc { font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
-.tourney-preview-diagram { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.tourney-preview-diagram span {
-  padding: 8px 14px; border-radius: 10px; background: #171a17;
-  border: 1px solid #33382f; color: #dfe6dc; font-weight: 800; font-size: 12px; font-family: var(--font-mono);
+.tpv-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.tpv-title { color: var(--text); font-weight: 800; font-size: 15px; }
+.tpv-badge {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  color: #c9b98a; border: 1px solid #4a4230; border-radius: 999px; padding: 3px 9px;
 }
-.tourney-preview-diagram span:last-child { border-color: #8a7a52; color: #e6cf9a; }
-.tourney-preview-note { font-size: 11px; margin-top: 10px; color: #8b958c; }
+.tpv-desc { font-size: 12px; line-height: 1.55; margin: 2px 0 14px; }
+.tpv-note { font-size: 11px; margin: 12px 0 0; color: #8b958c; }
+.tpv-rounds { display: flex; flex-direction: column; gap: 8px; }
+.tpv-round { display: flex; gap: 18px; flex-wrap: wrap; }
+.tpv-pair { display: inline-flex; align-items: center; gap: 7px; }
+.tpv-pair em { font-style: normal; font-size: 10px; font-weight: 800; color: #8b958c; text-transform: uppercase; }
+.tpv-node {
+  min-width: 44px; text-align: center; padding: 8px 12px; border-radius: 10px;
+  background: #171a17; border: 1px solid #33382f; color: #dfe6dc;
+  font-family: var(--font-mono); font-weight: 800; font-size: 12px;
+}
+.tpv-bracket { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+.tpv-col { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.tpv-col-label { font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8b958c; text-align: center; }
+.tpv-arrow { align-self: center; width: 26px; height: 2px; background: #4a6b57; position: relative; flex: 0 0 auto; }
+.tpv-arrow::after {
+  content: ''; position: absolute; right: 0; top: -4px;
+  border-left: 8px solid #4a6b57; border-top: 5px solid transparent; border-bottom: 5px solid transparent;
+}
+.tpv-node.tpv-champion { border-color: #8a7a52; color: #e6cf9a; background: #1a1710; min-width: 92px; }
+
+/* Participantes: tarjeta propia con respiro (nada pegado) */
+.tournament-container .tournament-participants {
+  margin-top: 22px; padding: 18px; border-radius: 14px;
+  background: #0d100e; border: 1px solid #2a2c31;
+}
+.tournament-container .tournament-participants h3 { margin: 0 0 8px; font-size: 17px; }
+.tournament-container .tourney-how { margin: 0 0 14px; line-height: 1.6; }
+.tourney-main-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid #26282d; }
+.tourney-main-actions .btn-primary { flex: 1 1 240px; padding: 13px 18px; font-size: 14px; }
+
+/* Desplegable oscuro de verdad (color-scheme + opciones) */
+.tournament-container select { color-scheme: dark; }
+.tournament-container select option { background: #141518; color: var(--text); }
+.tournament-container select option:checked { background: #2c4638; color: #dce8de; }
 
 /* Sugerencias de jugadores conocidos + lista de participantes */
 .tourney-suggestions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
