@@ -10,14 +10,14 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261209a">
+  <link rel="stylesheet" href="css/app.css?v=20261209b">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/ui_fixes.css?v=20261209a">
 <link rel="stylesheet" href="css/broadcast.css?v=20261209a">
-  <link rel="stylesheet" href="css/tournament.css?v=20261209a">
-  <link rel="stylesheet" href="css/settings_redesign.css?v=20261209a">
+  <link rel="stylesheet" href="css/tournament.css?v=20261209b">
+  <link rel="stylesheet" href="css/settings_redesign.css?v=20261209b">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <!-- QR vendorizado localmente (funciona offline / file:// / Electron) -->
@@ -1236,7 +1236,10 @@
                 <div class="player-name-line">
                   <h2 id="profile-handle" class="profile-handle" data-dev="profile-handle">@jugador</h2>
                   <span id="profile-elo-badge" class="profile-elo-badge" data-dev="profile-elo-badge" title="Tu ELO de B-Chess" aria-label="ELO de B-Chess">ELO —</span>
-                  <span id="profile-bchess-badge" class="player-badge" title="Jugador legítimo de B-Chess (100+ partidas en 60+ días)" aria-label="Insignia B-CHESS: Jugador legítimo">B-CHESS</span>
+                  <span id="profile-bchess-badge" class="player-badge bchess-member-badge hidden" title="Requiere 100+ partidas en 60+ días distintos" aria-label="Insignia B-CHESS bloqueada" aria-hidden="true" data-member="false">
+                    <span class="bchess-badge-crest" aria-hidden="true"></span>
+                    <span class="bchess-badge-copy"><strong>B-CHESS</strong><small>Miembro activo</small></span>
+                  </span>
                 </div>
                 <span id="profile-progressive-badge" class="profile-progressive-badge" title="Modo progreso contra Stockfish" style="color:#6fae8f;font-size:11px;font-weight:700;letter-spacing:.2px;">PROGRESIVO</span>
                 <button id="btn-edit-profile" class="btn btn-small btn-ghost" data-dev="btn-edit-profile" title="Editar perfil" aria-label="Editar perfil"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path d="M9.8 2.4a4.6 4.6 0 0 0-4.9 5.8L1.6 12a1.7 1.7 0 1 0 2.4 2.4l3.8-3.3a4.6 4.6 0 0 0 5.8-4.9l-2.8 2.8-2.5-2.5 2.8-2.6a4.5 4.5 0 0 0-1.3-2.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button>
@@ -1384,14 +1387,13 @@
             </div>
             <button id="btn-reset-stats" class="btn btn-danger btn-small btn-reset-stats" title="Borra todas las partidas guardadas y reinicia tus estadísticas" data-dev="btn-reset-stats">Reiniciar datos</button>
           </div>
-          <!-- ===== TROFEOS (simulación temporal: datos de ejemplo para diseñarlos) ===== -->
+          <!-- ===== TROFEOS REALES ===== -->
           <section id="profile-trophies" class="profile-trophies" data-dev="profile-trophies">
             <div class="trophies-head">
               <h3 class="trophies-title">Trofeos</h3>
               <span id="trophies-count" class="trophies-count muted"></span>
-              <span id="trophies-sim-badge" class="trophies-sim-badge">SIMULACIÓN</span>
             </div>
-            <p class="muted trophies-sub">Vista previa: algunos trofeos ya están ganados y otros siguen bloqueados.</p>
+            <p class="muted trophies-sub">Progreso real: los trofeos se desbloquean al cumplir sus criterios con partidas guardadas.</p>
             <div id="trophy-grid" class="trophy-grid" data-dev="trophy-grid"></div>
           </section>
         </section>
@@ -1886,7 +1888,7 @@
   <script src="js/engine.js?v=20261209a"></script>
   <script src="js/net.js?v=20261209a"></script>
   <script src="js/lan.js?v=20261209a"></script>
-  <script src="js/profile.js?v=20261209a"></script>
+  <script src="js/profile.js?v=20261209b"></script>
   <script src="js/stats.js?v=20261209a"></script>
   <script src="js/inspector.js?v=20261209a"></script>
   <script src="js/rating/rating-engine.js?v=20261209a"></script>
@@ -1899,11 +1901,11 @@
   <script src="js/lichess.js?v=20261204a"></script>
   <script src="js/tournament/tournament-engine.js?v=20261208a"></script>
   <script src="js/tournament/tournament-engine.js?v=20261209a"></script>
-  <script src="js/tournament/tournament-manager.js?v=20261209b"></script>
+  <script src="js/tournament/tournament-manager.js?v=20261209c"></script>
   <script src="js/tournament/tournament-ui.js?v=20261209c"></script>
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
-  <script src="js/app.js?v=20261207h"></script>
+  <script src="js/app.js?v=20261209b"></script>
   <script src="js/update.js?v=20261206b"></script>
   <script>
     // ── Bloqueador tipo Brave ──

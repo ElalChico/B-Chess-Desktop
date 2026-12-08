@@ -65,16 +65,17 @@
 
 ## FASE 3: Perfil - Trofeos e Insignias
 
-### 3.1 Trofeos Simulados (Catálogo Editable)
-- [ ] 16 trofeos con iconos SVG, colores por rareza
-- [ ] Badge "SIMULACIÓN" visible
-- [ ] Catálogo editable en `js/profile.js` (`TROPHY_CATALOG`)
-- [ ] Apagar simulación → `TROPHY_SIMULATION=false` + `localStorage.bchess-v2-trophies`
+### 3.1 Trofeos reales (Catálogo Editable)
+- [x] 16 trofeos con iconos SVG, colores por rareza
+- [x] Simulación desactivada; criterios reales sobre estadísticas/partidas
+- [x] Catálogo editable en `js/profile.js` (`TROPHY_CATALOG`)
+- [x] Trofeos reales en `localStorage.bchess-v2-trophies`
 
-### 3.2 Insignia B-CHESS (Jugador Legítimo)
-- [ ] 100+ partidas en 60+ días = insignia B-CHESS dorada
-- [ ] Visible en perfil y en barra del jugador (ELO + insignia)
-- [ ] En rival aparece si su app la reporta
+### 3.2 Insignia B-CHESS (Miembro activo)
+- [x] 100+ partidas en 60+ días = insignia B-CHESS dorada
+- [x] Condición real `isBchessMember()`; oculta hasta cumplir; `Miembro activo`
+- [x] Visible en perfil y en barra del jugador (ELO + insignia)
+- [x] En rival aparece si su app la reporta
 
 ### 3.3 Perfil - Layout
 - [ ] Trofeos en grid al final del perfil

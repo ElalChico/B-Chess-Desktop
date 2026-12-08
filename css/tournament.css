@@ -719,17 +719,6 @@
   margin: 0;
   font-size: 18px;
 }
-.trophies-sim-badge {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: #0c0d0b;
-  background: #c9b458;
-  border-radius: 999px;
-  padding: 3px 9px;
-}
-.trophies-sim-badge.hidden { display: none !important; }
 .trophies-sub { margin: 0 0 14px; font-size: 12px; }
 .trophy-grid {
   display: grid;

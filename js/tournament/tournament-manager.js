@@ -150,7 +150,7 @@ window.BCHESS_TOURNAMENT = (function () {
           name: p.name,
           rating: p.rating || 1200,
           color: p.colorHistory[p.colorHistory.length - 1] || 'w'
-        });
+        }));
 
       let result;
       switch (this.tournament.type) {
@@ -244,14 +244,14 @@ window.BCHESS_TOURNAMENT = (function () {
       return round.matches.map(m => ({
         white: { id: m.p1.id || 'p1', name: m.p1.name },
         black: { id: m.p2.id || 'p2', name: m.p2.name }
-      });
+      }));
     }
 
     _convertBracketToPairings(round) {
       return round.map(m => ({
         white: { id: m.p1.id, name: m.p1.name },
         black: { id: m.p2.id, name: m.p2.name }
-      });
+      }));
     }
 
     _convertDoubleElimToPairings(data, roundNum) {
@@ -343,7 +343,7 @@ window.BCHESS_TOURNAMENT = (function () {
               else if (game.black === p.userId && game.result === '0-1') sonnenborn += opp.score;
               else if (game.result === '1/2-1/2') sonnenborn += opp.score * 0.5;
             }
-          });
+          }
         });
         p.buchholz = buchholz;
         p.sonnenborn = sonnenborn;

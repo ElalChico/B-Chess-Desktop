@@ -722,6 +722,17 @@ var TROPHY_CATALOG = [
   }
 
   // ================= Sistema de trofeos REAL =================
+  // Insignia B-CHESS real: 100+ partidas + 60+ dias distintos jugando.
+  function isBchessMember(games) {
+    if (!games || games.length < 100) return false;
+    var days = new Set();
+    games.forEach(function (g) {
+      var d = g && g.date ? String(g.date).slice(0, 10) : '';
+      if (d) days.add(d);
+    });
+    return days.size >= 60;
+  }
+
   // Verifica y otorga trofeos basándose en estadísticas reales del jugador
   function checkTrophies() {
     try {
@@ -860,13 +871,25 @@ var TROPHY_CATALOG = [
         '<div class="trophy-name">' + escapeHtml(t.name) + '</div>' +
         '<div class="trophy-desc">' + escapeHtml(t.desc) + '</div>' +
         '<div class="trophy-tier">' + escapeHtml(t.tier || '') + '</div>' +
-        (got ? '' : '<div class="trophy-lock" aria-label="Bloqueado">🔒</div>') +
+        (got ? '' : '<div class="trophy-lock" aria-label="Bloqueado"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h1zm2 0h6V8a3 3 0 0 0-6 0v3z" fill="currentColor"/></svg></div>') +
         '</div>';
     }).join('');
     var countEl = document.getElementById('trophies-count');
     if (countEl) countEl.textContent = earnedCount + ' de ' + TROPHY_CATALOG.length + ' ganados';
-    var simBadge = document.getElementById('trophies-sim-badge');
-    if (simBadge) simBadge.classList.toggle('hidden', !TROPHY_SIMULATION);
+    renderBchessMemberBadge(getGames());
+  }
+
+  function renderBchessMemberBadge(games) {
+    var badge = document.getElementById('profile-bchess-badge');
+    if (!badge) return;
+    var activeMember = isBchessMember(games || getGames());
+    badge.classList.toggle('hidden', !activeMember);
+    badge.setAttribute('aria-hidden', activeMember ? 'false' : 'true');
+    badge.setAttribute('aria-label', activeMember ? 'Insignia B-CHESS: Miembro activo' : 'Insignia B-CHESS bloqueada');
+    badge.setAttribute('title', activeMember
+      ? 'Miembro activo de B-Chess: 100+ partidas en 60+ días distintos'
+      : 'Requiere 100+ partidas en 60+ días distintos');
+    badge.setAttribute('data-member', activeMember ? 'true' : 'false');
   }
 
   function renderStatsPanel(stats) {
@@ -954,6 +977,7 @@ var TROPHY_CATALOG = [
     try { renderTrophies(); } catch (e) {}
     var profile = getProfile();
     var games = getGames();
+    renderBchessMemberBadge(games);
     var stats = computeStats(games);
 
     var avatar = document.getElementById('profile-avatar');
@@ -2157,6 +2181,11 @@ var TROPHY_CATALOG = [
     renderFavoritesGrid: renderFavoritesGrid,
     getFavoriteGames: getFavoriteGames,
     getCurrentSavedGame: getCurrentSavedGame,
+    // Trofeos reales + insignia B-CHESS
+    checkTrophies: checkTrophies,
+    renderTrophies: renderTrophies,
+    renderBchessMemberBadge: renderBchessMemberBadge,
+    isBchessMember: isBchessMember,
     // ELO local
     getLocalPlayerId: getLocalPlayerId,
     ensureLocalRatingPlayer: ensureLocalRatingPlayer,

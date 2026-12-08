@@ -5449,19 +5449,35 @@ body:not(.fullscreen):not(.full-board) .game-chat-widget { display: none !import
   background: #1a1710; white-space: nowrap;
 }
 .player-badge.hidden { display: none !important; }
+
+/* Insignia B-CHESS activa: miembro verificado (100+ partidas / 60+ días). */
+#profile-bchess-badge.player-badge {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 30px;
+  padding: 4px 11px 4px 5px; border-radius: 999px;
+  color: #f3df9a; border: 1px solid #9a7b35;
+  background: linear-gradient(135deg, #1b1710 0%, #2b2313 58%, #1a1710 100%);
+  box-shadow: 0 4px 14px rgba(201, 180, 88, .12), inset 0 1px 0 rgba(255, 255, 255, .05);
+  letter-spacing: 0; white-space: nowrap;
+}
+#profile-bchess-badge.player-badge.hidden { display: none !important; }
+.bchess-badge-crest {
+  width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%;
+  border: 1px solid #d4af37; background: radial-gradient(circle at 50% 42%, #f4e5a6 0%, #c9a94e 48%, #6d5524 100%);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.22), 0 0 8px rgba(201,179,88,.22);
+}
+.bchess-badge-copy { display: flex; flex-direction: column; gap: 1px; line-height: 1; }
+.bchess-badge-copy strong { font-family: var(--font-mono); font-size: 9px; letter-spacing: .9px; color: #f3df9a; }
+.bchess-badge-copy small { font-size: 7.5px; letter-spacing: .45px; color: #c9b984; text-transform: uppercase; }
+#profile-bchess-badge.player-badge .bchess-badge-crest { display: inline-block; }
+
 /* En tablero completo el nombre SÍ se ve (compacto), solo se oculta el rol */
 body.fullscreen.full-board .player-bar .player-info { display: block; }
 body.fullscreen.full-board .player-bar .player-role { display: none; }
 
-/* ===== Trofeos (simulación editable) ===== */
+/* ===== Trofeos reales ===== */
 .profile-trophies { margin-top: 26px; }
 .trophies-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .trophies-title { margin: 0; font-size: 18px; }
-.trophies-sim-badge {
-  font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
-  color: #0c0d0b; background: #c9b458; border-radius: 999px; padding: 3px 9px;
-}
-.trophies-sim-badge.hidden { display: none !important; }
 .trophies-sub { margin: 0 0 14px; font-size: 12px; }
 .trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .trophy-card {
