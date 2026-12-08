@@ -14,7 +14,7 @@
   MessageBox MB_YESNO|MB_ICONQUESTION "B-Chess Desktop guarda tu historial, perfil, jugadores y copias de seguridad en esta PC.$\r$\n$\r$\n¿Conservarlos para usarlos luego en otra instalación (o en otra PC con tu copia de seguridad)?$\r$\n$\r$\nSí = conservar  ·  No = borrar todo junto con el programa" IDYES bc_keep_data IDNO bc_delete_data
   Goto bc_done_data
   bc_delete_data:
-    RMDir /r "$APPDATA\${APP_PRODUCT_FILENAME}"
+    RMDir /r "$APPDATA\B-Chess Desktop"
   bc_keep_data:
   bc_done_data:
   Pop $0
