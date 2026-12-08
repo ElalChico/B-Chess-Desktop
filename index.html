@@ -56,7 +56,7 @@
             <div class="home-hero">
               <div class="home-hero-actions">
                 <button id="btn-play-bot" class="home-act home-act-bot" data-dev="btn-play-bot">
-                  <svg viewBox="0 0 24 24" width="32" height="32"><path d="M21 4H9c-1.1 0-2 .9-2 2v4l-1-1-4 4 1.5 1.5L7 11v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14v-4H9V6v4H5v8l4-4H9v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2z" fill="currentColor"/></svg>
+                  <img class="home-act-img home-act-stockfish" src="assets/img/stockfish.png" alt="Stockfish" width="30" height="30">
                   <span class="home-act-label">Jugar vs IA</span>
                 </button>
                 <button id="btn-play-online-home" class="home-act home-act-online" data-dev="btn-play-online-home">
@@ -1401,37 +1401,49 @@
           <div id="broadcast-window-body" class="broadcast-window-body"></div>
           <button id="btn-broadcast-window-back" class="btn btn-ghost" data-dev="btn-broadcast-window-back">Volver al inicio</button>
         </section>
-        <!-- ============ MULTIMEDIA (radio + mix de YouTube) ============ -->
-        <section id="screen-multimedia" class="screen" data-dev="screen-multimedia">
-          <h2 class="screen-title" data-dev="multimedia-title">Multimedia</h2>
-          <p class="muted media-sub">Radio en vivo mientras juegas y tu propio mix de YouTube, sin salir de B-Chess.</p>
-          <div class="media-tabs" role="tablist" aria-label="Multimedia">
-            <button class="media-tab selected" type="button" role="tab" aria-selected="true" data-media-tab="radio" data-dev="media-tab-radio">Radio</button>
-            <button class="media-tab" type="button" role="tab" aria-selected="false" data-media-tab="youtube" data-dev="media-tab-youtube">Mix de YouTube</button>
-          </div>
-          <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
-            <div id="media-stations" class="media-stations"></div>
-            <div class="media-radio-controls">
-              <button id="btn-media-radio-toggle" class="btn btn-primary" type="button">▶ Escuchar</button>
-              <label class="media-volume-label" for="media-volume">Volumen <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
+        <!-- ============ MULTIMEDIA (radio + mix) ============ -->
+        <section id="screen-multimedia" class="screen media-screen" data-dev="screen-multimedia">
+          <div class="media-shell">
+            <header class="media-head">
+              <span class="media-head-eyebrow">B-Chess</span>
+              <h2 class="screen-title media-title" data-dev="multimedia-title">Multimedia</h2>
+              <p class="media-sub">Tu espacio para escuchar mientras juegas: radio en vivo y tu mix.</p>
+            </header>
+            <div class="media-tabs" role="tablist" aria-label="Multimedia">
+              <button class="media-tab selected" type="button" role="tab" aria-selected="true" data-media-tab="radio" data-dev="media-tab-radio">Radio</button>
+              <button class="media-tab" type="button" role="tab" aria-selected="false" data-media-tab="mix" data-dev="media-tab-mix">Mix</button>
             </div>
-            <div class="media-custom-row">
-              <input id="media-radio-url" class="text-input media-url-input" type="url" placeholder="URL directa de tu emisora (https://…mp3)" spellcheck="false">
-              <button id="btn-media-radio-custom" class="btn btn-ghost" type="button">Sintonizar</button>
+
+            <div class="media-player-card" id="media-player-card" data-dev="media-player-card">
+              <div class="media-cover" id="media-cover" aria-hidden="true">
+                <span class="media-cover-initial" id="media-cover-initial">B</span>
+                <span class="media-eq" id="media-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="media-player-info">
+                <div class="media-now-eyebrow" id="media-now-eyebrow">Nada sonando</div>
+                <div class="media-now-title" id="media-now-title">Elige una emisora o tu mix</div>
+                <div class="media-now-sub" id="media-now-sub">Pulsa «Escuchar» y la música empieza aquí.</div>
+              </div>
+              <div class="media-player-controls">
+                <button id="btn-media-toggle" class="media-play-btn" type="button" data-dev="btn-media-toggle" aria-label="Reproducir o detener">▶</button>
+                <button id="btn-media-stop" class="media-stop-btn" type="button" data-dev="btn-media-stop" aria-label="Detener">■</button>
+                <label class="media-volume-label" for="media-volume">Volumen <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
+              </div>
             </div>
-            <p id="media-radio-status" class="muted media-status" role="status"></p>
-          </div>
-          <div id="media-pane-youtube" class="media-pane hidden" data-dev="media-pane-youtube">
-            <div class="media-custom-row">
-              <input id="media-yt-input" class="text-input media-url-input" type="text" placeholder="Pega el enlace, el ID del video o de tu mix (list=…)" spellcheck="false">
-              <button id="btn-media-yt-play" class="btn btn-primary" type="button">Reproducir</button>
-              <button id="btn-media-yt-stop" class="btn btn-ghost" type="button">Detener</button>
+
+            <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
+              <div id="media-stations" class="media-stations"></div>
+              <p id="media-radio-status" class="media-status" role="status"></p>
             </div>
-            <p class="muted media-hint">Copia el enlace desde YouTube (compartir) o el ID de tu lista de reproducción. Tu mix se recuerda en este equipo.</p>
-            <div id="media-yt-empty" class="media-yt-empty muted">Todavía no hay nada sonando. Pega un enlace arriba y pulsa «Reproducir».</div>
-            <iframe id="media-yt-frame" class="media-yt-frame hidden" title="Mix de YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+            <div id="media-pane-mix" class="media-pane hidden" data-dev="media-pane-mix">
+              <div id="media-mix-empty" class="media-yt-empty">Pulsa «Escuchar» y suena tu mix: una lista pensada para jugar.</div>
+              <iframe id="media-mix-frame" class="media-yt-frame hidden" title="Mix" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <p id="media-mix-status" class="media-status" role="status"></p>
+            </div>
+
+            <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>
           </div>
-          <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>
         </section>
         <!-- ============ TORNEO ============ -->
         <section id="screen-tournament" class="screen" data-dev="screen-tournament">
@@ -1495,7 +1507,25 @@
           </div>
         </section>
       </main>
-    </div>    <div id="toast" class="toast" data-dev="toast"></div>
+    </div>    <!-- Chat flotante (solo pantalla completa + tablero completo) -->
+    <div id="game-chat-widget" class="game-chat-widget" data-dev="game-chat-widget">
+      <div id="game-chat-panel" class="game-chat-panel hidden" data-dev="game-chat-panel">
+        <div id="game-chat-header" class="game-chat-header" title="Arrastra para mover">
+          <span class="game-chat-title">Chat</span>
+          <button id="btn-close-game-chat" class="icon-small" type="button" aria-label="Cerrar chat">×</button>
+        </div>
+        <div id="game-chat-messages" class="game-chat-messages" aria-live="polite"></div>
+        <form id="game-chat-form" class="game-chat-form">
+          <input id="game-chat-input" class="text-input" type="text" maxlength="300" placeholder="Escribe un mensaje…" autocomplete="off" spellcheck="false">
+          <button id="btn-send-game-chat" class="btn btn-primary btn-small" type="submit">Enviar</button>
+        </form>
+      </div>
+      <button id="btn-open-game-chat" class="game-chat-fab" type="button" data-dev="btn-open-game-chat" aria-label="Abrir chat">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span id="game-chat-unread" class="game-chat-unread hidden">0</span>
+      </button>
+    </div>
+    <div id="toast" class="toast" data-dev="toast"></div>
     <div id="conn-anim" class="conn-anim" data-dev="conn-anim" aria-hidden="true">
       <div class="conn-anim-card">
         <button id="btn-close-conn-anim" class="conn-anim-close" title="Cerrar" aria-label="Cerrar">

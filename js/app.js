@@ -323,9 +323,9 @@
     if (prevScreen === 'broadcast' && name !== 'broadcast' && window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.closeWindow) {
       try { window.BCHESS_BROADCAST_UI.closeWindow(); } catch (e) {}
     }
-    // Al salir de Multimedia, la radio deja de sonar (el mix de YouTube vive en su iframe)
-    if (prevScreen === 'multimedia' && name !== 'multimedia' && window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.stopRadio) {
-      try { window.BCHESS_MULTIMEDIA.stopRadio(); } catch (e) {}
+    // Al salir de Multimedia, todo deja de sonar (radio y mix)
+    if (prevScreen === 'multimedia' && name !== 'multimedia' && window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.stopAll) {
+      try { window.BCHESS_MULTIMEDIA.stopAll(); } catch (e) {}
     }
     $$('.screen').forEach(function (el) { el.classList.remove('active'); });
     var el = $('#screen-' + name);
@@ -3089,6 +3089,10 @@
 
       case 'PROFILE':
         try { handleProfileMessage(msg); } catch (e) { console.warn('[net] error procesando PROFILE', e); }
+        break;
+
+      case 'CHAT':
+        try { if (window.BCHESS_GAME_CHAT) window.BCHESS_GAME_CHAT.receive(msg.from || S.remoteName || 'Rival', msg.text || ''); } catch (e) {}
         break;
 
       case 'CLOCK':
@@ -6447,11 +6451,16 @@
   // Also expose renderBoard as global for direct calls
   window.renderBoard = renderBoard;
 
-  // ── Multimedia: radio en vivo + mix de YouTube ──
+  // ── Multimedia: reproductor propio (radio en vivo + mix) ──
   window.BCHESS_MULTIMEDIA = (function () {
     var inited = false;
     var audio = null;
     var currentStation = null;
+    var mode = 'radio'; // 'radio' | 'mix'
+    var mixPlaying = false;
+    // ►► MIX DE LA APP: pega aquí el ID de la lista (el `list=` de tu enlace).
+    //    Ejemplo: var MIX_LIST_ID = 'PLxxxxxxxxxxxxxxxxxxxxxx';
+    var MIX_LIST_ID = '';
     var STATIONS = [
       { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
@@ -6461,69 +6470,106 @@
 
     function $(id) { return document.getElementById(id); }
     function setStatus(txt) { var s = $('media-radio-status'); if (s) s.textContent = txt || ''; }
+    function setMixStatus(txt) { var s = $('media-mix-status'); if (s) s.textContent = txt || ''; }
 
-    function stopRadio() {
-      if (!audio) return;
-      try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+    function setNowPlaying(eyebrow, title, sub, initial) {
+      var e = $('media-now-eyebrow'); if (e) e.textContent = eyebrow || 'Nada sonando';
+      var t = $('media-now-title'); if (t) t.textContent = title || 'Elige una emisora o tu mix';
+      var s = $('media-now-sub'); if (s) s.textContent = sub || 'Pulsa «Escuchar» y la música empieza aquí.';
+      var ini = $('media-cover-initial'); if (ini) ini.textContent = (initial || 'B').charAt(0).toUpperCase();
+    }
+    function setPlayingUI(playing) {
+      var card = $('media-player-card');
+      if (card) card.classList.toggle('is-playing', !!playing);
+      var btn = $('btn-media-toggle');
+      if (btn) btn.textContent = playing ? '❚❚' : '▶';
+      var cover = $('media-cover');
+      if (cover) cover.classList.toggle('is-playing', !!playing);
+    }
+    function markStation(url) {
+      Array.prototype.forEach.call(document.querySelectorAll('.media-station'), function (el) {
+        el.classList.toggle('active', !!url && el.getAttribute('data-url') === url);
+      });
+    }
+
+    function stopRadio(updateUi) {
+      if (audio) { try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {} }
       currentStation = null;
-      var btn = $('btn-media-radio-toggle');
-      if (btn) btn.textContent = '▶ Escuchar';
-      Array.prototype.forEach.call(document.querySelectorAll('.media-station.active'), function (el) { el.classList.remove('active'); });
+      markStation(null);
       setStatus('');
+      if (updateUi !== false) {
+        setPlayingUI(false);
+        setNowPlaying('Nada sonando', 'Elige una emisora o tu mix', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
+      }
     }
 
     function playStation(st) {
       if (!audio) audio = new Audio();
+      mode = 'radio';
+      stopMix(false);
       if (currentStation && currentStation.url === st.url && !audio.paused) { stopRadio(); return; }
       currentStation = st;
       audio.src = st.url;
       audio.preload = 'none';
+      var vol = $('media-volume');
+      if (vol) { var v0 = parseInt(vol.value, 10); if (!isNaN(v0)) audio.volume = Math.max(0, Math.min(1, v0 / 100)); }
       setStatus('Sintonizando ' + st.name + '…');
+      setNowPlaying('Radio en vivo', st.name, st.genre, st.name);
+      setPlayingUI(true);
+      markStation(st.url);
       var p = audio.play();
-      if (p && p.catch) p.catch(function (e) { setStatus('No se pudo sintonizar. Revisa tu conexión y vuelve a intentar.'); });
-      audio.onplaying = function () { setStatus('Sonando: ' + st.name); };
-      audio.onerror = function () { setStatus('Error al reproducir la emisora. Puede que esté saturada; prueba otra.'); };
-      var btn = $('btn-media-radio-toggle');
-      if (btn) btn.textContent = '⏸ Detener';
-      Array.prototype.forEach.call(document.querySelectorAll('.media-station'), function (el) {
-        el.classList.toggle('active', el.getAttribute('data-url') === st.url);
+      if (p && p.catch) p.catch(function () {
+        setStatus('No se pudo sintonizar. Revisa tu conexión y vuelve a intentar.');
+        setPlayingUI(false);
       });
+      audio.onplaying = function () { setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); };
+      audio.onerror = function () {
+        setStatus('Error al reproducir la emisora. Puede que esté saturada; prueba otra.');
+        setPlayingUI(false);
+      };
     }
 
-    function ytIdFrom(input) {
-      if (!input) return null;
-      var m = String(input).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
-      if (m) return m[1];
-      if (/^[\w-]{6,}$/.test(String(input).trim())) return String(input).trim();
-      return null;
-    }
-    function ytListFrom(input) {
-      var m = String(input || '').match(/[?&]list=([\w-]+)/);
-      return m ? m[1] : null;
-    }
-    function playYouTube() {
-      var inp = $('media-yt-input');
-      var frame = $('media-yt-frame');
-      var empty = $('media-yt-empty');
-      if (!inp || !frame) return;
-      var id = ytIdFrom(inp.value);
-      var list = ytListFrom(inp.value);
-      if (!id && !list) { setStatus('Pega el enlace o el ID de un video/mix de YouTube.'); return; }
-      var src = 'https://www.youtube-nocookie.com/embed/' + (id || '');
-      var qs = [];
-      if (list) qs.push('list=' + encodeURIComponent(list));
-      qs.push('autoplay=1', 'rel=0');
-      frame.src = src + (qs.length ? '?' + qs.join('&') : '');
+    function playMix() {
+      mode = 'mix';
+      stopRadio(false);
+      var frame = $('media-mix-frame');
+      var empty = $('media-mix-empty');
+      if (!frame) return;
+      if (!MIX_LIST_ID) {
+        setMixStatus('El mix de la app aún no tiene lista definida en el código.');
+        setNowPlaying('Mix', 'Tu mix está en camino', 'Muy pronto suena aquí, sin tocar nada.', 'M');
+        setPlayingUI(false);
+        return;
+      }
+      frame.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(MIX_LIST_ID) + '&autoplay=1&rel=0';
       frame.classList.remove('hidden');
       if (empty) empty.classList.add('hidden');
-      try { localStorage.setItem('bchess-v2-media-yt', inp.value.trim()); } catch (e) {}
-      setStatus(list ? 'Reproduciendo tu mix de YouTube.' : 'Reproduciendo video de YouTube.');
+      mixPlaying = true;
+      setMixStatus('Sonando tu mix.');
+      setNowPlaying('Mix', 'Tu mix para jugar', 'Lista de reproducción de B-Chess.', 'M');
+      setPlayingUI(true);
     }
-    function stopYouTube() {
-      var frame = $('media-yt-frame');
-      var empty = $('media-yt-empty');
+    function stopMix(updateUi) {
+      var frame = $('media-mix-frame');
+      var empty = $('media-mix-empty');
       if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); }
       if (empty) empty.classList.remove('hidden');
+      mixPlaying = false;
+      setMixStatus('');
+      if (updateUi !== false && mode === 'mix') {
+        setPlayingUI(false);
+        setNowPlaying('Nada sonando', 'Elige una emisora o tu mix', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
+      }
+    }
+    function stopAll() { stopRadio(false); stopMix(false); setPlayingUI(false); setNowPlaying('Nada sonando', 'Elige una emisora o tu mix', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); }
+
+    function togglePlay() {
+      if (mode === 'mix') {
+        if (mixPlaying) stopMix(); else playMix();
+        return;
+      }
+      if (audio && currentStation && !audio.paused) stopRadio();
+      else playStation(currentStation || STATIONS[0]);
     }
 
     function init() {
@@ -6537,62 +6583,198 @@
           b.type = 'button';
           b.className = 'media-station';
           b.setAttribute('data-url', st.url);
-          b.innerHTML = '<span class="media-station-name"></span><span class="media-station-genre"></span>';
+          b.innerHTML = '<span class="media-station-disc" aria-hidden="true"></span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
           b.querySelector('.media-station-name').textContent = st.name;
           b.querySelector('.media-station-genre').textContent = st.genre;
           b.addEventListener('click', function () { playStation(st); });
           list.appendChild(b);
         });
       }
-      var toggle = $('btn-media-radio-toggle');
-      if (toggle) toggle.addEventListener('click', function () {
-        if (audio && currentStation && !audio.paused) stopRadio();
-        else if (STATIONS.length) playStation(STATIONS[0]);
-      });
-      var customBtn = $('btn-media-radio-custom');
-      var customInp = $('media-radio-url');
-      if (customBtn && customInp) customBtn.addEventListener('click', function () {
-        var url = (customInp.value || '').trim();
-        if (!/^https?:\/\//i.test(url)) { setStatus('Pega primero la URL directa del stream (empieza por https://).'); return; }
-        playStation({ name: 'Tu emisora', genre: 'Stream personalizado', url: url });
-      });
+      var toggle = $('btn-media-toggle');
+      if (toggle) toggle.addEventListener('click', togglePlay);
+      var stopBtn = $('btn-media-stop');
+      if (stopBtn) stopBtn.addEventListener('click', stopAll);
       var vol = $('media-volume');
       if (vol) vol.addEventListener('input', function () {
         var v = parseInt(vol.value, 10);
         if (audio && !isNaN(v)) audio.volume = Math.max(0, Math.min(1, v / 100));
       });
-      var ytBtn = $('btn-media-yt-play');
-      if (ytBtn) ytBtn.addEventListener('click', playYouTube);
-      var ytStop = $('btn-media-yt-stop');
-      if (ytStop) ytStop.addEventListener('click', stopYouTube);
-      var ytInp = $('media-yt-input');
-      if (ytInp) {
-        ytInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') playYouTube(); });
-        try {
-          var saved = localStorage.getItem('bchess-v2-media-yt');
-          if (saved && !ytInp.value) ytInp.value = saved;
-        } catch (e) {}
-      }
-      // Pestañas Radio / Mix de YouTube
+      // Pestañas Radio / Mix
       Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (tab) {
         tab.addEventListener('click', function () {
           var which = tab.getAttribute('data-media-tab');
+          mode = which === 'mix' ? 'mix' : 'radio';
           Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (t) {
             var on = t === tab;
             t.classList.toggle('selected', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
           });
           var radioPane = $('media-pane-radio');
-          var ytPane = $('media-pane-youtube');
+          var mixPane = $('media-pane-mix');
           if (radioPane) radioPane.classList.toggle('hidden', which !== 'radio');
-          if (ytPane) ytPane.classList.toggle('hidden', which !== 'youtube');
-          if (which === 'youtube') stopRadio();
+          if (mixPane) mixPane.classList.toggle('hidden', which !== 'mix');
+          if (which === 'radio') { stopMix(false); setPlayingUI(!!(audio && currentStation && !audio.paused)); }
+          else { stopRadio(false); setPlayingUI(mixPlaying); }
         });
       });
     }
 
-    return { init: init, stopRadio: stopRadio, stopYouTube: stopYouTube };
+    return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll };
   })();
+
+  // ── Chat flotante de partida (solo en pantalla completa + tablero completo) ──
+  window.BCHESS_GAME_CHAT = (function () {
+    var messages = []; // [{from, text, mine}]
+    var unread = 0;
+    var open = false;
+    var inited = false;
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function inFullBoard() { return document.body.classList.contains('fullscreen') && document.body.classList.contains('full-board'); }
+
+    function render() {
+      var box = $('game-chat-messages');
+      if (!box) return;
+      box.innerHTML = messages.map(function (m) {
+        return '<div class="game-chat-msg' + (m.mine ? ' mine' : '') + '">' +
+          '<span class="game-chat-from">' + esc(m.from) + '</span>' +
+          '<span class="game-chat-text">' + esc(m.text) + '</span></div>';
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    function renderUnread() {
+      var badge = $('game-chat-unread');
+      var fab = $('btn-open-game-chat');
+      var widget = $('game-chat-widget');
+      if (badge) {
+        badge.textContent = String(unread);
+        badge.classList.toggle('hidden', unread === 0 || open);
+      }
+      // Solo se muestra el flotante en este modo y cuando hay algo nuevo (o está abierto)
+      var show = inFullBoard() && (open || unread > 0);
+      if (widget) widget.classList.toggle('chat-visible', show);
+      if (fab) fab.classList.toggle('chat-pulse', unread > 0 && !open);
+    }
+
+    function setOpen(v) {
+      open = !!v;
+      var panel = $('game-chat-panel');
+      if (panel) panel.classList.toggle('hidden', !open);
+      if (open) {
+        unread = 0;
+        render();
+        var inp = $('game-chat-input');
+        if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
+      }
+      renderUnread();
+    }
+
+    function receive(from, text) {
+      text = String(text || '').trim();
+      if (!text) return;
+      messages.push({ from: from || 'Rival', text: text.slice(0, 300), mine: false });
+      if (messages.length > 200) messages.shift();
+      if (!open) unread++;
+      if (open) render();
+      renderUnread();
+    }
+
+    function send(text) {
+      text = String(text || '').trim();
+      if (!text) return false;
+      if (S.mode !== 'online' || !window.BCHESS_NET) {
+        messages.push({ from: S.settings.name || 'Tú', text: text.slice(0, 300), mine: true });
+        render();
+        return true;
+      }
+      try {
+        BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'CHAT', from: S.settings.name || 'Jugador', text: text.slice(0, 300) }));
+      } catch (e) { return false; }
+      messages.push({ from: S.settings.name || 'Tú', text: text.slice(0, 300), mine: true });
+      render();
+      return true;
+    }
+
+    function initDrag() {
+      var widget = $('game-chat-widget');
+      var header = $('game-chat-header');
+      var fab = $('btn-open-game-chat');
+      if (!widget || !header) return;
+      var drag = null;
+      header.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('button')) return;
+        var r = widget.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        widget.style.left = r.left + 'px';
+        widget.style.top = r.top + 'px';
+        widget.style.right = 'auto';
+        widget.style.bottom = 'auto';
+        widget.style.transform = 'none';
+        try { header.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+      header.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var x = Math.max(4, Math.min(window.innerWidth - 60, e.clientX - drag.dx));
+        var y = Math.max(4, Math.min(window.innerHeight - 60, e.clientY - drag.dy));
+        widget.style.left = x + 'px';
+        widget.style.top = y + 'px';
+      });
+      function endDrag() { drag = null; }
+      header.addEventListener('pointerup', endDrag);
+      header.addEventListener('pointercancel', endDrag);
+      // Arrastrar desde el botón flotante también mueve el widget (sin abrir al arrastrar)
+      if (fab) {
+        var fStart = null;
+        fab.addEventListener('pointerdown', function (e) {
+          var r = widget.getBoundingClientRect();
+          fStart = { x: e.clientX, y: e.clientY, left: r.left, top: r.top, moved: false };
+        });
+        fab.addEventListener('pointermove', function (e) {
+          if (!fStart) return;
+          var dx = e.clientX - fStart.x, dy = e.clientY - fStart.y;
+          if (Math.abs(dx) + Math.abs(dy) > 6) {
+            fStart.moved = true;
+            widget.style.left = Math.max(4, Math.min(window.innerWidth - 60, fStart.left + dx)) + 'px';
+            widget.style.top = Math.max(4, Math.min(window.innerHeight - 60, fStart.top + dy)) + 'px';
+            widget.style.right = 'auto'; widget.style.bottom = 'auto'; widget.style.transform = 'none';
+          }
+        });
+        fab.addEventListener('pointerup', function (e) {
+          var wasDrag = fStart && fStart.moved;
+          fStart = null;
+          if (wasDrag) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+      }
+    }
+
+    function init() {
+      if (inited) return;
+      inited = true;
+      var widget = $('game-chat-widget');
+      if (!widget) return;
+      var fab = $('btn-open-game-chat');
+      if (fab) fab.addEventListener('click', function () { setOpen(!open); });
+      var closeBtn = $('btn-close-game-chat');
+      if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+      var form = $('game-chat-form');
+      var inp = $('game-chat-input');
+      if (form && inp) form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (send(inp.value)) inp.value = '';
+      });
+      initDrag();
+      // Al entrar/salir del modo tablero completo, reevaluar visibilidad
+      var observer = new MutationObserver(function () { renderUnread(); });
+      observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      renderUnread();
+    }
+
+    return { init: init, receive: receive, send: send, setOpen: setOpen, refresh: renderUnread };
+  })();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { window.BCHESS_GAME_CHAT.init(); });
+  else window.BCHESS_GAME_CHAT.init();
   // ── Torneo ──
   window.BCHESS_TOURNAMENT = (function () {
     var self = this;
