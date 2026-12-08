@@ -331,10 +331,7 @@
     if (name === 'online') {
       // Restaurar transporte elegido
       applyTransport(S.transport || 'p2p');
-      // Mostrar el panel de transmisión abierto dentro de esta pantalla
-      if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openInline) {
-        try { window.BCHESS_BROADCAST_UI.openInline(); } catch (e) {}
-      }
+      // El panel de transmisión se abre solo al pulsar «Configurar transmisión»
       updateConnFocus();
     }
     if (name === 'broadcast') {
@@ -2282,6 +2279,14 @@
   }
 
   function refreshEndModalForOnline() {
+    // Sin jugadas no tiene sentido revisar el PGN ni analizar la partida
+    var replayBtn = $('#btn-replay-pgn');
+    if (replayBtn) {
+      var noMoves = !S.game || !S.game.history || S.game.history().length === 0;
+      replayBtn.classList.toggle('disabled', noMoves);
+      replayBtn.disabled = noMoves;
+      replayBtn.title = noMoves ? 'Aún no hay jugadas para revisar' : 'Ver la partida completa';
+    }
     var nextBtn = $('#btn-next-tournament');
     var nextSub = $('#btn-next-tournament-sub');
     var backTitle = $('#btn-back-room-title');
@@ -2428,7 +2433,9 @@
       $('#avatar-them').classList.remove('has-photo', 'stockfish-avatar');
     }
     var myHandle = (profile.handle) || (S.settings.name || 'jugador');
-    $('#name-us').textContent = myHandle;
+    $('#name-us').textContent = profile.name || myHandle;
+    var hUs = $('#handle-us');
+    if (hUs) hUs.textContent = '@' + String(myHandle).replace(/^@/, '');
     $('#name-them').textContent = S.mode === 'ai' ? 'Stockfish' : (S.remoteProfile && S.remoteProfile.name ? S.remoteProfile.name : 'Rival');
     var hThem = $('#handle-them');
     if (hThem) hThem.textContent = (S.mode === 'online' && S.remoteProfile && (S.remoteProfile.handle || S.remoteProfile.name))
@@ -3915,7 +3922,9 @@
       $('#avatar-them').style.backgroundImage = '';
       $('#avatar-them').classList.remove('has-photo', 'stockfish-avatar');
     }
-    $('#name-us').textContent = profile.handle || profile.name || 'Tú';
+    $('#name-us').textContent = profile.name || profile.handle || 'Tú';
+    var hUs2 = $('#handle-us');
+    if (hUs2) hUs2.textContent = profile.handle ? ('@' + String(profile.handle).replace(/^@/, '')) : '';
     $('#name-them').textContent = oppName;
     var oh = $('#handle-them'); if (oh) oh.textContent = '';
     $('#game-status').textContent = 'Partida terminada';

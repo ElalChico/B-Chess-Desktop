@@ -4719,7 +4719,11 @@ html.low-power .board-frame { box-shadow: none !important; }
 
 /* ===== El rail respeta la title bar de Electron y no tapa las ventanas ===== */
 body[data-desktop] .side-rail,
-body[data-desktop] body:has(.screen.active) .side-rail {
+body[data-desktop]:has(.screen.active) .side-rail,
+body[data-desktop]:has(#screen-game.active) .side-rail,
+body[data-desktop]:has(#screen-home.active) .side-rail,
+body[data-desktop]:has(#screen-setup.active) .side-rail,
+body[data-desktop]:has(#screen-online.active) .side-rail {
   top: 48px !important;
   height: calc(100vh - 48px) !important;
   min-height: calc(100vh - 48px) !important;
@@ -4765,3 +4769,50 @@ body[data-desktop] body:has(.screen.active) .side-rail {
   box-shadow: 0 12px 40px rgba(0,0,0,.75);
 }
 body[data-desktop] .update-progress-wrap.fixed-top { top: 48px !important; }
+
+/* ===== Luz del rail de Transmisión: gris apagado / verde encendido ===== */
+.rail-broadcast-dot.rail-antenna[data-state="disconnected"],
+.rail-broadcast-dot.rail-antenna[data-state="failed"],
+.rail-broadcast-dot.rail-antenna[data-state="idle"] {
+  background: #5a5a5a !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+.rail-broadcast-dot.rail-antenna[data-state="connected"],
+.rail-broadcast-dot.rail-antenna[data-state="broadcasting"] {
+  background: #2fd36f !important;
+  box-shadow: 0 0 10px rgba(47,211,111,.7) !important;
+}
+
+/* ===== Jugador: avatar más grande cuando tiene foto ===== */
+.player-bar#card-us .avatar.has-photo { width: 52px; height: 52px; }
+.player-bar#card-us .player-handle { display: block; font-size: 10px; color: #8d9099; margin-top: 1px; }
+.player-bar#card-us .player-handle:empty { display: none; }
+
+/* ===== Las opciones del fin de partida nunca desaparecen ===== */
+#end-modal .end-options,
+#end-modal .end-options.hidden { display: grid !important; }
+
+/* ===== Ajustes agrupados por temáticas ===== */
+/* Visual */
+#screen-settings .settings-controls .form-block[data-dev="settings-pieces"] { order: 1 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-themes"] { order: 2 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-last-move"] { order: 3 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-coordinates"] { order: 4 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-legal-moves"] { order: 5 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-check"] { order: 6 !important; }
+/* Partida */
+#screen-settings .settings-controls .form-block[data-dev="settings-premove"] { order: 10 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-allow-undo"] { order: 11 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-clock-style"] { order: 12 !important; }
+/* Audio */
+#screen-settings .settings-controls .form-block[data-dev="settings-sound"] { order: 20 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-volume"] { order: 21 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-soundpack"] { order: 22 !important; }
+/* Motor */
+#screen-settings .settings-controls .form-block[data-dev="settings-engine"] { order: 30 !important; }
+/* Datos y privacidad */
+#screen-settings .settings-controls .form-block[data-dev="settings-autosave-pgn"] { order: 40 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-save-default"] { order: 41 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-privacy"] { order: 42 !important; }
+#screen-settings .settings-controls .form-block[data-dev="settings-rail"] { order: 43 !important; }
