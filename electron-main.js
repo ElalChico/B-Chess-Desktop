@@ -486,6 +486,33 @@ ipcMain.handle('open-external', async (_event, url) => {
   }
 });
 
+// ── Modo ventana: ocultar/mostrar botones nativos de Electron ──────────────
+let windowButtonsHidden = false;
+
+ipcMain.handle('set-window-buttons-hidden', async (event, hidden) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return { ok: false, message: 'Ventana no disponible' };
+  windowButtonsHidden = !!hidden;
+  try {
+    if (windowButtonsHidden) {
+      // Oculta la barra de título nativa; usaremos la nostra (#top-bar) para controles
+      mainWindow.setTitleBarStyle('hidden', {
+        titleBarOverlay: {
+          color: '#0e0e10',
+          symbolColor: '#2fd36f',
+          height: 41
+        }
+      });
+    } else {
+      // Restaura la barra de título nativa
+      mainWindow.setTitleBarStyle('default');
+    }
+    return { ok: true };
+  } catch (e) {
+    appendLog('[main][error] set-window-buttons-hidden: ' + (e && e.message));
+    return { ok: false, message: e && e.message ? e.message : 'Error desconocido' };
+  }
+});
+
 ipcMain.handle('lan-disconnect', async function () {
   stopLanServer(); // destruye anfitrión + rival aceptado
   if (lanOutbound) try { lanOutbound.destroy(); } catch (e) {}

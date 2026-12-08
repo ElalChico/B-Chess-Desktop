@@ -4173,6 +4173,14 @@
       syncFullBoardBtn();
       if (S.hasBoard) renderBoard();
       syncGameLayout();
+      // Ocultar o restaurar los botones nativos de Electron (minimizar/maximizar/cerrar)
+      try {
+        if (window.BCHESS_IPC && typeof window.BCHESS_IPC.setWindowButtonsHidden === 'function') {
+          window.BCHESS_IPC.setWindowButtonsHidden(active).then(function (r) {
+            // éxito o error ya está logged en el proceso principal
+          }).catch(function (e) { console.warn('[app] set-window-buttons-hidden error:', e); });
+        }
+      } catch (e) { console.warn('[app] set-window-buttons-hidden not available:', e); }
     });
     syncFullBoardBtn();
     if (btnExitFullBoard) btnExitFullBoard.addEventListener('click', function () {
