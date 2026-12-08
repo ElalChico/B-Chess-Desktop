@@ -5325,31 +5325,86 @@ body:not(.fullscreen):not(.full-board) .game-chat-widget { display: none !import
 .game-chat-form .text-input { flex: 1; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .game-chat-fab.chat-pulse { animation: none !important; } }
 
-/* ===== Minirreproductor (la música sigue en cualquier pantalla) ===== */
+/* ===== Barras del jugador: nombre + ELO (si calibrado) + insignia B-CHESS ===== */
+.player-name-line { display: flex; align-items: baseline; gap: 7px; min-width: 0; flex-wrap: wrap; }
+.player-elo { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+.player-elo:empty { display: none; }
+.player-badge {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 800; letter-spacing: 1px;
+  color: #e6cf9a; border: 1px solid #8a7a52; border-radius: 999px; padding: 2px 7px;
+  background: #1a1710; white-space: nowrap;
+}
+.player-badge.hidden { display: none !important; }
+/* En tablero completo el nombre SÍ se ve (compacto), solo se oculta el rol */
+body.fullscreen.full-board .player-bar .player-info { display: block; }
+body.fullscreen.full-board .player-bar .player-role { display: none; }
+
+/* ===== Trofeos (simulación editable) ===== */
+.profile-trophies { margin-top: 26px; }
+.trophies-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.trophies-title { margin: 0; font-size: 18px; }
+.trophies-sim-badge {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
+  color: #0c0d0b; background: #c9b458; border-radius: 999px; padding: 3px 9px;
+}
+.trophies-sim-badge.hidden { display: none !important; }
+.trophies-sub { margin: 0 0 14px; font-size: 12px; }
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.trophy-card {
+  position: relative; padding: 18px 14px 14px; border-radius: 16px; text-align: center;
+  background: #101211; border: 1px solid #26282d;
+}
+.trophy-card.earned { border-color: var(--trophy-color, #c9b458); }
+.trophy-card.locked { opacity: .52; filter: saturate(.4); }
+.trophy-icon {
+  width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--trophy-color, #c9b458);
+  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.08), rgba(0,0,0,.35));
+  border: 1px solid var(--trophy-color, #c9b458);
+}
+.trophy-name { font-weight: 800; font-size: 13px; color: var(--text); }
+.trophy-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.trophy-tier {
+  display: inline-block; margin-top: 8px; font-family: var(--font-mono); font-size: 9px; font-weight: 800;
+  letter-spacing: 1.2px; text-transform: uppercase; color: var(--trophy-color, #c9b458);
+  border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px;
+}
+.trophy-lock { position: absolute; top: 8px; right: 10px; font-size: 13px; }
+
+/* ===== Minirreproductor compacto (anclado en la barra superior; arrastrable) ===== */
 .media-mini-bar {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 1100;
-  display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px);
-  padding: 8px 12px; border-radius: 999px;
-  background: rgba(10,12,10,.94); border: 1px solid #33382f;
-  box-shadow: 0 12px 30px rgba(0,0,0,.55);
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 4px 8px; border-radius: 999px; flex: 0 1 auto; min-width: 0;
+  background: rgba(13,16,13,.96); border: 1px solid #33382f;
+  box-shadow: 0 8px 20px rgba(0,0,0,.45);
 }
 .media-mini-bar.hidden { display: none !important; }
-.media-mini-disc {
-  width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto;
-  display: flex; align-items: center; justify-content: center;
-  background: #171512; border: 1px solid #8a7a52; color: #e6cf9a; font-size: 17px;
+.media-mini-bar.mini-floating {
+  position: fixed; z-index: 1300; transform: none;
+  left: auto; top: auto; right: auto; bottom: auto;
 }
+.media-mini-drag {
+  background: none; border: none; color: #8b958c; cursor: grab; padding: 2px 4px;
+  font-size: 14px; line-height: 1; touch-action: none; flex: 0 0 auto;
+}
+.media-mini-drag:active { cursor: grabbing; color: #c9b98a; }
 .media-mini-title-btn {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0;
-  background: none; border: none; cursor: pointer; color: #eef2ee; font-family: var(--font-body); padding: 0;
+  background: none; border: none; cursor: pointer; color: #eef2ee; font-family: var(--font-body);
+  padding: 0 4px; min-width: 0;
 }
-.media-mini-title { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
-.media-mini-sub { font-size: 10px; color: #8b958c; }
+.media-mini-title { font-weight: 800; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; display: block; }
 .media-mini-btn {
-  width: 36px; height: 36px; border-radius: 50%; flex: 0 0 auto; cursor: pointer;
-  background: #2c4638; color: #dce8de; border: 1px solid #4a6b57; font-size: 13px;
+  width: 30px; height: 30px; border-radius: 50%; flex: 0 0 auto; cursor: pointer;
+  background: transparent; color: #cfd8cf; border: 1px solid #33382f; font-size: 11px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
 }
-.media-mini-btn:hover { background: #35543f; }
-.media-mini-stop { background: transparent; }
-.media-mini-vol-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #8b958c; }
-.media-mini-volume { width: 90px; }
+.media-mini-btn:hover { border-color: #8a7a52; color: #fff; }
+.media-mini-btn.media-mini-main { background: #2c4638; border-color: #4a6b57; color: #dce8de; }
+.media-mini-btn.media-mini-close:hover { border-color: #b56a5e; color: #e0a097; }
+.media-mini-vol-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #8b958c; flex: 0 0 auto; }
+.media-mini-volume { width: 64px; }
+@media (max-width: 760px) {
+  .media-mini-title { max-width: 84px; }
+  .media-mini-volume { width: 44px; }
+}

@@ -677,6 +677,94 @@ window.BCHESS_PROFILE = (function () {
     }
   }
 
+  // ================= Trofeos =================
+  // SIMULACIÓN TEMPORAL: datos de ejemplo para diseñar tipos/posiciones/colores.
+  // Cuando se ordene apagar la simulación: poner TROPHY_SIMULATION=false y
+  // borrar SIMULATED_EARNED; los trofeos reales saldrán de localStorage
+  // ('bchess-v2-trophies') y se otorgarán al cumplir su condición.
+  var TROPHY_SIMULATION = true;
+  var TROPHIES_KEY = 'bchess-v2-trophies';
+  // Catálogo EDITABLE: icon (svg), color (hex del acento), tier (rareza) y earned (simulado)
+  var TROPHY_CATALOG = [
+    { id: 'first_game', name: 'Primera partida', desc: 'Juega tu primera partida', icon: 'pawn', color: '#c9b458', tier: 'Común', earned: true },
+    { id: 'first_win', name: 'Primera victoria', desc: 'Gana una partida', icon: 'medal', color: '#b08d57', tier: 'Común', earned: true },
+    { id: 'winner10', name: 'Racha de 10', desc: 'Gana 10 partidas', icon: 'flame', color: '#c96a3f', tier: 'Raro', earned: true },
+    { id: 'winner50', name: 'Veteran@x50', desc: 'Gana 50 partidas', icon: 'shield', color: '#7d9fc4', tier: 'Épico', earned: false },
+    { id: 'checkmate1', name: 'Mate', desc: 'Gana por jaque mate', icon: 'crown', color: '#d4af37', tier: 'Raro', earned: true },
+    { id: 'checkmate10', name: 'Señor del mate', desc: 'Gana 10 por jaque mate', icon: 'crown', color: '#e6cf9a', tier: 'Legendario', earned: false },
+    { id: 'speed_blitz', name: 'Relámpago', desc: 'Gana una blitz (5+0 o menos)', icon: 'bolt', color: '#d8c26a', tier: 'Raro', earned: true },
+    { id: 'classical_win', name: 'Paciencia', desc: 'Gana una clásica (30+0)', icon: 'hourglass', color: '#9db38a', tier: 'Raro', earned: false },
+    { id: 'online_first', name: 'En línea', desc: 'Juega tu primera partida online', icon: 'globe', color: '#6fae8f', tier: 'Común', earned: true },
+    { id: 'online_win10', name: 'Conquistador online', desc: 'Gana 10 partidas en línea', icon: 'swords', color: '#8ab4a8', tier: 'Épico', earned: false },
+    { id: 'tourney_create', name: 'Anfitrión', desc: 'Crea tu primer torneo', icon: 'trophy', color: '#c9b458', tier: 'Raro', earned: true },
+    { id: 'tourney_win', name: 'Campeón de torneo', desc: 'Gana un torneo', icon: 'trophy', color: '#e6cf9a', tier: 'Legendario', earned: false },
+    { id: 'perfect_game', name: 'Sin errores', desc: 'Gana sin perder material', icon: 'target', color: '#b39ddb', tier: 'Épico', earned: false },
+    { id: 'marathon', name: 'Maratonista', desc: 'Juega 100 partidas', icon: 'medal', color: '#c9b458', tier: 'Épico', earned: false },
+    { id: 'faithful', name: 'Constante', desc: 'Juega en 60 días distintos', icon: 'star', color: '#7fb08c', tier: 'Legendario', earned: true },
+    { id: 'cinema', name: 'Director', desc: 'Reproduce un PGN completo', icon: 'film', color: '#d98a80', tier: 'Común', earned: true }
+  ];
+  var SIMULATED_EARNED = null; // null = usar el campo earned de cada trofeo
+
+  function trophyIcon(kind) {
+    var paths = {
+      pawn: '<path d="M12 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM9 21h6l-.7-6H9.7L9 21zM12 9v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      medal: '<circle cx="12" cy="14" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 10l-2-6h4l1 3 1-3h4l-2 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      flame: '<path d="M12 3c1 3-2 4.5-2 7a2 2 0 0 0 4 0c0-1-.5-1.8-2-7zM12 21a5 5 0 0 1-5-5c0-3 2-4.5 3-7 1 1.5 2 2 2 4 1-.5 1.6-1.3 2-3 1.7 1.8 3 3.8 3 6a5 5 0 0 1-5 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      shield: '<path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      crown: '<path d="M4 18h16M5 8l4 4 3-6 3 6 4-4v9H5V8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      bolt: '<path d="M13 2L5 13h5l-1 9 8-11h-5l1-9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+      hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+      globe: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 12h16M12 4c3 3.5 3 12.5 0 16M12 4c-3 3.5-3 12.5 0 16" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+      swords: '<path d="M5 5l9 9M14 5l-9 9M15 3l6 6-2 2-6-6zM9 3l6 6-2 2-6-6zM4 20l3-3M20 20l-3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 0 3 3M9 20h6M10 16v2m4-2v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      target: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+      star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8L12 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+      film: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4" stroke="currentColor" stroke-width="1.5"/>'
+    };
+    return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' + (paths[kind] || paths.star) + '</svg>';
+  }
+
+  function getEarnedTrophyIds() {
+    if (TROPHY_SIMULATION) {
+      var map = {};
+      TROPHY_CATALOG.forEach(function (t) { if (t.earned) map[t.id] = true; });
+      if (SIMULATED_EARNED) {
+        map = {};
+        SIMULATED_EARNED.forEach(function (id) { map[id] = true; });
+      }
+      return map;
+    }
+    try {
+      var raw = localStorage.getItem(TROPHIES_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      var out = {};
+      (Array.isArray(list) ? list : []).forEach(function (id) { out[id] = true; });
+      return out;
+    } catch (e) { return {}; }
+  }
+
+  function renderTrophies() {
+    var grid = document.getElementById('trophy-grid');
+    if (!grid) return;
+    var earned = getEarnedTrophyIds();
+    var earnedCount = 0;
+    grid.innerHTML = TROPHY_CATALOG.map(function (t) {
+      var got = !!earned[t.id];
+      if (got) earnedCount++;
+      return '<div class="trophy-card' + (got ? ' earned' : ' locked') + '" style="--trophy-color:' + escapeHtml(t.color || '#c9b458') + '" title="' + escapeHtml(t.desc) + '">' +
+        '<div class="trophy-icon">' + trophyIcon(t.icon) + '</div>' +
+        '<div class="trophy-name">' + escapeHtml(t.name) + '</div>' +
+        '<div class="trophy-desc">' + escapeHtml(t.desc) + '</div>' +
+        '<div class="trophy-tier">' + escapeHtml(t.tier || '') + '</div>' +
+        (got ? '' : '<div class="trophy-lock" aria-label="Bloqueado">🔒</div>') +
+        '</div>';
+    }).join('');
+    var countEl = document.getElementById('trophies-count');
+    if (countEl) countEl.textContent = earnedCount + ' de ' + TROPHY_CATALOG.length + ' ganados';
+    var simBadge = document.getElementById('trophies-sim-badge');
+    if (simBadge) simBadge.classList.toggle('hidden', !TROPHY_SIMULATION);
+  }
+
   function renderStatsPanel(stats) {
     var container = document.getElementById('stats-summary-container');
     if (!container) return;
@@ -759,6 +847,7 @@ window.BCHESS_PROFILE = (function () {
   function refreshProfile() {
     // Siempre mostrar la pestaña "Partidas" al abrir el perfil
     setProfileTab('games');
+    try { renderTrophies(); } catch (e) {}
     var profile = getProfile();
     var games = getGames();
     var stats = computeStats(games);

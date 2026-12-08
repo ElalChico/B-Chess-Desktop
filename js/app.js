@@ -592,8 +592,19 @@
         var liveB = !!(bst && bst.live);
         bdot = '<span class="rail-antenna rail-broadcast-dot" data-state="' + (liveB ? 'connected' : 'disconnected') + '" title="' + (liveB ? 'Transmisión EN VIVO' : 'Transmisión desconectada') + '"></span>';
       }
+      // Indicador multimedia: verde encendido solo cuando hay sonido real
+      var mediaDot = '';
+      if (id === 'multimedia') {
+        var sounding = !!(window.BCHESS_MULTIMEDIA && BCHESS_MULTIMEDIA.isSounding && BCHESS_MULTIMEDIA.isSounding());
+        mediaDot = '<span class="rail-live-dot rail-media-dot' + (sounding ? '' : ' hidden') + '" title="Multimedia sonando"></span>';
+      }
+      // Indicador de torneo activo
+      var tourneyDot = '';
+      if (id === 'tournament') {
+        tourneyDot = '<span class="rail-live-dot rail-tourney-dot' + (S.tournamentActive ? '' : ' hidden') + '" title="Torneo en curso"></span>';
+      }
       if (id === 'settings') html += '<div class="rail-spacer"></div>';
-      html += '<button class="rail-btn' + active + disabled + '" data-rail="' + id + '" title="' + item.label + '" aria-label="' + item.label + '"' + (disabled ? ' disabled' : '') + '>' + antenna + liveDot + bdot + railIcon(item) + '<span class="rail-tip">' + item.label + '</span></button>';
+      html += '<button class="rail-btn' + active + disabled + '" data-rail="' + id + '" title="' + item.label + '" aria-label="' + item.label + '"' + (disabled ? ' disabled' : '') + '>' + antenna + liveDot + bdot + mediaDot + tourneyDot + railIcon(item) + '<span class="rail-tip">' + item.label + '</span></button>';
     });
     if (config.indexOf('settings') === -1) html += '<div class="rail-spacer"></div>';
     rail.innerHTML = html;
@@ -614,8 +625,15 @@
       var id = btn.getAttribute('data-rail');
       var active = railActiveFor(id);
       var disabled = id === 'board' && !(S.hasBoard && S.game);
-      var liveDot = btn.querySelector('.rail-live-dot');
+      var liveDot = btn.querySelector('.rail-live-dot:not(.rail-media-dot):not(.rail-tourney-dot)');
       if (liveDot) liveDot.classList.toggle('hidden', id !== 'board' || !live);
+      var mediaDot = btn.querySelector('.rail-media-dot');
+      if (mediaDot) {
+        var sounding = !!(window.BCHESS_MULTIMEDIA && BCHESS_MULTIMEDIA.isSounding && BCHESS_MULTIMEDIA.isSounding());
+        mediaDot.classList.toggle('hidden', !sounding);
+      }
+      var tourneyDot = btn.querySelector('.rail-tourney-dot');
+      if (tourneyDot) tourneyDot.classList.toggle('hidden', !S.tournamentActive);
       btn.classList.toggle('active', !!active && !disabled);
       btn.classList.toggle('disabled', !!disabled);
       btn.disabled = !!disabled;
@@ -2505,6 +2523,7 @@
     }
     var myHandle = (profile.handle) || (S.settings.name || 'jugador');
     $('#name-us').textContent = profile.name || myHandle;
+    updatePlayerIdentities();
     var hUs = $('#handle-us');
     if (hUs) hUs.textContent = '@' + String(myHandle).replace(/^@/, '');
     var themName = S.mode === 'ai' ? 'Stockfish' : (S.remoteProfile && S.remoteProfile.name ? S.remoteProfile.name : 'Rival');
@@ -2529,6 +2548,7 @@
     var hThem = $('#handle-them');
     if (hThem) hThem.textContent = (S.mode === 'online' && S.remoteProfile && (S.remoteProfile.handle || S.remoteProfile.name))
       ? ('@' + String(S.remoteProfile.handle || S.remoteProfile.name).replace(/^@/, '')) : '';
+    updatePlayerIdentities();
     setPgnHeaders(localColor);
     updateMoveList();
     setScreen('game');
@@ -3491,6 +3511,50 @@
     if (depth) depth.value = String(parseInt(S.settings.engineDepth, 10) || 18);
   }
 
+  // Identidad en las barras del jugador: nombre junto a la foto, ELO entre
+  // paréntesis solo si está calibrado, e insignia B-CHESS si califica
+  // (100+ partidas en 60+ días distintos).
+  function playerIsLegit(games) {
+    if (!games || games.length < 100) return false;
+    var days = {};
+    games.forEach(function (g) {
+      var d = g && g.date ? String(g.date).slice(0, 10) : '';
+      if (d) days[d] = true;
+    });
+    return Object.keys(days).length >= 60;
+  }
+  function updatePlayerIdentities() {
+    try {
+      var P = window.BCHESS_PROFILE;
+      if (!P) return;
+      var profile = P.getProfile();
+      var games = P.getGames();
+      var nameUs = $('#name-us');
+      if (nameUs) nameUs.textContent = profile.name || profile.handle || 'Jugador';
+      var eloUs = $('#elo-us');
+      if (eloUs) {
+        eloUs.textContent = '';
+        try {
+          var stats = P.computeStats(games);
+          var info = P.getLocalRatingInfo && P.getLocalRatingInfo();
+          if (info && stats && stats.total >= 10 && info.rating) {
+            eloUs.textContent = '(' + Math.round(info.rating) + ')';
+          }
+        } catch (e) {}
+      }
+      var badgeUs = $('#badge-us');
+      if (badgeUs) badgeUs.classList.toggle('hidden', !playerIsLegit(games));
+      var eloThem = $('#elo-them');
+      if (eloThem) {
+        eloThem.textContent = (S.mode === 'online' && S.remoteRating != null && !isNaN(S.remoteRating))
+          ? '(' + Math.round(S.remoteRating) + ')'
+          : '';
+      }
+      var badgeThem = $('#badge-them');
+      if (badgeThem) badgeThem.classList.add('hidden');
+    } catch (e) {}
+  }
+
   function difficultyLabel(v) {
     var i = Math.max(1, Math.min(10, parseInt(v, 10) || 5));
     return window.BCHESS_ENGINE ? window.BCHESS_ENGINE.ladder()[i - 1].label : 'Normal';
@@ -4025,6 +4089,7 @@
       $('#avatar-them').classList.remove('has-photo', 'stockfish-avatar');
     }
     $('#name-us').textContent = profile.name || profile.handle || 'Tú';
+    updatePlayerIdentities();
     var hUs2 = $('#handle-us');
     if (hUs2) hUs2.textContent = profile.handle ? ('@' + String(profile.handle).replace(/^@/, '')) : '';
     $('#name-them').textContent = oppName;
@@ -6623,6 +6688,8 @@
       Array.prototype.forEach.call(document.querySelectorAll('.media-station'), function (el) {
         el.classList.toggle('is-sounding', soundDetected && el.classList.contains('active'));
       });
+      // Indicador verde del rail (Multimedia)
+      try { if (typeof updateRailActive === 'function') updateRailActive(); } catch (e) {}
     }
     function startRadioWatch() {
       stopRadioWatch();
@@ -6761,6 +6828,21 @@
       }
     }
 
+    function isSounding() { return !!soundDetected; }
+
+    function stepStation(dir) {
+      if (mode === 'mix') {
+        mixCommand(dir > 0 ? 'nextVideo' : 'previousVideo');
+        return;
+      }
+      var idx = 0;
+      if (currentStation) {
+        for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].url === currentStation.url) { idx = i; break; }
+      }
+      var next = STATIONS[(idx + dir + STATIONS.length) % STATIONS.length];
+      if (next) playStation(next);
+    }
+
     function togglePlay() {
       if (mode === 'mix') {
         if (!mixPlaying) { playMix(); return; }
@@ -6803,10 +6885,67 @@
       var b = $('media-mini-volume'); if (b) b.value = String(n);
     }
 
+    // Minirreproductor movible: arrastrar desde su agarre; posición recordada
+    var MINI_POS_KEY = 'bchess-v2-media-mini-pos';
+    function applyMiniPosition() {
+      var bar = $('media-mini-bar');
+      if (!bar) return;
+      try {
+        var raw = localStorage.getItem(MINI_POS_KEY);
+        if (!raw) { bar.classList.remove('mini-floating'); bar.style.left = ''; bar.style.top = ''; return; }
+        var pos = JSON.parse(raw);
+        if (pos && isFinite(pos.x) && isFinite(pos.y)) {
+          bar.classList.add('mini-floating');
+          bar.style.left = Math.max(4, Math.min(window.innerWidth - 80, pos.x)) + 'px';
+          bar.style.top = Math.max(4, Math.min(window.innerHeight - 60, pos.y)) + 'px';
+        }
+      } catch (e) {}
+    }
+    function resetMiniPosition() {
+      try { localStorage.removeItem(MINI_POS_KEY); } catch (e) {}
+      applyMiniPosition();
+    }
+    function initMiniDrag() {
+      var bar = $('media-mini-bar');
+      var handle = $('media-mini-drag');
+      if (!bar || !handle) return;
+      applyMiniPosition();
+      var drag = null;
+      handle.addEventListener('pointerdown', function (e) {
+        var r = bar.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        bar.classList.add('mini-floating');
+        bar.style.left = r.left + 'px';
+        bar.style.top = r.top + 'px';
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+      handle.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var x = Math.max(4, Math.min(window.innerWidth - 80, e.clientX - drag.dx));
+        var y = Math.max(4, Math.min(window.innerHeight - 56, e.clientY - drag.dy));
+        bar.style.left = x + 'px';
+        bar.style.top = y + 'px';
+      });
+      function endDrag(e) {
+        if (!drag) return;
+        drag = null;
+        try {
+          localStorage.setItem(MINI_POS_KEY, JSON.stringify({
+            x: parseInt(bar.style.left, 10) || 0,
+            y: parseInt(bar.style.top, 10) || 0
+          }));
+        } catch (err) {}
+      }
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+    }
+
     function init() {
       if (inited) return;
       inited = true;
       window.addEventListener('message', onMixStateMessage);
+      initMiniDrag();
       var list = $('media-stations');
       if (list) {
         list.innerHTML = '';
@@ -6836,6 +6975,17 @@
       if (miniStop) miniStop.addEventListener('click', stopAll);
       var miniOpen = $('btn-media-mini-open');
       if (miniOpen) miniOpen.addEventListener('click', function () { setScreen('multimedia'); });
+      var miniPrev = $('btn-media-mini-prev');
+      if (miniPrev) miniPrev.addEventListener('click', function () { stepStation(-1); });
+      var miniNext = $('btn-media-mini-next');
+      if (miniNext) miniNext.addEventListener('click', function () { stepStation(1); });
+      var miniClose = $('btn-media-mini-close');
+      if (miniClose) miniClose.addEventListener('click', stopAll);
+      var resetPos = $('btn-media-reset-pos');
+      if (resetPos) resetPos.addEventListener('click', function () {
+        resetMiniPosition();
+        setStatus('Posición del reproductor restablecida (arriba).');
+      });
       // Pestañas Radio / Mix
       Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (tab) {
         tab.addEventListener('click', function () {
@@ -6856,7 +7006,7 @@
       });
     }
 
-    return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll, refreshMini: refreshMini, togglePlay: togglePlay };
+    return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll, refreshMini: refreshMini, togglePlay: togglePlay, isSounding: isSounding, stepStation: stepStation, resetMiniPosition: resetMiniPosition };
   })();
 
   // ── Chat flotante de partida (solo en pantalla completa + tablero completo) ──
@@ -7348,6 +7498,8 @@
       }
 
       state.autoGenerated = true;
+      S.tournamentActive = true;
+      try { updateRailActive(); } catch (e) {}
       renderTournamentScreen();
       showToast('Torneo creado: ' + name + ' (' + state.participants.length + ' jugadores)');
     }

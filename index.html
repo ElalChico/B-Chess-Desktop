@@ -42,6 +42,18 @@
         <span class="version-chip-dot hidden" id="version-chip-dot" aria-hidden="true"></span>
         <button id="btn-version-check" class="version-chip-btn" data-dev="btn-version-check" type="button" title="Buscar actualización">Buscar</button>
       </div>
+      <div id="media-mini-bar" class="media-mini-bar hidden" data-dev="media-mini-bar" title="Multimedia">
+        <button id="media-mini-drag" class="media-mini-drag" type="button" title="Arrastrar para reposicionar" aria-label="Arrastrar reproductor">⠿</button>
+        <button id="btn-media-mini-open" class="media-mini-title-btn" type="button" title="Abrir Multimedia">
+          <span id="media-mini-title" class="media-mini-title">Multimedia</span>
+        </button>
+        <button id="btn-media-mini-prev" class="media-mini-btn" type="button" title="Anterior" aria-label="Anterior">⏮</button>
+        <button id="btn-media-mini-toggle" class="media-mini-btn media-mini-main" type="button" title="Reproducir / pausar" aria-label="Reproducir o pausar">▶</button>
+        <button id="btn-media-mini-next" class="media-mini-btn" type="button" title="Siguiente" aria-label="Siguiente">⏭</button>
+        <button id="btn-media-mini-stop" class="media-mini-btn" type="button" title="Detener" aria-label="Detener">■</button>
+        <label class="media-mini-vol-label" for="media-mini-volume">♪<input id="media-mini-volume" class="range media-mini-volume" type="range" min="0" max="100" value="80" aria-label="Volumen de la música"></label>
+        <button id="btn-media-mini-close" class="media-mini-btn media-mini-close" type="button" title="Cerrar (detener)" aria-label="Cerrar reproductor">✕</button>
+      </div>
       <button id="btn-top-profile" class="top-profile" data-dev="btn-top-profile" title="Mi perfil" aria-label="Mi perfil">
         <span class="top-avatar" id="top-avatar" data-dev="top-avatar">J</span>
         <span class="top-profile-handle" id="top-profile-handle" data-dev="top-profile-handle">Jugador</span>
@@ -939,7 +951,7 @@
               <button class="player-bar" id="card-them" data-dev="card-them" aria-label="Ver perfil del rival">
                 <div class="avatar" id="avatar-them">R</div>
                 <div class="player-info">
-                  <div class="player-name" id="name-them">Rival</div>
+                  <div class="player-name-line"><div class="player-name" id="name-them">Rival</div><span class="player-elo" id="elo-them"></span><span class="player-badge hidden" id="badge-them" title="Jugador verificado de B-Chess">B-CHESS</span></div>
                   <span class="player-handle" id="handle-them" data-dev="handle-them"></span>
                   <div class="player-role" id="role-them">Negras</div>
                 </div>
@@ -967,7 +979,7 @@
               <button class="player-bar" id="card-us" data-dev="card-us" aria-label="Ver mi perfil">
                 <div class="avatar" id="avatar-us">T</div>
                 <div class="player-info">
-                  <div class="player-name" id="name-us">Tǧ</div>
+                  <div class="player-name-line"><div class="player-name" id="name-us">Jugador</div><span class="player-elo" id="elo-us"></span><span class="player-badge hidden" id="badge-us" title="Jugador verificado de B-Chess (100+ partidas en 60+ días)">B-CHESS</span></div>
                   <span class="player-handle" id="handle-us" data-dev="handle-us"></span>
                   <div class="player-role" id="role-us">Blancas</div>
                 </div>
@@ -1365,6 +1377,16 @@
             </div>
             <button id="btn-reset-stats" class="btn btn-danger btn-small btn-reset-stats" title="Borra todas las partidas guardadas y reinicia tus estadísticas" data-dev="btn-reset-stats">Reiniciar datos</button>
           </div>
+          <!-- ===== TROFEOS (simulación temporal: datos de ejemplo para diseñarlos) ===== -->
+          <section id="profile-trophies" class="profile-trophies" data-dev="profile-trophies">
+            <div class="trophies-head">
+              <h3 class="trophies-title">Trofeos</h3>
+              <span id="trophies-count" class="trophies-count muted"></span>
+              <span id="trophies-sim-badge" class="trophies-sim-badge">SIMULACIÓN</span>
+            </div>
+            <p class="muted trophies-sub">Vista previa: algunos trofeos ya están ganados y otros siguen bloqueados.</p>
+            <div id="trophy-grid" class="trophy-grid" data-dev="trophy-grid"></div>
+          </section>
         </section>
         <!-- ============ HISTORY ============ -->
         <section id="screen-history" class="screen" data-dev="screen-history">
@@ -1430,6 +1452,7 @@
               <div class="media-player-controls">
                 <button id="btn-media-toggle" class="media-play-btn" type="button" data-dev="btn-media-toggle" aria-label="Reproducir o detener">▶</button>
                 <button id="btn-media-stop" class="media-stop-btn" type="button" data-dev="btn-media-stop" aria-label="Detener">■</button>
+                <button id="btn-media-reset-pos" class="btn btn-ghost btn-small" type="button" data-dev="btn-media-reset-pos">Restablecer posición del reproductor</button>
                 <label class="media-volume-label" for="media-volume">Volumen de la música <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
               </div>
             </div>
@@ -1513,18 +1536,7 @@
           </div>
         </section>
       </main>
-    </div>    <!-- Minirreproductor: la música sigue sonando en cualquier pantalla -->
-    <div id="media-mini-bar" class="media-mini-bar hidden" data-dev="media-mini-bar">
-      <span class="media-mini-disc" aria-hidden="true">♞</span>
-      <button id="btn-media-mini-open" class="media-mini-title-btn" type="button" title="Abrir Multimedia">
-        <span id="media-mini-title" class="media-mini-title">Multimedia</span>
-        <span class="media-mini-sub">Multimedia de B-Chess</span>
-      </button>
-      <button id="btn-media-mini-toggle" class="media-mini-btn" type="button" aria-label="Pausar o seguir">▶</button>
-      <button id="btn-media-mini-stop" class="media-mini-btn media-mini-stop" type="button" aria-label="Detener">■</button>
-      <label class="media-mini-vol-label" for="media-mini-volume">Vol.<input id="media-mini-volume" class="range media-mini-volume" type="range" min="0" max="100" value="80"></label>
-    </div>
-    <!-- Chat flotante (solo pantalla completa + tablero completo) -->
+    </div>    <!-- Chat flotante (solo pantalla completa + tablero completo) -->
     <div id="game-chat-widget" class="game-chat-widget" data-dev="game-chat-widget">
       <div id="game-chat-panel" class="game-chat-panel hidden" data-dev="game-chat-panel">
         <div id="game-chat-header" class="game-chat-header" title="Arrastra para mover">
