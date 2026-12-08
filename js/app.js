@@ -316,6 +316,121 @@
   }
   window.showToast = showToast;
 
+  // ============ Menú contextual del tablero (clic derecho) ============
+  function showBoardContextMenu(x, y) {
+    // Eliminar menú existente si hay uno
+    hideBoardContextMenu();
+    
+    var menu = document.createElement('div');
+    menu.id = 'board-context-menu';
+    menu.className = 'board-context-menu';
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    menu.innerHTML = 
+      '<div class="context-menu-item" data-action="copy-fen"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8V4h5v1h4v1h-4v1h4v1h-4v1h4v1h-4v1h4v4H8v2h8v-2h-4v-1h4v-1h-4V5h4V3z" fill="currentColor"/></svg> Copiar FEN</div>' +
+      '<div class="context-menu-item" data-action="copy-pgn"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H6v-2h12v2zm0-11H6V4h12v2z" fill="currentColor"/></svg> Copiar PGN</div>' +
+      '<div class="context-menu-item" data-action="copy-fen-url"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-.79c-.74.3-1.34.94-1.64 1.43-.5.85-.36 1.96.37 2.62.6.54 1.6.74 2.5.6 1.14 0 2.04-.36 2.64-.94a3.07 3.07 0 0 0-.52-2.16V12c0 3.87 3.13 7 7 7h4v-.79c-1.12.22-2.22.4-3.3.65-.85.21-1.6.53-2.28.92-.67.4-1.2 1.04-1.52 1.78-.25.6-.24 1.35.17 1.94.44.64 1.33 1.06 2.27 1.07 2.29V20H6.83c-2.71 0-4.92-2.4-4.92-5.37 0-1.4.65-2.75 1.84-3.66C8.28 9.6 9.65 8.5 11.5 8c1.56 0 2.84.55 3.84 1.55C16.55 8.5 18 7.5 18 6c0-1.37-.36-2.7-1-3.96 1.3-.38 2.52-.96 3.6-1.82 1.4-.85 2.6-2.1 2.6-3.61C20 5.09 17.91 3 15 3c-1.74 0-3.41.71-4.6 1.88z" fill="currentColor"/></svg> Copiar URL FEN</div>' +
+      '<div class="context-menu-divider"></div>' +
+      '<div class="context-menu-item" data-action="flip-board"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3v6m9-6H3m9-6v6M3 12l6 6M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Girar tablero</div>' +
+      '<div class="context-menu-item" data-action="analyze-position"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Analizar posición</div>' +
+      '<div class="context-menu-divider"></div>' +
+      '<div class="context-menu-item" data-action="cancel-premove"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Cancelar premoves</div>' +
+      '<div class="context-menu-item" data-action="flip-board"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 20V10M12 14V6M6 10h12M6 14h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Voltear tablero</div>';
+    
+    document.body.appendChild(menu);
+    
+    // Ajustar posición si se sale de la pantalla
+    var rect = menu.getBoundingClientRect();
+    var vpWidth = window.innerWidth;
+    var vpHeight = window.innerHeight;
+    if (rect.right > vpWidth - 8) {
+      menu.style.left = (vpWidth - rect.width - 8) + 'px';
+    }
+    if (rect.bottom > vpHeight - 8) {
+      menu.style.top = (vpHeight - rect.height - 8) + 'px';
+    }
+    
+    // Event listeners para las opciones
+    menu.querySelectorAll('.context-menu-item').forEach(function(item) {
+      item.addEventListener('click', function() {
+        var action = this.getAttribute('data-action');
+        handleBoardContextAction(action);
+        hideBoardContextMenu();
+      });
+    });
+    
+    // Cerrar al hacer clic fuera
+    setTimeout(function() {
+      document.addEventListener('click', hideBoardContextMenu, { once: true });
+    }, 0);
+  }
+  
+  function hideBoardContextMenu() {
+    var menu = document.getElementById('board-context-menu');
+    if (menu) menu.remove();
+  }
+  
+  function handleBoardContextAction(action) {
+    var board = $('#board');
+    var game = S.game;
+    switch (action) {
+      case 'copy-fen':
+        if (game) {
+          navigator.clipboard.writeText(game.fen()).then(function() {
+            showToast('FEN copiado al portapapeles');
+          });
+        }
+        break;
+      case 'copy-pgn':
+        if (window.BCHESS_ENGINE && S.game) {
+          var pgn = S.game.pgn({ headers: { White: 'White', Black: 'Black' } });
+          navigator.clipboard.writeText(pgn).then(function() {
+            showToast('PGN copiado al portapapeles');
+          });
+        }
+        break;
+      case 'copy-fen-url':
+        if (game) {
+          var url = window.location.origin + window.location.pathname + '?fen=' + encodeURIComponent(game.fen());
+          navigator.clipboard.writeText(url).then(function() {
+            showToast('URL FEN copiada');
+          });
+        }
+        break;
+      case 'flip-board':
+        S.orientation = S.orientation === 'w' ? 'b' : 'w';
+        renderBoard();
+        break;
+      case 'analyze-position':
+        if (S.game && window.BCHESS_ENGINE) {
+          var fen = S.game.fen();
+          window.BCHESS_ENGINE.analyzePosition(fen, { lichess: true }).then(function(result) {
+            if (result) showToast('Análisis: ' + (result.bestmove || 'sin mejor jugada'));
+          });
+        }
+        break;
+      case 'cancel-premove':
+        if (S.premoveQueue.length > 0 || S.selected !== null) {
+          S.premoveQueue = [];
+          S.selected = null;
+          S.legalTargets = [];
+          clearPremoveMarksDom();
+          renderBoard();
+          if (window.showToast) window.showToast('Premove cancelado');
+        }
+        break;
+      case 'flip-board':
+        S.orientation = S.orientation === 'w' ? 'b' : 'w';
+        renderBoard();
+        break;
+    }
+  }
+  
+  function hideBoardContextMenu() {
+    var menu = document.getElementById('board-context-menu');
+    if (menu) menu.remove();
+  }
+
   function setScreen(name) {
     var prevScreen = S.currentScreen;
     S.currentScreen = name;
@@ -6419,6 +6534,26 @@
       return;
     }
     if (S.gameOver || !S.game || S.countdownTick !== null) return;
+    
+    // Detectar clic derecho (contextmenu) para menú contextual o cancelar premoves
+    if (e.button === 2 || e.type === 'contextmenu') {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      // Si hay premoves, cancelarlos
+      if (S.premoveQueue.length > 0 || S.selected !== null) {
+        S.premoveQueue = [];
+        S.selected = null;
+        S.legalTargets = [];
+        clearPremoveMarksDom();
+        renderBoard();
+        if (window.showToast && S.settings.premove) window.showToast('Premove cancelado');
+      }
+      
+      // Mostrar menú contextual de herramientas en el tablero
+      showBoardContextMenu(e.clientX, e.clientY);
+      return;
+    }
     
     var cell = e.target.closest ? e.target.closest('.square') : null;
     if (!cell) {

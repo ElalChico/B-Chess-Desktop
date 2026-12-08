@@ -136,10 +136,19 @@ if (DRY_RUN) {
     }
   }
 
-  console.log('\n== 5. Borrado de releases y tags anteriores ==');
+  // Marcar esta release como la mas reciente (no stable)
+  gh('api', '-X', 'PATCH', 'repos/' + REPO + '/releases/tags/' + tag, '--input', '{"prerelease": false, "make_latest": "true"}');
+  log('release marcada como latest');
+
+  console.log('\n== 5. Borrado de releases y tags anteriores (conservando version stable) ==');
   const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
   for (const r of rels) {
     if (r.tag_name === tag) continue;
+    // Conservar la version marcada como "stable" si existe
+    if (r.name && r.name.toLowerCase().includes('stable')) {
+      log('conservando version stable: ' + r.tag_name);
+      continue;
+    }
     gh('api', '-X', 'DELETE', 'repos/' + REPO + '/releases/' + r.id);
     log('release borrada: ' + r.tag_name);
   }
@@ -147,7 +156,7 @@ if (DRY_RUN) {
   for (const t of oldTags) {
     try { deleteTag(t); } catch (e) { /* ya borrado */ }
   }
-  log('tags borrados: ' + oldTags.length + ' (se conserva ' + tag + ')');
+  log('tags borrados: ' + oldTags.length + ' (se conserva ' + tag + ' y stable si existe)');
 }
 
 // -------------------------------------------------------------- 6. verificacion

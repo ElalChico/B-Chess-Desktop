@@ -5525,3 +5525,55 @@ body.fullscreen.full-board .player-bar .player-role { display: none; }
   .media-mini-title { max-width: 84px; }
   .media-mini-volume { width: 44px; }
 }
+
+/* ============================================================
+   MENÚ CONTEXTUAL DEL TABLERO (clic derecho)
+   ============================================================ */
+#board-context-menu {
+  position: fixed;
+  z-index: 1500;
+  background: #101211;
+  border: 1px solid #33382f;
+  border-radius: 10px;
+  padding: 6px 0;
+  min-width: 200px;
+  max-width: 260px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.55);
+  display: flex;
+  flex-direction: column;
+}
+.context-menu-divider {
+  height: 1px;
+  background: #26282d;
+  margin: 4px 8px;
+}
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  color: #eef2ee;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+.context-menu-item:hover {
+  background: #171a17;
+  color: #fff;
+}
+.context-menu-item svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+}
+.context-menu-divider {
+  height: 1px;
+  background: #26282d;
+  margin: 4px 8px;
+}

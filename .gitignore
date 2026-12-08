@@ -17,3 +17,32 @@ desktop.ini
 
 # Carpeta de instaladores finales (binarios, no se suben al repo)
 INSTALADOR/
+
+# Archivos de agentes IA / herramientas de desarrollo
+.opencode/
+.cursor/
+.windsurf/
+.claude/
+copilot/
+.vscode/launch.json
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Archivos temporales de desarrollo
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Archivos de configuración local
+.env
+.env.local
+*.local
+
+# Archivos de agentes de código
+.opencode/
+.agent/
+agents/
