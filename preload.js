@@ -70,6 +70,19 @@ desktopApi.openExternal = function (url) {
 
 contextBridge.exposeInMainWorld('BCHESS_DESKTOP', desktopApi);
 
+// Helper para obtener la ruta del directorio vendor (para workers en Electron)
+desktopApi.getVendorPath = function () {
+  // En Electron, __dirname apunta al directorio del ejecutable
+  // Necesitamos subir un nivel para llegar al directorio 'js/vendor'
+  try {
+    const path = require('path');
+    // El preload está en el directorio del ejecutable, js/vendor está en el mismo nivel
+    return path.join(__dirname, 'js', 'vendor', 'stockfish-19-lite-single.js');
+  } catch (e) {
+    return null;
+  }
+};
+
 // Bridge del relay de transmision B3 (canal separado del juego).
 contextBridge.exposeInMainWorld('BCHESS_BROADCAST_NATIVE', {
   // Info del relay local (URLs ws/http para compartir con APK y web)

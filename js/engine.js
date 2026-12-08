@@ -126,7 +126,14 @@ window.BCHESS_ENGINE = (function () {
     return new Promise(function (resolve) {
       bootResolvers.push(resolve);
       try {
-        worker = new Worker('js/vendor/stockfish-19-lite-single.js');
+        // En Electron, usar la ruta absoluta del preload, en navegador usar ruta relativa
+        var stockfishUrl = 'js/vendor/stockfish-19-lite-single.js';
+        var isElectron = !!(window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.isElectron);
+        if (isElectron && window.BCHESS_DESKTOP && typeof window.BCHESS_DESKTOP.getVendorPath === 'function') {
+          var vendorPath = window.BCHESS_DESKTOP.getVendorPath();
+          if (vendorPath) stockfishUrl = vendorPath;
+        }
+        worker = new Worker(stockfishUrl);
         worker.onmessage = function (e) {
           try { handleLine(String((e && e.data) || '')); }
           catch (err) { log('onmessage error', err); finishCurrent(null, 'error'); }

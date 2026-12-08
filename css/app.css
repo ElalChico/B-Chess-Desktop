@@ -1098,6 +1098,9 @@ body {
   background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; padding: 22px;
   min-width: 300px; max-width: 90vw; text-align: center;
   max-height: 92dvh; overflow-y: auto;
+  /* Asegurar que no quede tapado por sidebar - agregar margen izquierdo */
+  margin-left: auto;
+  margin-right: auto;
 }
 .modal-content h2, .modal-content h3 { margin-bottom: 10px; letter-spacing: 0.5px; }
 .modal-content p { color: var(--muted); margin-bottom: 16px; }
@@ -1606,6 +1609,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 
 /* ===== Fin de partida ===== */
 .end-modal { width: min(94vw, 640px); }
+.end-modal .modal-content { margin-left: 60px; }
 /* El .show vive en el overlay #end-modal (el contenido es .modal-content.end-modal) */
 #end-modal.show .modal-content { animation: end-pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
 @keyframes end-pop {
