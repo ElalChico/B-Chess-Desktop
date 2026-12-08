@@ -6733,6 +6733,7 @@
     function playStation(st) {
       if (!audio) audio = new Audio();
       mode = 'radio';
+      clearCoverThumb();
       stopMix(false);
       if (currentStation && currentStation.url === st.url && !audio.paused) { stopRadio(); return; }
       currentStation = st;
@@ -6774,8 +6775,12 @@
         setPlayingUI(false);
         return;
       }
-      frame.src = 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(MIX_LIST_ID) + '&autoplay=1&rel=0&enablejsapi=1';
+      // La playlist necesita reproducir un video para activarse (si no, Error 153).
+      // Lo reproducimos INVISIBLE (solo audio) y en la tarjeta mostramos la
+      // portada (miniatura del tema) o las barras, según el modo elegido.
+      frame.src = 'https://www.youtube-nocookie.com/embed?listType=playlist&list=' + encodeURIComponent(MIX_LIST_ID) + '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1';
       frame.classList.remove('hidden');
+      frame.classList.add('is-audio-only');
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
       setSoundDetected(false);
@@ -6785,9 +6790,10 @@
     }
     function stopMix(updateUi) {
       setSoundDetected(false);
+      clearCoverThumb();
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
-      if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); }
+      if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); frame.classList.remove('is-audio-only'); }
       if (empty) empty.classList.remove('hidden');
       mixPlaying = false;
       setMixStatus('');
@@ -6806,8 +6812,60 @@
       } catch (e) {}
     }
 
+    // Vista del reproductor: 'cover' (miniatura del tema) o 'bars' (barras de sonido)
+    var MEDIA_VIEW_KEY = 'bchess-v2-media-view';
+    var mediaView = 'cover';
+    try {
+      var savedView = localStorage.getItem(MEDIA_VIEW_KEY);
+      if (savedView === 'bars' || savedView === 'cover') mediaView = savedView;
+    } catch (e) {}
+    function applyMediaView() {
+      var card = $('media-player-card');
+      if (card) {
+        card.classList.toggle('view-cover', mediaView === 'cover');
+        card.classList.toggle('view-bars', mediaView === 'bars');
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
+        var on = b.getAttribute('data-media-view') === mediaView;
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      updateCoverVisibility();
+    }
+    function updateCoverVisibility() {
+      var img = $('media-cover-img');
+      if (!img) return;
+      var show = mediaView === 'cover' && !!img.getAttribute('src');
+      img.classList.toggle('hidden', !show);
+    }
+    function setMediaView(v) {
+      mediaView = v === 'bars' ? 'bars' : 'cover';
+      try { localStorage.setItem(MEDIA_VIEW_KEY, mediaView); } catch (e) {}
+      applyMediaView();
+    }
+    function clearCoverThumb() {
+      var img = $('media-cover-img');
+      if (img) { img.removeAttribute('src'); img.classList.add('hidden'); }
+    }
+    function showMixThumb(videoId, title) {
+      if (!videoId) return;
+      var img = $('media-cover-img');
+      if (img) {
+        var src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg';
+        if (img.getAttribute('src') !== src) img.src = src;
+        updateCoverVisibility();
+      }
+      if (title) {
+        var t = $('media-now-title');
+        if (t) t.textContent = title;
+        var s = $('media-now-sub');
+        if (s) s.textContent = 'Playlist de B-Chess';
+      }
+    }
+
     // El reproductor de la playlist reporta su estado real por postMessage:
-    // 1 = sonando (las barras se mueven), 2 = pausado, 0 = detenido, 3 = cargando
+    // 1 = sonando (las barras se mueven), 2 = pausado, 0 = detenido, 3 = cargando.
+    // También reporta el video actual: de ahí sale la miniatura (portada).
     function onMixStateMessage(e) {
       if (!e || !e.data || mode !== 'mix') return;
       var origin = String(e.origin || '');
@@ -6815,6 +6873,7 @@
       var data = null;
       try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
       if (!data || data.event !== 'infoDelivery' || !data.info) return;
+      if (data.info.video_id) showMixThumb(data.info.video_id, data.info.title);
       var state = data.info.playerState;
       if (state === 1) {
         setSoundDetected(true);
@@ -6963,6 +7022,10 @@
       }
       var toggle = $('btn-media-toggle');
       if (toggle) toggle.addEventListener('click', togglePlay);
+      Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
+        b.addEventListener('click', function () { setMediaView(b.getAttribute('data-media-view')); });
+      });
+      applyMediaView();
       var stopBtn = $('btn-media-stop');
       if (stopBtn) stopBtn.addEventListener('click', stopAll);
       var vol = $('media-volume');

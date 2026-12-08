@@ -1441,6 +1441,7 @@
 
             <div class="media-player-card" id="media-player-card" data-dev="media-player-card">
               <div class="media-cover" id="media-cover" aria-hidden="true">
+                <img id="media-cover-img" class="media-cover-img hidden" alt="">
                 <span class="media-cover-initial" id="media-cover-initial">B</span>
                 <span class="media-eq" id="media-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
               </div>
@@ -1454,6 +1455,10 @@
                 <button id="btn-media-stop" class="media-stop-btn" type="button" data-dev="btn-media-stop" aria-label="Detener">■</button>
                 <button id="btn-media-reset-pos" class="btn btn-ghost btn-small" type="button" data-dev="btn-media-reset-pos">Restablecer posición del reproductor</button>
                 <label class="media-volume-label" for="media-volume">Volumen de la música <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
+                <div class="media-view-toggle" role="group" aria-label="Vista del reproductor">
+                  <button id="btn-media-view-cover" class="media-view-btn" type="button" data-media-view="cover">Portada</button>
+                  <button id="btn-media-view-bars" class="media-view-btn" type="button" data-media-view="bars">Barras</button>
+                </div>
               </div>
             </div>
 

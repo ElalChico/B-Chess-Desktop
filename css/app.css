@@ -5212,6 +5212,32 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-status { min-height: 18px; color: #9aa79c; font-size: 12px; margin-top: 6px; }
 .media-yt-empty { padding: 26px 18px; border: 1px dashed rgba(207,166,79,.5); border-radius: 16px; text-align: center; color: #cfc8b8; background: rgba(207,166,79,.05); }
 .media-yt-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: #000; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
+/* La playlist suena SIN mostrar el video: iframe diminuto e invisible (audio only).
+   Nunca display:none: el reproductor necesita estar renderizado para sonar. */
+.media-yt-frame.is-audio-only {
+  position: absolute; width: 2px; height: 2px; opacity: 0;
+  pointer-events: none; border: 0; box-shadow: none; aspect-ratio: auto;
+}
+.media-player-card { position: relative; }
+.media-cover-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.media-cover-img.hidden { display: none !important; }
+.media-view-toggle { display: inline-flex; gap: 6px; }
+.media-view-btn {
+  padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.16); color: #b9c4ba;
+  font-family: var(--font-body); font-size: 11px; font-weight: 800;
+}
+.media-view-btn:hover { border-color: #8a7a52; color: #fff; }
+.media-view-btn.selected { background: #2c4638; border-color: #4a6b57; color: #dce8de; }
+/* Modo barras: la carátula es el ecualizador grande */
+.media-player-card.view-bars .media-cover-img { display: none !important; }
+.media-player-card.view-bars .media-eq { top: 0; bottom: 0; height: auto; align-items: center; }
+.media-player-card.view-bars .media-eq i { width: 7px; height: 10px; }
+.media-player-card.view-bars .media-cover.is-sounding .media-eq i { animation-name: media-eq-bounce-big; }
+@keyframes media-eq-bounce-big { 0%,100% { height: 12px; } 50% { height: 58px; } }
+.media-player-card.view-bars .media-cover-initial { opacity: .25; }
 @media (prefers-reduced-motion: reduce) {
   .media-cover.is-sounding .media-cover-initial,
   .media-cover.is-sounding .media-eq i,
