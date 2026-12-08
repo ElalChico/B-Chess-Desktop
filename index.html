@@ -950,12 +950,17 @@
               <div class="panel-header">
                 <h3 id="game-title" data-dev="game-title">Partida</h3>
                 <div class="panel-header-right">
-                  <div id="game-status" class="game-status" data-dev="game-status">Tu turno</div>
+                  <div id="game-status" class="game-status" data-dev="game-status"></div>
                   <span id="premove-indicator" class="premove-indicator hidden" data-dev="premove-indicator"></span>
                   
                   <button id="btn-collapse-panel" class="icon-small" title="Ocultar panel de movimientos" aria-label="Ocultar panel de movimientos" data-dev="btn-collapse-panel">
                     <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
+                </div>
+                <!-- Stockfish level display (replaces "Tu turno" en modo IA) -->
+                <div id="stockfish-level" class="stockfish-level hidden" data-dev="stockfish-level">
+                  <span class="stockfish-level-text" data-dev="stockfish-level-text"></span>
+                  <span class="stockfish-level-dot" data-dev="stockfish-level-dot"></span>
                 </div>
               </div>
               <div id="explore-bar" class="explore-bar hidden" data-dev="explore-bar" role="status" aria-live="polite">

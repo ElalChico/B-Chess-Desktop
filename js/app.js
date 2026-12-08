@@ -1681,7 +1681,18 @@
       return;
     }
     var yours = isLocalTurn();
-    el.textContent = yours ? 'Tu turno' : (S.mode === 'ai' ? 'La IA piensa…' : 'Turno del rival');
+    // Mostrar nivel de Stockfish en modo IA (en vez de "Tu turno" o "La IA piensa…")
+    if (S.mode === 'ai') {
+      var levelLabel = $('#difficulty-value') ? $('#difficulty-value').textContent || 'Normal' : 'Normal';
+      // Actualizar display Stockfish level
+      $('#stockfish-level').removeClass('hidden');
+      $('#stockfish-level .stockfish-level-text').textContent = levelLabel || 'Normal';
+      $('#stockfish-level .stockfish-level-dot').classList.toggle('active', S.aiThinking);
+      el.textContent = ''; // limpiar "Tu turno" en modo IA
+    } else {
+      $('#stockfish-level').addClass('hidden');
+      el.textContent = yours ? 'Tu turno' : (S.mode === 'ai' ? 'La IA piensa…' : 'Turno del rival');
+    }
     el.classList.toggle('yours', yours);
   }
 
@@ -2477,7 +2488,25 @@
     $('#name-us').textContent = profile.name || myHandle;
     var hUs = $('#handle-us');
     if (hUs) hUs.textContent = '@' + String(myHandle).replace(/^@/, '');
-    $('#name-them').textContent = S.mode === 'ai' ? 'Stockfish' : (S.remoteProfile && S.remoteProfile.name ? S.remoteProfile.name : 'Rival');
+    var themName = S.mode === 'ai' ? 'Stockfish' : (S.remoteProfile && S.remoteProfile.name ? S.remoteProfile.name : 'Rival');
+    $('#name-them').textContent = themName;
+    // Mostrar rating del rival en la barra inferior si tiene rating calibrado
+    if (S.remoteRating !== null && themName !== 'Rival') {
+      var ratingDisplay = Math.round(S.remoteRating);
+      var ratingEl = $('#rating-them');
+      if (!ratingEl) {
+        // Crear elemento de rating si no existe
+        ratingEl = document.createElement('div');
+        ratingEl.id = 'rating-them';
+        ratingEl.className = 'player-rating';
+        ratingEl.textContent = ratingDisplay + ' ELO';
+        // Insertar después del reloj del rival en la barra
+        var clockThem = $('#clock-them');
+        if (clockThem) clockThem.parentNode.insertBefore(ratingEl, clockThem.nextSibling);
+      } else {
+        ratingEl.textContent = ratingDisplay + ' ELO';
+      }
+    }
     var hThem = $('#handle-them');
     if (hThem) hThem.textContent = (S.mode === 'online' && S.remoteProfile && (S.remoteProfile.handle || S.remoteProfile.name))
       ? ('@' + String(S.remoteProfile.handle || S.remoteProfile.name).replace(/^@/, '')) : '';
