@@ -1,0 +1,147 @@
+# Plan Maestro: Torneos, Trofeos, IDs Legítimos y Perfiles Oponentes
+
+## 1. Arquitectura de Torneos (reutiliza net.js + Firebase)
+
+### 1.1 Estructura de datos en Firebase
+- `tournaments/{code}`: { host, name, type, maxPlayers, format, startTime, status, participants: [{name, rating, color, status}], pairings: [...], currentRound: 0 }
+- `tournamentMatches/{code}/{round}/{match}`: resultados por tablero
+- `shortCodes/{code}`: mapping code → room real (mismo esquema que partidas P2P)
+
+### 1.2 Tipos de torneo compatibles
+| Tipo | Descripción | Emparejamiento |
+|---|---|---|
+| `round_robin` | Todos contra todos | Round-robin algorithm (round robin scheduling) |
+| `single_elimination` | Llave simple | Emparejamiento bracket-style |
+| `double_elimination` | Llave doble | Ganadores/perdedores brackets |
+| `custom` | Configuración personalizada | Leve al gestor externo gm-3000 |
+
+### 1.3 Emparejamiento automático (en JS, sin servidor extra)
+Algoritmos simples en cliente:
+- **Round-robin**: `for i in 1..n-1: rotate players, generate pairs`
+- **Single elim**: `bracket = singleElimination(participants)`
+- **Emparejado por ELO**: `sort by rating, pair 1vs2, 3vs4, ...` con bandera de color alternada
+
+### 1.4 Edición de nombres por anfitrión
+- Campo `hostCanEditNames: true` en la config del torneo
+- UI: inputs editables con `data-participant-id` 
+- Guardado: `BCHESS_NET.sendLine({type:'TOURNAMENT_EDIT_NAMES', code, edits: {id: name}})`
+- Validación: solo el host puede desbloquear; cambios guardados en Firebase `tournaments/{code}/participants[{id}].name`
+
+## 2. Sistema de Trofeos
+
+### 2.1 Trofeos por modo de torneo
+| Trofeo | Condición |
+|---|---|
+| `tourney_starter` | Crear primer torneo |
+| `tourney_winner_2p` | Ganar torneo 2 jugadores |
+| `tourney_winner_mp` | Ganar torneo multi-player (≥3) |
+| `tourney_perfect` | Ganar sin perder una partida |
+| `tourney_speed` | Torneo blitz/rápido (< 10 min por partida) |
+| `tourney_steady` | Torneo clásico (≥ 30 min por partida) |
+
+### 2.2 Almacenamiento de trofeos
+- `userBadges/{uid}`: array de IDs de trofeos desbloqueados
+- Persistido en `localStorage` + Firebase `users/{uid}` (si hay cuenta)
+- Visualización: grid de íconos en `#screen-profile` nuevo apartado `badges`
+
+### 2.3 Prevención de hackeos
+- Los trofeos se **solo otorga en el cliente** después de validar en Firebase:
+  - `tournaments/{code}/status === 'finished'`
+  - `participant.won === true` (última partida)
+  - `timestamp` firmado (no editable localmente)
+- Si el usuario intenta agregar trofeos manualmente → `localStorage.clear()` + reporte opcional.
+- Los trofeos tienen `acquiredAt` y `code` asociado (evita canje entre torneos distintos).
+
+## 3. ID de Usuario Legítimo ("User Qualified")
+
+### 3.1 Criterios de activación
+- `daysPlaying >= 60` (60 días jugando al menos 1 partida/día)
+- `totalGames >= 100` (100 partidas totales)
+- `!banned: true` en settings
+
+### 3.2 ID especial
+- `S.settings.userId = 'bchess-legitimate-{uuid-hash}'`
+- Se genera la primera vez que se cumplen los criterios
+- Se muestra en perfil: `@bchess-legit-{first4-uuid}`
+- Visible también en el oponente cuando hay conexión activa
+
+### 3.3 Visualización
+- En perfil propio: debajo de foto, `ID: bchess-legit-abcd`
+- En perfil de oponente conectado: si tiene el ID, aparece al lado del nombre
+- En pantalla de juego: tooltip al pasar el nombre
+
+## 4. Perfil de Oponente (recicla esqueleto propio)
+
+### 4.1 Reutilización de `#screen-profile`
+- Mismo HTML `#screen-profile`, pero con `data-remote="true"` y `data-opponent-uuid`
+- Mismo esqueleto: avatar, handle, ELO, pestañas (Games/Stats/Badges)
+- Diferencias:
+  - Sin inputs de edición (solo lectura)
+  - No muestra `sharePhoto`/`shareIdentity` del dueño
+  - Sí muestra el `userId` legítimo si está activo
+  - Botón "Desafiar" si no hay partida activa
+
+### 4.2 Carga remota
+```js
+function openRemoteProfile(remoteData) {
+  // remoteData: {name, rating, userId, avatar, ...}
+  setScreen('profile');
+  // Rellenar solo lecturas, sin campos de escritura
+  $('#profile-avatar').text(remoteData.name?.charAt(0) || '?');
+  $('#profile-handle').text(remoteData.name || 'Rival');
+  $('#profile-elo-badge').text(remoteData.rating || '—');
+  // Mostrar badge legítimo si existe
+  if (remoteData.userId) {
+    $('#profile-legit-badge').text(remoteData.userId).removeClass('hidden');
+  }
+  BCHESS_PROFILE.refreshProfile();
+}
+```
+
+### 4.3 Evitar recargar todo
+- El esqueleto `#screen-profile` ya está en DOM inicial
+- Solo se cambia el contenido textual + petición de datos remotos
+- `BCHESS_PROFILE.refreshProfile()` respeta `data-remote="true"` y omite writes
+
+## 5. Flujo de Implementación (ordenado)
+
+```
+Fase A (UI inmediata)         →  Ja/Jun
+│  ✅ Botón editar perfil (llave)
+│  ✅ Stockfish image fix
+│
+│
+Fase B (tournament skeleton) →  Próxima sprint
+│  ✅ Nueva pantalla #screen-tournament
+│  ✅ Formulario crear torneo (tipo, nombre, maxPlayers)
+│  ✅ Campos inscripción de participantes (manual/auto)
+│  ✅ Emparejamiento round-robin simple
+│  ✅ UI de llave simple (single elim)
+│  ✅ Toast notificaciones torneos
+│
+│
+Fase C (trofeos + IDs)        →  Post-v2.3.1
+│  ✅ Sistema badges localStorage
+│  ✅ Criterios user-legit (días/juegos)
+│  ✅ Mostrar userId en perfil y oponente
+│  ✅ Validación Firebase al finalizar torneo
+│
+│
+Fase D (integración gm-3000) →  Opcional / futura
+│  ✅ Empaquetar gestor de torneos si es necesario
+│  ✅ API bridge hacia external torneo si procede
+```
+
+## 6. Decisiones que necesito confirmar
+
+| Pregunta | Opciones |
+|---|---|
+| **Tipo de torneo inicial** | `round_robin` (todos contra todos) o `single_elimination` (llave)? |
+| **Trofeos ¿usar Firebase?** | Solo localStorage (`localStorage.badges`) o también Firebase `users/{uid}/badges`? |
+| **ID legítimo ¿criterios?** | `60 días + 100 juegos` o `90 días + 50 juegos` o solo `200 juegos totales`? |
+| **Perfil oponente: ¿mostrar ELO?** | Siempre, solo vs IA, o solo online? |
+| **Edición nombres: ¿solo host?** | Sí, o también co-hosts (múltiples organizadores)? |
+
+---
+
+¿Confirma el usuario el plan para empezar por **Fase A (already done)** y **Fase B (torneo skeleton)**? Cuando diga **"implementa"**, cambio al agente de código y arranco con la pantalla de torneo básica + badges localStorage. Las decisiones pendientes las puedo anotar y preguntar en la primera iteración.

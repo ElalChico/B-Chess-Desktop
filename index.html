@@ -1362,6 +1362,65 @@
           <div id="broadcast-window-body" class="broadcast-window-body"></div>
           <button id="btn-broadcast-window-back" class="btn btn-ghost" data-dev="btn-broadcast-window-back">Volver al inicio</button>
         </section>
+        <!-- ============ TORNEO ============ -->
+        <section id="screen-tournament" class="screen" data-dev="screen-tournament">
+          <div class="tournament-container">
+            <header class="tournament-header">
+              <h2 class="screen-title" data-dev="tourney-title">Nuevo Torneo</h2>
+              <p class="muted" data-dev="tourney-sub">Crea una partida competitiva con amigos o rivales en línea.</p>
+            </header>
+            <main class="tournament-main">
+              <section class="tournament-setup" data-dev="tourney-setup">
+                <div class="form-block">
+                  <div class="form-row">
+                    <label class="form-label">Nombre del torneo</label>
+                    <input id="tourney-name" type="text" placeholder="Mi Torneo" maxlength="40">
+                  </div>
+                  <div class="form-row">
+                    <label class="form-label">Tipo</label>
+                    <select id="tourney-type">
+                      <option value="round_robin">Todos contra todos (Round Robin)</option>
+                      <option value="single_elimination">Llave simple (Single Elimination)</option>
+                      <option value="double_elimination">Llave doble</option>
+                      <option value="custom">Personalizado</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <label class="form-label">Máx. jugadores</label>
+                    <input id="tourney-maxplayers" type="number" min="2" max="32" value="8">
+                  </div>
+                  <div class="form-row">
+                    <label class="form-label">Ritmo de juego</label>
+                    <select id="tourney-timecontrol">
+                      <option value="bullet">Bullet (1+0)</option>
+                      <option value="blitz">Blitz (3+0)</option>
+                      <option value="rapid">Rápida (10+0)</option>
+                      <option value="classic">Clásica (30+0)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="actions">
+                  <button id="tourney-start-btn" class="btn btn-primary" data-dev="tourney-start-btn">Crear e Iniciar</button>
+                  <button id="tourney-cancel-btn" class="btn btn-ghost" data-dev="tourney-cancel-btn">Cancelar</button>
+                </div>
+              </section>
+              <section id="tourney-participants" class="tournament-participants hidden" data-dev="tourney-participants">
+                <h3>Participantes (${maxPlayers})</h3>
+                <div id="tourney-participant-list">
+                  <!-- Participants will be injected here -->
+                </div>
+                <div id="tourney-add-participant">
+                  <input type="text" id="tourney-new-player" placeholder="Nombre del jugador...">
+                  <button id="tourney-add-player-btn" class="btn btn-small btn-primary">Añadir</button>
+                </div>
+              </section>
+              <section id="tourney-bracket" class="tournament-bracket hidden" data-dev="tourney-bracket">
+                <h3>Llave / Emparejamientos</h3>
+                <div id="tourney-bracket-grid"></div>
+              </section>
+            </main>
+          </div>
+        </section>
       </main>
     </div>    <div id="toast" class="toast" data-dev="toast"></div>
     <div id="conn-anim" class="conn-anim" data-dev="conn-anim" aria-hidden="true">
