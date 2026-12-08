@@ -1,194 +1,166 @@
-## Torneos - Guía paso a paso
+# B-Chess Desktop
 
-### Crear un torneo
+[![Versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 
-1. **Abrir pantalla Torneo** → Rail → botón 🏆 (llave) → "Nuevo Torneo"
-2. **Configurar**:
-   - **Nombre**: identificador del torneo
-   - **Tipo**:
-     - **Round Robin** (Todos contra todos) — cada jugador enfrenta a todos; gana quien más puntos sume
-     - **Single Elimination** (Llave simple) — eliminatoria directa, byes en R1, seeding por rating
-     - **Double Elimination** (Llave doble) — Winners/Losers bracket + Gran Final (con final de desempate si gana LB)
-     - **Suizo** — emparejamientos por score/rating, sin eliminación, colores alternados
-   - **Máx. jugadores**: 2–32
-   - **Ritmo**: Bullet (1+0), Blitz (3+0), Rápida (10+0), Clásica (30+0)
-3. **Añadir participantes** (antes de crear):
-   - **Sincronizar** → botón 🔄 carga jugadores guardados (perfil + historial)
-   - **Checkboxes** + **"Añadir seleccionados"** en lote
-   - **"Añadirme a mí"** → auto-agrega tu perfil
-   - **Escribir nombre** → crea ID nuevo (aunque exista mismo nombre, IDs únicos)
-   - **Drag & drop** a la lista (modo manual)
-   - Mínimo 2, máximo según configurado
-4. **Crear e Iniciar** → genera llave real (Round Robin: tabla rondas; Eliminación: árbol visual; Suizo: rondas por score)
-5. **Transmitir** (opcional): Rail → 📡 → "Configurar transmisión" → "Iniciar transmisión"
+**B-Chess Desktop v2.3.3** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
 
-### Unirse a torneo (jugador remoto)
-
-1. Anfitrión comparte **código de 6 caracteres** (ej: `A7K9M2`)
-2. Rival: **Conexión** → **Unirse** → introduce código → escribe su nombre
-3. Anfitrión ve al rival en lista → lo **añade al torneo** (botón + en lista de sincronizados o escribiendo nombre)
-4. Anfitrión pulsa **"Crear e Iniciar"** → emparejamientos generados
-
-### Modo espectador (estilo Lichess)
-
-- **Rail** → 📡 (Transmisión) → abre pantalla espectador
-- **Vista multi-tablón**: grid de tableros activos (nombres, ELO, relojes, jugada actual)
-- **Click en tablero** → vista individual ampliada
-- **Botón rotar** (↻) → gira tablero 180°
-- **Nombres, ELO, relojes, jugada actual** visibles en cada tablero
-- **Rotación 180°** persistente por tablero
-
-### Transmisión continua (no se corta)
-
-- Al crear torneo y pulsar **"Iniciar transmisión"** → emite todo el torneo
-- **NO se corta al terminar partida** → detecta siguiente ronda automáticamente
-- **Solo se detiene** cuando anfitrión pulsa **"Dejar de transmitir"**
-- **En partidas individuales**: detecta revancha → continúa emitiendo
-- **Espectadores** ven: nombres, ELO, relojes, jugada actual, historial de jugadas
-
-### Espectador multi-tablón (estilo Lichess)
-
-- **Vista grid**: todos los tableros activos a la vez
-- **Click en tablero** → vista individual ampliada
-- **Botón rotar (↻)** → gira 180°
-- **Nombres, ELO, relojes, jugada actual** visibles en cada tablero
-- **Rotación 180°** persistente por tablero
-
-### Unirse a torneo (jugador remoto)
-
-1. Anfitrión comparte **código de 6 caracteres** (ej: `A7K9M2`)
-2. Rival: **Conexión** → **Unirse** → introduce código → escribe su nombre
-3. Anfitrión ve al rival en lista → lo **añade al torneo** (desde lista de sincronizados o escribiendo nombre)
-4. Anfitrión pulsa **"Crear e Iniciar"** → emparejamientos generados
+Versión web (GitHub Pages): https://elalchico.github.io/B-Chess-Desktop/
 
 ---
 
-## Configuración — Fondo negro puro
+## Descarga directa
 
-En **Ajustes**, el fondo es **negro puro (#000000)** — sin tonalidades azuladas ni celestes. Todos los paneles, modales y tarjetas usan fondo negro puro para inmersión total.
+| Botón | Enlace | Descripción |
+|-------|--------|-------------|
+| **Directo estable** | [B-Chess-Desktop-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) | Instalador siempre apuntando a la última versión; el nombre nunca cambia. |
+| **Directo versionado** | [B-Chess-Desktop-2.3.3-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.3.3/B-Chess-Desktop-2.3.3-Setup.exe) | Instalador de la versión v2.3.3 exacta. |
+| **Release (página)** | [releases/latest](https://github.com/ElalChico/B-Chess-Desktop/releases/latest) | Página de la release con todos los archivos. |
+| **Release concreta** | [releases/tag/v2.3.3](https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v2.3.3) | Página de la versión v2.3.3. |
+
+<p>
+  <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe"><img alt="Descargar B-Chess Desktop" src="https://img.shields.io/badge/Descargar-B--Chess%20Desktop-blue?style=for-the-badge"></a>
+</p>
+
+### Assets de la release v2.3.3
+
+1. `B-Chess-Desktop-2.3.3-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
+2. `B-Chess-Desktop-Setup.exe` — alias de nombre fijo, idéntico byte a byte; es el que usan los botones permanentes.
+3. `B-Chess-Desktop-2.3.3-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
+4. `latest.yml` — manifiesto de actualización automática (versión, sha512, tamaño, URL del instalador).
+
+Requisitos: Windows 10/11 x64.
 
 ---
 
-## Perfil — Trofeos e insignia B-CHESS
+## Funcionalidades
 
-### Trofeos simulados (catálogo editable)
+### Juego
+- Partidas contra la IA (Stockfish integrado, niveles) o entre humanos.
+- Modos de conexión: P2P (WebRTC + Firebase, código de 6 caracteres), LAN (TCP puerto 5891, solo escritorio), Bluetooth solo en APK/Android.
+- Relojes, ritmos, premove, movimientos legales, jaque, deshacer, PGN, autoguardado.
+- Menú contextual del tablero (clic derecho): cancelar premoves, copiar FEN/PGN/FEN URL, girar, voltear, analizar, herramientas.
+- Chat flotante arrastrable en pantalla completa + tablero completo.
+- Temas (22) y sets de piezas (16); fondo negro puro (`#000000`) en configuración.
 
-- **16 trofeos** con rareza (Común/Raro/Épico/Legendario), iconos SVG, colores
-- **Badge SIMULACIÓN** visible mientras `TROPHY_SIMULATION=true`
-- **Catálogo editable** en `js/profile.js` → `TROPHY_CATALOG` (icono, color, rareza, criterio)
-- **Apagar simulación**: `TROPHY_SIMULATION=false` + datos reales en `localStorage.bchess-v2-trophies`
+### Torneos
+- Tipos: Round Robin, Single Elimination, Double Elimination, Suizo.
+- Participantes sincronizados, añadir en lote, drag & drop, seeding, rondas, llave visual, progresión automática.
+- Espectador multi-tablón estilo Lichess; transmisión continua; rotación 180°; vista individual.
 
-### Insignia B-CHESS (jugador legítimo)
+### Perfil
+- Estadísticas, ELO B-Chess (Glicko-2), historial con PGN y anotaciones, importación/exportación, favoritos, gráficas.
+- **Trofeos reales**: 16 trofeos con rareza; se evalúan contra estadísticas y partidas reales (`localStorage.bchess-v2-trophies`); no hay simulación. Se comprueban al terminar cada partida. Ejemplos: primera partida, primera victoria, 10/50 victorias, mate, 10 mates, blitz, clásica, online, torneo, sin errores, maratón, constante, director.
+- Insignia B-CHESS: 100+ partidas + 60+ días distintos.
+- Carpetas por género en la playlist musical; progreso, portada, auto-skip, minirreproductor arrastrable, radio en vivo (solo emisoras activas), mix por género.
 
-- **Criterio**: 100+ partidas totales + 60+ días distintos jugando
-- **Visible**: en perfil (junto a ELO) y en barra del jugador durante partida (junto al ELO)
-- **En rival**: aparece si su app la reporta (compatible cross-platform)
+### Multimedia
+- Radio, playlist YouTube, minirreproductor con memoria de posición, volumen, controles, barras de progreso/tiempo.
+
+### Actualización
+- electron-updater con `latest.yml`, instalador versionado + alias estable; app-update.yml en recursos; verificación de versión; releases solo con la versión actual + versión `stable` si existe.
 
 ---
 
-## Capturas de la app
+## Capturas reales
 
-> **Nota**: Las capturas se irán actualizando conforme evolucione la UI. Las actuales muestran la estructura base.
-
-### 1. Inicio — acceso rápido
+### 1. Inicio
 
 ![Inicio de B-Chess](docs/screenshots/01-inicio.png)
 
-Pantalla de bienvenida con el logo sin fondo ni rotación, acceso directo a **Jugar vs IA** (Stockfish) y **Jugar en línea** (P2P). Abajo, los chips informativos y el estado de conexión con la versión instalada.
+Pantalla de bienvenida, acceso rápido a **Jugar vs IA** (Stockfish) y **Jugar en línea** (P2P), chips informativos, estado de conexión y versión instalada.
 
-### 2. Configurar partida vs IA — modo progresivo
+### 2. Configurar partida vs IA
 
 ![Configuración vs IA](docs/screenshots/02-setup-ia.png)
 
-Elige color, reloj, dificultad (niveles 1–10) y velocidad de la IA. Arriba, el panel del **modo progresivo**: 6 casillas que se consumen por victoria; al completarlas subes un peldaño y empiezan de nuevo. La racha se muestra en vivo bajo el control de dificultad.
+Color, reloj, dificultad (niveles 1–10), velocidad de la IA; modo progresivo; dificultad en vivo.
 
-### 3. Perfil — estadísticas, trofeos e insignia B-CHESS
+### 3. Perfil
 
 ![Perfil del jugador](docs/screenshots/03-perfil.png)
 
-Avatar redondo sin animación, @handle, badge **PROGRESIVO**, ELO B-Chess (Glicko-2) entre paréntesis si calibrado, **insignia B-CHESS** dorada (100+ partidas / 60+ días), **trofeos simulados** en grid con rareza, contador "X de Y ganados", badge **SIMULACIÓN**. Incluye importación, favoritos y gráficas (resumen, flujo, aperturas, progreso, color).
+@handle, ELO B-Chess, insignia B-CHESS, trofeos reales con rareza, contador "X de Y ganados", importación, favoritos, gráficas (resumen, flujo, aperturas, progreso, color).
 
-### 4. Ajustes — fondo negro puro
+### 4. Ajustes
 
 ![Ajustes generales](docs/screenshots/04-ajustes.png)
 
-Fondo **negro puro (#000000)**. Vista previa en vivo del tablero (22 temas y 16 sets de piezas), sonido, premove, coordenadas, estilo de reloj, movimientos legales, indicación de jaque, deshacer, autoguardado de PGN y privacidad P2P. Pestaña **Devs** con update, diagnóstico, mantenimiento, seguridad y notas de versión.
+Fondo negro puro (`#000000`); vista previa en vivo; temas y piezas; sonido; premove; coordenadas; estilo de reloj; movimientos legales; indicación de jaque; deshacer; autoguardado PGN; privacidad P2P; pestaña Devs (update, diagnóstico, mantenimiento, seguridad, notas de versión).
 
-### 5. Historial — importar partidas
+### 5. Historial
 
 ![Historial de partidas](docs/screenshots/05-historial.png)
 
-Guarda cada partida con PGN, miniaturas, tiempos y anotaciones. Filtros **Todas / vs IA / En línea**. El botón **Importar historial** abre un selector: todas, solo del torneo, marcadas con casillas o solo vs IA. Compatible con B-Chess Desktop, APK/PWA, GM-3000 y GM-2000.
+PGN, miniaturas, tiempos, anotaciones; filtros Todas / vs IA / En línea; importar historial (todas, torneo, marcadas, vs IA); compatible con B-Chess Desktop, APK/PWA, GM-3000, GM-2000.
 
-### 6. Torneo — crear, participantes, llave real
+### 6. Conexión y transmisión
 
-![Torneo - Configuración](docs/screenshots/06-torneo-setup.png)
-![Torneo - Participantes](docs/screenshots/06b-torneo-participantes.png)
-![Torneo - Llave real](docs/screenshots/06c-torneo-llave.png)
+![Conexión y transmisión](docs/screenshots/06-conexion-transmision.png)
 
-Configuración: nombre, tipo (Round Robin / Single Elim / Double Elim / Suizo), máx jugadores, ritmo.  
-Participantes: sincronizar desde app, añadir en lote, drag & drop a llave (modo manual), foto en llave.  
-Llave real: Round Robin (tabla rondas), Eliminación (árbol visual), Suizo (rondas por score).
+P2P con código de 6 caracteres; transmisión; sala multi-tablero; conexión LAN/P2P.
 
-### 7. Espectador multi-tablón (estilo Lichess)
+### 7. Partida
 
-![Espectador multi-tablón](docs/screenshots/07-espectador-multiboard.png)
+![Partida](docs/screenshots/07-partida.png)
 
-Grid de tableros activos: nombres, ELO, relojes, jugada actual. Click → vista individual. Botón rotar (↻) 180°. Nombres, ELO, relojes, jugada actual por tablero.
-
-### 8. Transmisión continua
-
-![Transmisión continua](docs/screenshots/08-transmision-continua.png)
-
-No se corta al terminar partida. Detecta siguiente ronda automáticamente. Solo para con "Dejar de transmitir". En individual detecta revancha y continúa.
-
-### 9. Espectador multi-tablón (estilo Lichess)
-
-![Espectador multi-tablón](docs/screenshots/09-espectador-multiboard.png)
-
-Grid de tableros activos: nombres, ELO, relojes, jugada actual. Click → vista individual. Botón rotar (↻) 180°. Nombres, ELO, relojes, jugada actual por tablero.
-
-### 10. Transmisión continua
-
-![Transmisión continua](docs/screenshots/10-transmision-continua.png)
-
-No se corta al terminar partida. Detecta siguiente ronda automáticamente. Solo para con "Dejar de transmitir".
-
-### 11. Configuración — fondo negro puro
-
-![Configuración fondo negro](docs/screenshots/11-config-fondo-negro.png)
-
-Fondo **negro puro (#000000)** en todos los paneles, modales y tarjetas.
-
-### 12. Perfil — trofeos e insignia B-CHESS
-
-![Perfil trofeos](docs/screenshots/12-perfil-trofeos.png)
-
-Grid de trofeos con rareza, badge SIMULACIÓN, contador "X de Y". Insignia B-CHESS dorada (100+ partidas / 60+ días) junto a ELO.
-
----
-
-## Cómo jugar — modos de conexión
-
-| Modo | Web (GitHub Pages) | .exe (Electron) | APK (Android) | Descripción |
-|------|--------------------|-----------------|-------------|-------------|
-| **P2P (Internet)** | ✅ Funciona | ✅ Funciona | ✅ Funciona | Código de 6 caracteres, WebRTC + Firebase signaling. Compatible PC↔PC y PC↔APK. |
-| **LAN (IP local)** | ❌ Deshabilitada | ✅ Funciona | ✅ Funciona | TCP directo puerto 5891. Compatible PC↔PC y PC↔APK. Requiere red local. |
-| **Bluetooth** | ❌ No existe | ❌ No existe | ✅ Sí (SPP clásico) | Web Bluetooth API solo soporta BLE (no SPP clásico). |
-
-> El .exe conserva LAN; la versión web (GitHub Pages/PWA) solo ofrece P2P. LAN en la web está **deshabilitada a propósito** (los navegadores no exponen sockets TCP).
+Tablero con relojes, movimientos, panel de análisis, chat, menú contextual.
 
 ---
 
 ## Desarrollo
 
 ```bash
-python -m http.server 8090   # abre http://127.0.0.1:8090/
 npm install
-npm start                    # abre la app Electron de escritorio
-npm run build                # genera dist/B-Chess-Desktop-Setup.exe
-npm run release              # build + publica release en GitHub (requiere GH_TOKEN)
+npm start                 # abrir la app Electron
+python -m http.server 8090   # versión web local: http://127.0.0.1:8090/
 ```
+
+### Verificación obligatoria antes de commit / build / release
+
+```bash
+npm run verify:encoding
+```
+
+Falla si encuentra `U+FFFD`, secuencias de `?` repetidos, `?` dentro de palabras, mojibake típico o UTF-8 inválido.
+
+### Build (Windows x64)
+
+```bash
+npm run verify:encoding
+npm run build      # nunca build:raw
+```
+
+`npm run build` (`scripts/build-win.js`) limpia `INSTALADOR/`, compila con electron-builder + NSIS, incrusta icono y metadatos con rcedit, escribe `app-update.yml`, y genera en `INSTALADOR/`:
+
+- `B-Chess-Desktop-<version>-Setup.exe`
+- `B-Chess-Desktop-Setup.exe` (alias de nombre fijo, idéntico byte a byte)
+- `B-Chess-Desktop-<version>-Setup.exe.blockmap`
+- `latest.yml`
+
+### Publicar release
+
+```bash
+npm run verify:encoding
+npm run build
+npm run publish    # scripts/publish-release.js
+```
+
+`npm run publish` verifica encoding + versión coherente (`package.json`, `package-lock.json`, `js/update.js`, `service-worker.js`), verifica los 4 assets, sube con `--clobber`, crea/actualiza `v<version>`, marca latest, borra releases y tags anteriores (conservando `stable` si existe) y verifica el resultado. Release body y README incluyen botones de descarga.
+
+### Versionado
+
+Sincronizar siempre en el mismo cambio:
+
+- `package.json` -> `version`
+- `package-lock.json` -> `version` + `packages[""].version`
+- `js/update.js` -> `CURRENT_VERSION`
+- `service-worker.js` -> `VERSION`
+
+Versión actual: **2.3.3** (tag `v2.3.3`).
+
+### Web (GitHub Pages)
+
+Página servida desde `main`. Versión actual desplegada: **v2.3.3**. URL: https://elalchico.github.io/B-Chess-Desktop/
 
 ---
 

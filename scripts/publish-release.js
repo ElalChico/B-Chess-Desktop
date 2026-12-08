@@ -137,7 +137,17 @@ if (DRY_RUN) {
   }
 
   // Marcar esta release como la mas reciente (no stable)
-  gh('api', '-X', 'PATCH', 'repos/' + REPO + '/releases/tags/' + tag, '--input', '{"prerelease": false, "make_latest": "true"}');
+  {
+    const rel = JSON.parse(gh('api', 'repos/' + REPO + '/releases/tags/' + tag));
+    // gh api --input lee de un FICHERO (o '-'); JSON inline no vale en Windows.
+    const tmp = require('os').tmpdir() + '/bchess-release-patch-' + process.pid + '.json';
+    fs.writeFileSync(tmp, '{"prerelease": false, "make_latest": "true"}', 'utf8');
+    try {
+      gh('api', '-X', 'PATCH', 'repos/' + REPO + '/releases/' + rel.id, '--input', tmp);
+    } finally {
+      try { fs.unlinkSync(tmp); } catch (e) {}
+    }
+  }
   log('release marcada como latest');
 
   console.log('\n== 5. Borrado de releases y tags anteriores (conservando version stable) ==');
