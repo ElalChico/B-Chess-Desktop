@@ -4015,8 +4015,10 @@
 
     // Navegación
     S.currentScreen = 'home';
-    $('#btn-play-ai').addEventListener('click', function () { S.setupFromGame = false; renderSetupDifficulty(); setScreen('setup'); });
-    $('#btn-play-online').addEventListener('click', function () { setScreen('online'); });
+    var playBotBtn = $('#btn-play-bot') || $('#btn-play-ai');
+    if (playBotBtn) playBotBtn.addEventListener('click', function () { S.setupFromGame = false; renderSetupDifficulty(); setScreen('setup'); });
+    var playOnlineBtn = $('#btn-play-online-home') || $('#btn-play-online');
+    if (playOnlineBtn) playOnlineBtn.addEventListener('click', function () { setScreen('online'); });
     var topProfile = $('#btn-top-profile');
     if (topProfile) topProfile.addEventListener('click', function () { setScreen('profile'); BCHESS_PROFILE.refreshProfile(); });
     // Mostrar presentación solo una vez
