@@ -1334,7 +1334,10 @@
         <section id="screen-history" class="screen" data-dev="screen-history">
           <div class="history-header">
             <h2 class="screen-title" data-dev="history-title">Historial</h2>
-            <span id="history-count" class="muted" data-dev="history-count">0 partidas</span>
+            <div class="history-header-meta">
+              <span id="history-count" class="muted" data-dev="history-count">0 partidas</span>
+              <button id="btn-history-view-stats" class="btn btn-small btn-secondary" data-dev="btn-history-view-stats">Ver estadísticas</button>
+            </div>
           </div>
           <div class="profile-filters" id="history-filters" data-dev="history-filters">
             <button data-f="all" class="selected">Todas</button>
@@ -1783,7 +1786,7 @@
       var btnAbout = document.getElementById('btn-about-developer');
       var btnAboutBack = document.getElementById('btn-about-back');
       var screenSettings = document.getElementById('screen-settings');
-      var screenAbout = document.getElementbyId('screen-about');
+      var screenAbout = document.getElementById('screen-about');
       var settingsTabs = document.querySelectorAll('[data-settings-view]');
       var btnSettingsGeneral = document.getElementById('btn-settings-general-from-devs');
 

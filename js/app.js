@@ -445,7 +445,7 @@
   // ================= Barra lateral =================
   var RAIL_KEY = 'bchess-v2-rail';
   var RAIL_BROADCAST_SEEN_KEY = 'bchess-v2-rail-broadcast-seen';
-  var RAIL_DEFAULT = ['home', 'profile', 'online', 'broadcast', 'ai', 'board', 'history', 'stats', 'settings'];
+  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'stats', 'tournament', 'settings'];
 
   var RAIL_CATALOG = [
     { id: 'home', label: 'Inicio', svg: '<path d="M4 11l8-7 8 7M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
@@ -4159,6 +4159,14 @@
       // Si se llegó a setup desde la partida (engranaje "Configurar IA"),
       // Volver regresa a la partida. Si no, el botón está oculto (defensa extra).
       if (S.setupFromGame) setScreen('game'); else setScreen('home');
+    });
+    // Fusión Historial + Estadísticas: el botón "Ver estadísticas" vive en la ventana de Historial
+    var btnHistoryViewStats = document.getElementById('btn-history-view-stats');
+    if (btnHistoryViewStats) btnHistoryViewStats.addEventListener('click', function () {
+      setScreen('profile');
+      BCHESS_PROFILE.refreshProfile();
+      var statsTab = document.getElementById('profile-tab-stats');
+      if (statsTab) statsTab.click();
     });
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
     $('#btn-settings-back').addEventListener('click', function () { setScreen('home'); });

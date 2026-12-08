@@ -1869,6 +1869,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .rail-edit { max-width: 430px; text-align: left; }
 
 .history-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.history-header-meta { display: flex; align-items: center; gap: 12px; }
 
 /* ===== Responsive ===== */
 @media (max-width: 1100px) {
