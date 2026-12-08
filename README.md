@@ -34,6 +34,7 @@
 - **Sonido de jugada ilegal**: al intentar un movimiento inválido (en partida, premove o explorar) suena el efecto de error.
 - **Transporte sólido**: el botón P2P/LAN ya no reacciona al pasar el mouse como un botón; se enciende en verde solo cuando la conexión está activa.
 - **Panel de transmisión sin repeticiones**: se quitó el encabezado interno duplicado (título/subtítulo/icono); queda la píldora de estado y el título de la ventana que lo contiene.
+- **Color basado en ELO**: en la primera partida, el jugador con más ELO empieza con blancas. En partidas posteriores, el color se asigna al azar.
 
 ## Novedades en v2.3.0
 
