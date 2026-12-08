@@ -2,6 +2,19 @@
 
 <img src="assets/img/logo.png" alt="Logo de B-Chess" width="120" />
 
+> **Proyecto de código abierto (open source)** — bajo licencia MIT. Puedes ver el código, compilarlo tú mismo, reportar errores y aportar mejoras en este repositorio. Sin cuentas, sin rastreo y sin sorpresas: tus datos quedan en tu equipo.
+
+```text
+$ b-chess --info
+app......... B-Chess Desktop v2.3.1
+autor....... Elal Chico (s4møth)
+licencia.... MIT · código abierto
+plataforma.. Windows (.exe) · Web/PWA
+motor....... Stockfish local + Lichess Cloud
+red......... P2P (Internet) · LAN solo .exe
+datos....... 100% locales en tu equipo
+```
+
 **B-Chess**: el mismo motor y las mismas piezas en dos versiones: **APK para Android** (con Bluetooth) y **Desktop para Windows** (esta aplicación). Son la misma app, adaptada a cada plataforma.
 
 > El repositorio del APK (versión móvil con Bluetooth) es [ElalChico/B-Chess](https://github.com/ElalChico/B-Chess).  
@@ -228,7 +241,7 @@ B-Chess es una aplicación para jugar ajedrez principalmente **por P2P (Internet
 - **Premove** — encadena jugadas por adelantado como en Lichess. **Ilimitado** (sin límite de 4-5 jugadas), se cancela al hacer clic fuera del tablero y se cancela automáticamente si el rival te deja en jaque. **Full Premove** mueve la pieza de verdad, permite comer y volver a mover la misma pieza y encimar sobre piezas propias; **GM-200** es el modo clásico con marcas rojas.
 - **Relojes** con autoridad del anfitrión y sincronización por red.
 - **Privacidad en línea** — eliges qué compartes con el rival: foto, identidad (@handle/nombre), estadísticas G/E/P e historial de partidas. Todo viene activado por defecto.
-- **Actualizaciones automáticas** — como en el APK: la app comprueba cada release y se actualiza sola, **reemplazando la instalación anterior** (sin copias viejas ocupando espacio).
+- **Tu app, siempre al día** — tus partidas, ajustes y perfil se conservan entre versiones.
 - **Icono Stockfish** propio como avatar del rival vs IA; fotos y usernames en tablero y fin de partida.
 - **Historial** con vistas Tarjetas / Compacta / Lista.
 - **Importar historial** desde B-Chess Desktop / APK / PWA, **GM-3000** y **GM-2000** (JSON o PGN, con archivo, pegado o nuestro formato) y **duplicados detectados**.

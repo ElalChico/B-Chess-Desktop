@@ -469,7 +469,7 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   color: var(--muted); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s;
 }
 .seg button:hover { background: var(--panel-4); color: var(--text); }
-.seg button.selected { background: var(--ok-dim); border-color: var(--ok); color: var(--ok-strong); }
+.seg button.selected { background: #2fd36f !important; border-color: #2fd36f !important; color: #04160c !important; font-weight: 800; box-shadow: 0 0 0 1px #2fd36f; }
 
 .range { width: 100%; accent-color: var(--ok); -webkit-appearance: none; height: 6px; border-radius: 3px; background: #2a2d36; outline: none; cursor: pointer; } .range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); cursor: pointer; border: 2px solid #14161c; box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .15s, box-shadow .15s; } .range::-webkit-slider-thumb:hover { transform: scale(1.15); box-shadow: 0 3px 8px rgba(111,174,143,.35); } .range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--ok); cursor: pointer; border: 2px solid #14161c; }
 .volume-row { display: flex; align-items: center; gap: 12px; }
@@ -489,6 +489,10 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
     inset 0 0 0 1px #000000;
 }
 .toggle.on { border-color: #cfa64f; color: #e3c071; background: #101012; }
+/* El toggle nunca muestra texto: solo píldora + perilla (sin palabras detrás) */
+.toggle { font-size: 0 !important; line-height: 0 !important; color: transparent !important; flex: 0 0 auto !important; }
+.privacy-row .privacy-text { flex: 1 1 auto; min-width: 0; }
+.privacy-row .privacy-sub { overflow-wrap: anywhere; }
 
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 10px 0; font-size: 12px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
@@ -1925,13 +1929,13 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   .rail-btn { width: 46px; height: 46px; min-width: 46px; min-height: 46px; }
 }
 
-/* ===== Scrollbar ultra-fina ===== */
-*::-webkit-scrollbar { width: 4px; height: 4px; }
+/* ===== Scrollbar ultra-fina (casi invisible en reposo) ===== */
+*::-webkit-scrollbar { width: 3px; height: 3px; }
 *::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; border: none; }
-*::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+*::-webkit-scrollbar-thumb { background: rgba(255,255,255,.07); border-radius: 2px; border: none; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.22); }
 *::-webkit-scrollbar-corner { background: transparent; }
-* { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.08) transparent; }
 
 /* ===== Home: bienvenida centrada y estilizada ===== */
 #screen-home.active {
@@ -2287,9 +2291,9 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   width: 100%; max-width: 360px; height: auto;
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   padding: 6px 14px 8px;
-  background: radial-gradient(ellipse at 50% 30%, rgba(224,82,82,.24), rgba(24,12,12,.6) 70%);
-  border: 1px solid #6b2925; border-radius: 12px;
-  box-shadow: 0 0 40px rgba(224,82,82,.16) inset;
+  background: #000000;
+  border: none; border-radius: 0;
+  box-shadow: none;
 }
 .end-mate-alert.hidden { display: none; }
 .end-mate-alert .mt-root { display: grid; place-items: center; gap: 1px; padding: 0; width: 100%; }
@@ -2534,9 +2538,10 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 @keyframes end-overlay-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Colores por resultado en el modal */
-.end-modal.outcome-win  { border-color: #2fd36f !important; }
-.end-modal.outcome-loss { border-color: #ff3b3b !important; }
-.end-modal.outcome-draw { border-color: #cfa64f !important; }
+/* Sin marco de color por resultado: el modal queda limpio sobre fondo negro */
+.end-modal.outcome-win  { border-color: var(--line-2) !important; }
+.end-modal.outcome-loss { border-color: var(--line-2) !important; }
+.end-modal.outcome-draw { border-color: var(--line-2) !important; }
 
 /* Distintivo de resultado: barra sólida, sin degradados ni brillos */
 .end-badge {
@@ -3689,8 +3694,8 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   font-family: 'JetBrains Mono', Consolas, monospace;
  font-size: 11px;
  line-height: 1.5;
- color: var(--text);
- background: #0a0a0b;
+ color: #d9ffe2;
+ background: #000000;
  padding: 12px;
  max-height: 300px;
  overflow-y: auto;
@@ -3703,13 +3708,14 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-console-line:hover { background: rgba(255,255,255,.03); }
 .update-console-time { color: var(--muted); margin-right: 8px; font-weight: 600; }
 .update-console-level { display: inline-block; width: 50px; font-weight: 700; font-size: 10px; padding: 1px 4px; border-radius: 3px; margin-right: 8px; }
-.update-console-level.info { background: rgba(143,182,216,.2); color: var(--accent-strong); }
-.update-console-level.warn { background: rgba(201,162,39,.2); color: var(--warn); }
-.update-console-level.error { background: rgba(179,90,80,.2); color: #ffb3ab; }
-.update-console-level.debug { background: rgba(155,186,216,.2); color: var(--accent); }
-.update-console-level.download { background: rgba(111,174,143,.2); color: var(--ok-strong); }
-.update-console-level.install { background: rgba(111,174,143,.3); color: var(--ok-strong); font-weight: 800; }
-.update-console-msg { color: var(--text); }
+.update-console-level.info { background: #00e676; color: #000000; }
+.update-console-level.warn { background: #ffea00; color: #000000; }
+.update-console-level.error { background: #ff1744; color: #ffffff; }
+.update-console-level.debug { background: #263238; color: #69f0ae; }
+.update-console-level.download { background: #00e676; color: #000000; }
+.update-console-level.install { background: #2fd36f; color: #000000; font-weight: 800; }
+.update-console-msg { color: #d9ffe2; }
+.update-console-line.level-error .update-console-msg { color: #ff8a80; font-weight: 700; }
 
 /* ===== Búsqueda de actualizaciones con animación real ===== */
 .update-check-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
@@ -4664,12 +4670,12 @@ html.low-power .board-frame { box-shadow: none !important; }
 #screen-setup .setup-color-row button .setup-color-sub { color: #a9b4bf; }
 #screen-setup .setup-color-row button:hover { background: #46525f !important; color: #ffffff; border-color: #6f7d8c; }
 #screen-setup .setup-color-row button.selected {
-  background: #4a5a68 !important;
-  color: #ffffff;
-  border-color: #cfa64f;
-  box-shadow: inset 0 0 0 1px rgba(207,166,79,.4);
+  background: #2fd36f !important;
+  color: #04160c !important;
+  border-color: #2fd36f !important;
+  box-shadow: 0 0 0 2px rgba(47,211,111,.55);
 }
-#screen-setup .setup-color-row button.selected .setup-color-sub { color: #d5dee6; }
+#screen-setup .setup-color-row button.selected .setup-color-sub { color: #14532d !important; }
 #screen-setup .setup-color-glyph { width: 30px; height: 30px; }
 #screen-setup .setup-color-glyph svg { width: 24px; height: 24px; }
 #screen-setup .setup-color-piece { width: 30px; height: 30px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
@@ -5071,3 +5077,77 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
   order: 99 !important;
   grid-column: 1 / -1;
 }
+
+/* ===== Respuesta inmediata: menos retraso percibido en botones/toggles ===== */
+.btn, .toggle, .seg button, .rail-btn, .clock-chip, .media-station, .media-tab {
+  transition-duration: .05s !important;
+}
+.toggle::after { transition-duration: .05s !important; }
+
+/* ===== Multimedia (radio + mix de YouTube) ===== */
+.media-sub { margin-bottom: 10px; }
+.media-tabs { display: flex; gap: 8px; margin: 6px 0 14px; }
+.media-tab {
+  padding: 10px 18px; border-radius: 10px; cursor: pointer;
+  background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted);
+  font-family: var(--font-body); font-size: 13px; font-weight: 700;
+}
+.media-tab.selected { background: #2fd36f !important; border-color: #2fd36f !important; color: #04160c !important; }
+.media-pane.hidden, .media-yt-frame.hidden { display: none !important; }
+.media-stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.media-station {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
+  padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text);
+  font-family: var(--font-body);
+}
+.media-station:hover { border-color: var(--ok); }
+.media-station.active { border-color: #2fd36f; background: #102116; box-shadow: 0 0 0 1px #2fd36f; }
+.media-station-name { font-weight: 800; font-size: 13px; }
+.media-station-genre { font-size: 11px; color: var(--muted); }
+.media-radio-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.media-volume-label { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.media-volume { width: 160px; }
+.media-custom-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.media-url-input { flex: 1 1 280px; min-width: 0; }
+.media-status { min-height: 18px; }
+.media-hint { margin-bottom: 10px; }
+.media-yt-empty { padding: 18px; border: 1px dashed var(--line-2); border-radius: 12px; text-align: center; }
+.media-yt-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line-2); border-radius: 12px; background: #000; }
+
+/* ===== Torneo: vista previa de formato + ayuda de participantes ===== */
+.tourney-type-preview {
+  margin-top: 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted);
+}
+.tourney-preview-title { color: var(--text); font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+.tourney-preview-desc { font-size: 12px; margin-bottom: 8px; }
+.tourney-preview-diagram { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tourney-preview-diagram span {
+  padding: 6px 12px; border-radius: 8px; background: var(--panel-4); border: 1px solid var(--line-2);
+  color: var(--text); font-weight: 800; font-size: 12px; font-family: var(--font-mono);
+}
+.tourney-preview-note { font-size: 11px; margin-top: 8px; }
+.tourney-how { margin: 4px 0 12px; line-height: 1.55; }
+
+/* ===== Modal de fin: opciones secundarias agrupadas (sin scroll) ===== */
+.end-more-menu { width: 100%; margin-top: 8px; }
+.end-more-menu > summary {
+  cursor: pointer; list-style: none; text-align: center; user-select: none;
+  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-2);
+  background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 12px;
+}
+.end-more-menu > summary::-webkit-details-marker { display: none; }
+.end-more-menu > summary:hover { color: var(--text); border-color: var(--ok); }
+.end-more-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+/* ===== About: datos técnicos estilo terminal ===== */
+.about-terminal {
+  margin: 0; padding: 14px 16px; border-radius: 12px; background: #000000;
+  border: 1px solid #14532d; color: #d9ffe2;
+  font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; line-height: 1.7;
+  overflow-x: auto; white-space: pre;
+}
+.about-terminal .at-prompt { color: #00e676; font-weight: 800; }
+.about-terminal .at-key { color: #69f0ae; }
+.about-terminal .at-cursor { color: #00e676; animation: about-blink 1s steps(1) infinite; }
+@keyframes about-blink { 50% { opacity: 0; } }

@@ -36,7 +36,11 @@ window.BCHESS_PROFILE = (function () {
     var name = 'Jugador';
     try {
       var raw = localStorage.getItem('bchess-v2-settings');
-      if (raw) name = (JSON.parse(raw).name || 'Jugador');
+      if (raw) {
+        var savedName = (JSON.parse(raw).name || 'Jugador');
+        // Semilla antigua del desarrollador: no es un nombre elegido por el usuario.
+        if (String(savedName).toLowerCase() !== 'elal_chico') name = savedName;
+      }
     } catch (e) {}
     var handle = cleanHandle(name) || 'jugador';
     return {
@@ -55,6 +59,8 @@ window.BCHESS_PROFILE = (function () {
         var p = JSON.parse(raw);
         var handle = cleanHandle(p.handle || '');
         if (!handle && p.name) handle = cleanHandle(p.name);
+        // Si el único nombre guardado es la semilla antigua, se descarta.
+        if (handle && handle.toLowerCase() === 'elal_chico' && !p.bio && !p.avatar) handle = '';
         if (handle) base.handle = handle;
         base.name = nameFromHandle(handle || base.handle);
         base.bio = p.bio || '';

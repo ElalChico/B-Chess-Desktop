@@ -807,8 +807,8 @@
   width: 180px !important;
   height: 180px !important;
   border: 1px solid #71674f !important;
-  border-radius: 10px !important;
-  clip-path: none !important;
+  border-radius: 50% !important;
+  clip-path: circle(50%) !important;
   background-color: #292722 !important;
   background-size: cover !important;
   background-position: center !important;

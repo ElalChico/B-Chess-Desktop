@@ -66,7 +66,7 @@
               </div>
               <img class="home-logo" src="assets/img/logo.png" alt="B-Chess" data-dev="home-logo">
               <h1 class="home-title" data-dev="home-title">B-CHESS</h1>
-              <p class="home-tagline">Ajedrez en el navegador, contra la IA o con un amigo.</p>
+              <p class="home-tagline">Juega en línea con amigos, sigue transmisiones en vivo y organiza torneos — tu historial siempre contigo.</p>
             </div>
           </div>
           </section>
@@ -165,6 +165,20 @@
               <input id="difficulty" class="range" type="range" min="1" max="10" value="5">
               <div class="setup-range-marks" aria-hidden="true"><span>1 · Fácil</span><span>10 · Máxima</span></div>
               <div class="text-ok" id="difficulty-streak" data-dev="difficulty-streak">Racha vs IA: 0/6 — gana 6 seguidas y sube un peldaño</div>
+            </div>
+            <div class="setup-card" data-dev="setup-engine">
+              <div class="setup-card-head">
+                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                <span class="setup-card-title">Motor de IA</span>
+              </div>
+              <div class="seg" id="seg-engine-source-setup" data-dev="seg-engine-source-setup" role="group" aria-label="Motor de IA">
+                <button data-v="local" class="selected">Stockfish local</button>
+                <button data-v="cloud">Lichess Cloud</button>
+                <button data-v="auto">Automático</button>
+              </div>
+              <div id="engine-info-setup" class="engine-info muted" style="font-size:12px;line-height:1.5;margin-top:6px;">
+                Stockfish lite incluido: fuerza real ≈400–2100 Elo según la dificultad. Lichess Cloud (gratis, sin cuenta): ≈3000+ Elo.
+              </div>
             </div>
             <div class="setup-card" data-dev="setup-speed">
               <div class="setup-card-head">
@@ -832,6 +846,7 @@
                     <p class="text-info" style="font-size:12px;">Contraseña activa. <button id="btn-history-password-change" class="btn btn-small btn-ghost" style="margin-left:8px;">Cambiar</button> <button id="btn-history-password-remove" class="btn btn-small btn-ghost" style="margin-left:4px;">Eliminar</button></p>
                   </div>
                 </div>
+                <button id="btn-open-multimedia-from-devs" class="btn btn-ghost" type="button">Abrir Multimedia (radio / mix)</button>
                 <button id="btn-settings-general-from-devs" class="btn btn-ghost" type="button">Ajustes generales</button>
                 <button id="btn-settings-back" class="btn btn-ghost" data-dev="btn-settings-back">Volver al inicio</button>
               </div>
@@ -868,7 +883,8 @@
                     <li>P2P con código de sala y conexión LAN</li>
                     <li>Historial local con ELO Glicko-2</li>
                     <li>Transmisión en vivo con visor para espectadores</li>
-                    <li>Auto-actualización vía GitHub Releases</li>
+                    <li>Multimedia integrada: radio en vivo y tu mix de YouTube</li>
+                    <li>Código abierto: revisa, compila y aporta en GitHub</li>
                     <li>22 temas de tablero y 16 sets de piezas</li>
                     <li>Privacidad configurable en partidas online</li>
                   </ul>
@@ -889,6 +905,18 @@
                       Releases
                     </a>
                   </div>
+                </div>
+                <div class="about-section">
+                  <h3 class="about-section-title">Datos técnicos</h3>
+                  <pre class="about-terminal" aria-label="Datos técnicos estilo terminal"><code><span class="at-prompt">$</span> b-chess --info
+<span class="at-key">app.........</span> B-Chess Desktop v2.3.1
+<span class="at-key">autor.......</span> Elal Chico (s4møth)
+<span class="at-key">licencia....</span> código abierto — repo público en GitHub
+<span class="at-key">plataforma..</span> Windows (.exe) · Web/PWA
+<span class="at-key">motor.......</span> Stockfish local + Lichess Cloud
+<span class="at-key">red.........</span> P2P (Internet) · LAN solo .exe
+<span class="at-key">datos.......</span> 100% locales en tu equipo (historial, perfil)
+<span class="at-prompt">$</span> <span class="at-cursor">▊</span></code></pre>
                 </div>
                 <div class="about-section">
                   <h3 class="about-section-title">Versión</h3>
@@ -1133,6 +1161,9 @@
                     <span class="end-option-sub" id="btn-next-tournament-sub">Partida N+1 · color alternado</span>
                   </span>
                 </button>
+                <details class="end-more-menu" id="end-more-menu" data-dev="end-more-menu">
+                  <summary>Más opciones</summary>
+                  <div class="end-more-body">
                 <button class="end-option" id="btn-replay-pgn" data-dev="btn-replay-pgn">
                   <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
                   <span class="end-option-text">
@@ -1147,6 +1178,8 @@
                     <span class="end-option-sub" id="btn-back-room-sub">Continuar en el lobby del rival</span>
                   </span>
                 </button>
+                  </div>
+                </details>
               </div>
               <!-- ===== Menú expansible de análisis (solo al finalizar la partida) ===== -->
               <div class="end-analysis-row">
@@ -1368,6 +1401,38 @@
           <div id="broadcast-window-body" class="broadcast-window-body"></div>
           <button id="btn-broadcast-window-back" class="btn btn-ghost" data-dev="btn-broadcast-window-back">Volver al inicio</button>
         </section>
+        <!-- ============ MULTIMEDIA (radio + mix de YouTube) ============ -->
+        <section id="screen-multimedia" class="screen" data-dev="screen-multimedia">
+          <h2 class="screen-title" data-dev="multimedia-title">Multimedia</h2>
+          <p class="muted media-sub">Radio en vivo mientras juegas y tu propio mix de YouTube, sin salir de B-Chess.</p>
+          <div class="media-tabs" role="tablist" aria-label="Multimedia">
+            <button class="media-tab selected" type="button" role="tab" aria-selected="true" data-media-tab="radio" data-dev="media-tab-radio">Radio</button>
+            <button class="media-tab" type="button" role="tab" aria-selected="false" data-media-tab="youtube" data-dev="media-tab-youtube">Mix de YouTube</button>
+          </div>
+          <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
+            <div id="media-stations" class="media-stations"></div>
+            <div class="media-radio-controls">
+              <button id="btn-media-radio-toggle" class="btn btn-primary" type="button">▶ Escuchar</button>
+              <label class="media-volume-label" for="media-volume">Volumen <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
+            </div>
+            <div class="media-custom-row">
+              <input id="media-radio-url" class="text-input media-url-input" type="url" placeholder="URL directa de tu emisora (https://…mp3)" spellcheck="false">
+              <button id="btn-media-radio-custom" class="btn btn-ghost" type="button">Sintonizar</button>
+            </div>
+            <p id="media-radio-status" class="muted media-status" role="status"></p>
+          </div>
+          <div id="media-pane-youtube" class="media-pane hidden" data-dev="media-pane-youtube">
+            <div class="media-custom-row">
+              <input id="media-yt-input" class="text-input media-url-input" type="text" placeholder="Pega el enlace, el ID del video o de tu mix (list=…)" spellcheck="false">
+              <button id="btn-media-yt-play" class="btn btn-primary" type="button">Reproducir</button>
+              <button id="btn-media-yt-stop" class="btn btn-ghost" type="button">Detener</button>
+            </div>
+            <p class="muted media-hint">Copia el enlace desde YouTube (compartir) o el ID de tu lista de reproducción. Tu mix se recuerda en este equipo.</p>
+            <div id="media-yt-empty" class="media-yt-empty muted">Todavía no hay nada sonando. Pega un enlace arriba y pulsa «Reproducir».</div>
+            <iframe id="media-yt-frame" class="media-yt-frame hidden" title="Mix de YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+          <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>
+        </section>
         <!-- ============ TORNEO ============ -->
         <section id="screen-tournament" class="screen" data-dev="screen-tournament">
           <div class="tournament-container">
@@ -1390,6 +1455,7 @@
                       <option value="double_elimination">Llave doble</option>
                       <option value="custom">Personalizado</option>
                     </select>
+                    <div id="tourney-type-preview" class="tourney-type-preview muted" aria-live="polite"></div>
                   </div>
                   <div class="form-row">
                     <label class="form-label">Máx. jugadores</label>
@@ -1410,14 +1476,15 @@
                   <button id="tourney-cancel-btn" class="btn btn-ghost" data-dev="tourney-cancel-btn">Cancelar</button>
                 </div>
               </section>
-              <section id="tourney-participants" class="tournament-participants hidden" data-dev="tourney-participants">
-                <h3>Participantes (${maxPlayers})</h3>
-                <div id="tourney-participant-list">
-                  <!-- Participants will be injected here -->
-                </div>
+              <section id="tourney-participants" class="tournament-participants" data-dev="tourney-participants">
+                <h3>Participantes</h3>
+                <p class="muted tourney-how">Agrega a cada jugador <b>antes</b> de crear el torneo. En local escribe sus nombres. Para jugar a distancia, crea el torneo y comparte el código: cada rival entra desde <b>Conexión → Unirse</b> con su nombre, y tú lo sumas aquí con ese nombre.</p>
                 <div id="tourney-add-participant">
                   <input type="text" id="tourney-new-player" placeholder="Nombre del jugador...">
                   <button id="tourney-add-player-btn" class="btn btn-small btn-primary">Añadir</button>
+                </div>
+                <div id="tourney-participant-list">
+                  <!-- Participants will be injected here -->
                 </div>
               </section>
               <section id="tourney-bracket" class="tournament-bracket hidden" data-dev="tourney-bracket">
