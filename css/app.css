@@ -124,6 +124,62 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   height: 48px;
   flex: 0 0 48px;
   box-sizing: border-box;
+  /* Posicionamiento relativo para que los hijos (perfil) puedan apilarse
+     por encima del chrome de sistema Windows (altas z-index). */
+  position: relative;
+  z-index: 100;
+}
+
+/* --- Franja visual que indica que el perfil está "sobre" el área de sistema ---
+    Se coloca como pseudo-elemento después de la barra para crear un "bumper" visual
+    que separa el perfil de los botones de ventana de Windows. */
+#top-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px; /* altura de la franja: suficiente para que el perfil no se superponga */
+  background: transparent; /* transparente para no afectar layout, solo visual */
+  z-index: 5;
+}
+
+/* Perfil del top-bar: aseguramos z-index alto y posición clara */
+.top-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  padding: 6px 16px 6px 8px;
+  border-radius: 999px;
+  color: var(--text);
+  font-family: var(--font-body);
+  transition: border-color .15s, background-color .15s;
+  position: relative;
+  z-index: 10; /* asegura que esté por encima del chrome de sistema */
+  cursor: pointer;
+}
+
+/* Efecto al pasar el mouse */
+.top-profile:hover {
+  border-color: var(--line-2);
+  background: var(--panel-3);
+}
+
+/* Línea divisoria pequeña bajo el perfil (opcional: da sensación de "elevación") */
+.top-profile::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -6px;
+  height: 12px;
+  background: var(--bg);
+  border-radius: 999px;
+  /* crea una pequeña sombra/bumper suave */
+  box-shadow: 0 2px 4px rgba(0,0,0,.15);
+  z-index: -1;
 }
 
 .brand { display: flex; align-items: center; gap: 8px; }
