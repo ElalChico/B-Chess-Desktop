@@ -43,6 +43,13 @@ body {
   font-family: var(--font-body);
   overflow: hidden;
   user-select: none;
+  /* Padding superior para compensar el title bar overlay de Electron (41px) */
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+/* En Electron, el contenido debe desplazarse hacia abajo para no taparse por el title bar */
+body[data-desktop] {
+  padding-top: 48px;
 }
 
 #app {
@@ -103,7 +110,7 @@ body {
 .icon-btn:hover { background: var(--panel-2); color: var(--text); }
 
 /* ===== Screens ===== */
-#screens { flex: 1; min-width: 0; overflow: hidden; padding: 16px 18px 24px 24px; margin-left: 60px; }
+#screens { flex: 1; min-width: 0; overflow: hidden; padding: 16px 18px 24px 24px; margin-left: 60px; margin-top: 48px; }
 #screens::-webkit-scrollbar { width: 4px; }
 #screens::-webkit-scrollbar-track { background: transparent; }
 #screens::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }

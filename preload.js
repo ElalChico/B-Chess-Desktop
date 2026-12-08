@@ -83,6 +83,11 @@ desktopApi.getVendorPath = function () {
   }
 };
 
+// Indicar que estamos en Electron para aplicar estilos de body
+if (typeof document !== 'undefined') {
+  document.body.setAttribute('data-desktop', 'true');
+}
+
 // Bridge del relay de transmision B3 (canal separado del juego).
 contextBridge.exposeInMainWorld('BCHESS_BROADCAST_NATIVE', {
   // Info del relay local (URLs ws/http para compartir con APK y web)
