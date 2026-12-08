@@ -996,6 +996,10 @@
                   <div id="game-status" class="game-status" data-dev="game-status"></div>
                   <span id="premove-indicator" class="premove-indicator hidden" data-dev="premove-indicator"></span>
                   
+                  <button id="btn-game-analysis" class="icon-small" title="Análisis de la partida" aria-label="Análisis de la partida" data-dev="btn-game-analysis">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                  </button>
+                  
                   <button id="btn-collapse-panel" class="icon-small" title="Ocultar panel de movimientos" aria-label="Ocultar panel de movimientos" data-dev="btn-collapse-panel">
                     <svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
@@ -1442,6 +1446,10 @@
             <div class="media-player-card" id="media-player-card" data-dev="media-player-card">
               <div class="media-cover" id="media-cover" aria-hidden="true">
                 <img id="media-cover-img" class="media-cover-img hidden" alt="">
+                <div class="media-cover-progress-wrap hidden" id="media-cover-progress-wrap" aria-label="Progreso de reproducción">
+                  <div class="media-cover-progress-bar" id="media-cover-progress-bar" style="width: 0%"></div>
+                  <div class="media-cover-progress-time" id="media-cover-progress-time">0:00 / 0:00</div>
+                </div>
                 <span class="media-cover-initial" id="media-cover-initial">B</span>
                 <span class="media-eq" id="media-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
               </div>

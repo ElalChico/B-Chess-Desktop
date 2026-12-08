@@ -2680,7 +2680,7 @@
     showToast('Partida detenida');
   }
 
-  function startAIGame() {
+      function startAIGame() {
     if (!ensureNoLiveGame()) return;
     if (S.aiMoveTimer) { clearTimeout(S.aiMoveTimer); S.aiMoveTimer = null; }
     aiRequestToken++;
@@ -2695,6 +2695,66 @@
     var apStart = $('#analysis-panel');
     if (apStart) apStart.classList.add('hidden'); // solo al terminar
     // El motor arranca al terminar la cuenta regresiva (launchCountdown)
+  }
+
+  // Modal de color para nueva partida vs IA
+  function showNewGameColorModal() {
+    var modal = $('#new-game-color-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'new-game-color-modal';
+      modal.className = 'modal';
+      modal.innerHTML = '<div class="modal-content" style="max-width:360px;">' +
+        '<div class="modal-header"><h3>Nueva partida vs IA</h3><button class="btn-end-close-top" onclick="this.closest(\'.modal\').classList.remove(\'show\')">✕</button></div>' +
+        '<div class="modal-body" style="padding:16px;">' +
+          '<p class="muted" style="margin-bottom:16px;">Elige tu color y si recordar esta preferencia.</p>' +
+          '<div class="setup-color-row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">' +
+            '<button type="button" class="color-btn" data-color="w" style="padding:10px;border-radius:8px;border:2px solid var(--line);background:var(--panel-2);cursor:pointer;">' +
+              '<img src="assets/pieces/lichess/cburnett/wk.svg" alt="" style="width:36px;height:36px;margin:0 auto 6px;display:block;"><span style="font-weight:700;font-size:13px;">Blancas</span><span style="font-size:11px;color:var(--muted);">Mueven primero</span>' +
+            '</button>' +
+            '<button type="button" class="color-btn" data-color="b" style="padding:10px;border-radius:8px;border:2px solid var(--line);background:var(--panel-2);cursor:pointer;">' +
+              '<img src="assets/pieces/lichess/cburnett/bk.svg" alt="" style="width:36px;height:36px;margin:0 auto 6px;display:block;"><span style="font-weight:700;font-size:13px;">Negras</span><span style="font-size:11px;color:var(--muted);">Responden</span>' +
+            '</button>' +
+            '<button type="button" class="color-btn" data-color="r" style="padding:10px;border-radius:8px;border:2px solid var(--line);background:var(--panel-2);cursor:pointer;">' +
+              '<svg viewBox="0 0 24 24" width="32" height="32" style="margin:0 auto 6px;display:block;" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>' +
+              '<span style="font-weight:700;font-size:13px;">Aleatorio</span><span style="font-size:11px;color:var(--muted);">Sorpresa</span>' +
+            '</button>' +
+          '</div>' +
+          '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;">' +
+            '<input type="checkbox" id="new-game-remember-color" style="accent-color:var(--ok);width:18px;height:18px;">' +
+            '<span>Recordar esta preferencia</span>' +
+          '</label>' +
+          '<div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end;">' +
+            '<button class="btn btn-ghost" onclick="this.closest(\'.modal\').classList.remove(\'show\')">Cancelar</button>' +
+            '<button class="btn btn-primary" id="btn-new-game-color-confirm">Empezar</button>' +
+          '</div>' +
+        '</div></div>';
+      document.body.appendChild(modal);
+    }
+    modal.classList.add('show');
+    var buttons = modal.querySelectorAll('.color-btn');
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        buttons.forEach(function (bb) { bb.classList.remove('selected'); bb.style.borderColor = 'var(--line)'; bb.style.background = 'var(--panel-2)'; });
+        b.classList.add('selected');
+        b.style.borderColor = 'var(--ok)';
+        b.style.background = 'var(--ok-bg)';
+      });
+    });
+    var confirmBtn = $('#btn-new-game-color-confirm');
+    if (confirmBtn) confirmBtn.onclick = function () {
+      var selected = modal.querySelector('.color-btn.selected');
+      var remember = $('#new-game-remember-color').checked;
+      if (!selected) { showToast('Elige un color'); return; }
+      var color = selected.getAttribute('data-color');
+      if (remember) { S.settings.colorAI = color; saveSettings(); }
+      modal.classList.remove('show');
+      if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
+      S.settings.colorAI = color;
+      saveSettings();
+      startAIGame();
+    };
+    modal.classList.add('show');
   }
 
   // ================= P2P =================
@@ -4458,6 +4518,22 @@
       var isCollapsed = !!(gameWrap && gameWrap.classList.contains('panel-collapsed'));
       setPanelCollapsed(!isCollapsed);
     });
+    // Botón de análisis en el panel de la partida
+    var analysisBtn = $('#btn-game-analysis');
+    if (analysisBtn) analysisBtn.addEventListener('click', function () {
+      if (S.game && S.game.history().length > 0) {
+        if (window.BCHESS_TOURNAMENT && window.BCHESS_TOURNAMENT.showAnalysis) {
+          window.BCHESS_TOURNAMENT.showAnalysis();
+        } else if (window.BCHESS_ENGINE && window.BCHESS_ENGINE.analyzePosition) {
+          var fen = S.game.fen();
+          window.BCHESS_ENGINE.analyzePosition(fen, { lichess: true }).then(function (result) {
+            if (result) showToast('Análisis completado: ' + (result.bestmove || 'sin mejor jugada'));
+          });
+        }
+      } else {
+        showToast('No hay jugadas para analizar');
+      }
+    });
 
     // Botón "Volver a configuración" contextual según modo de juego
     var backConfigBtn = $('#btn-back-config');
@@ -5393,7 +5469,11 @@
     $('#btn-resign').addEventListener('click', sendResign);
     $('#btn-offer-draw').addEventListener('click', sendDrawOffer);
     $('#btn-new-game').addEventListener('click', function () {
-      if (S.mode === 'ai') startAIGame(); else setScreen('home');
+      if (S.mode === 'ai') {
+        showNewGameColorModal();
+      } else {
+        setScreen('home');
+      }
     });
     // Modo explorar (mover ambas piezas respetando turno y legalidad)
     var btnExplore = $('#btn-explore');
@@ -6915,6 +6995,8 @@
       stopMixWatchdog();
       setSoundDetected(false);
       clearCoverThumb();
+      var wrap = $('media-cover-progress-wrap');
+      if (wrap) wrap.classList.add('hidden');
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
       if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); frame.classList.remove('is-audio-only'); }
@@ -6954,8 +7036,13 @@
     function applyMediaFx() {
       var card = $('media-player-card');
       var cover = $('media-cover');
+      var initial = $('media-cover-initial');
       if (card) { card.setAttribute('data-wave', mediaWave); card.setAttribute('data-theme', mediaTheme); }
       if (cover) cover.setAttribute('data-wave', mediaWave);
+      if (initial) {
+        var themeChars = { forest: '♜', midnight: '♝', sepia: '♞', coal: '♚' };
+        initial.textContent = themeChars[mediaTheme] || 'B';
+      }
       var wSel = $('media-wave-type'); if (wSel) wSel.value = mediaWave;
       var tSel = $('media-theme-type'); if (tSel) tSel.value = mediaTheme;
     }
@@ -6981,12 +7068,33 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
       updateCoverVisibility();
+      updateProgressVisibility();
     }
     function updateCoverVisibility() {
       var img = $('media-cover-img');
       if (!img) return;
       var show = mediaView === 'cover' && !!img.getAttribute('src');
       img.classList.toggle('hidden', !show);
+    }
+    function updateProgressVisibility() {
+      var wrap = $('media-cover-progress-wrap');
+      if (!wrap) return;
+      var show = mediaView === 'cover' && mode === 'mix' && mixPlaying;
+      wrap.classList.toggle('hidden', !show);
+    }
+    function updateMixProgress(currentTime, duration) {
+      if (mode !== 'mix') return;
+      var bar = $('media-cover-progress-bar');
+      var timeEl = $('media-cover-progress-time');
+      var wrap = $('media-cover-progress-wrap');
+      if (!bar || !timeEl || !wrap) return;
+      var current = Math.max(0, Math.floor(currentTime || 0));
+      var total = Math.max(1, Math.floor(duration || 1));
+      var pct = Math.min(100, Math.max(0, (current / total) * 100));
+      bar.style.width = pct + '%';
+      var fmt = function (s) { var m = Math.floor(s / 60); var s = Math.floor(s % 60); return m + ':' + (s < 10 ? '0' : '') + s; };
+      timeEl.textContent = fmt(current) + ' / ' + fmt(total);
+      wrap.classList.remove('hidden');
     }
     function setMediaView(v) {
       mediaView = v === 'bars' ? 'bars' : 'cover';
@@ -7004,6 +7112,7 @@
         var src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg';
         if (img.getAttribute('src') !== src) img.src = src;
         updateCoverVisibility();
+        updateProgressVisibility();
       }
       if (title) {
         var t = $('media-now-title');
@@ -7045,6 +7154,10 @@
       if (data.event !== 'infoDelivery' || !data.info) return;
       if (data.info.video_id) showMixThumb(data.info.video_id, data.info.title);
       var state = data.info.playerState;
+      // Progress update from YouTube player
+      if (data.info.currentTime !== undefined && data.info.duration !== undefined) {
+        updateMixProgress(data.info.currentTime, data.info.duration);
+      }
       if (state !== lastMixState) {
         lastMixState = state;
         var stateName = state === 1 ? 'SONANDO' : state === 3 ? 'cargando' : state === 2 ? 'pausado' : state === 0 ? 'detenido' : ('estado ' + state);

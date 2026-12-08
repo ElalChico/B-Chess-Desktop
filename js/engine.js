@@ -24,9 +24,9 @@ window.BCHESS_ENGINE = (function () {
     { elo: 2300, label: 'Competitivo ≈2300',  blunder: 0,    eloOpt: 2200,  skill: 13, depth: 16, limit: true },
     // Niveles 8-10: SIN UCI_LimitStrength → Stockfish juega a su fuerza real máxima
     // (el lite topa ≈2100-2600 según hardware; para 3000+ usa Lichess Cloud).
-    { elo: 2600, label: 'Maestro (fuerza real)', blunder: 0,  eloOpt: null,  skill: 20, depth: 20, limit: false },
-    { elo: 2900, label: 'Gran Maestro (real)',   blunder: 0,  eloOpt: null,  skill: 20, depth: 22, limit: false },
-    { elo: 3190, label: 'Ultra (real + nube)',   blunder: 0,  eloOpt: null,  skill: 20, depth: 24, limit: false }
+    { elo: 2600, label: 'Maestro ≈2600', blunder: 0,  eloOpt: null,  skill: 20, depth: 20, limit: false },
+    { elo: 2900, label: 'Gran Maestro ≈2900',   blunder: 0,  eloOpt: null,  skill: 20, depth: 22, limit: false },
+    { elo: 3190, label: 'Ultra ≈3190',   blunder: 0,  eloOpt: null,  skill: 20, depth: 24, limit: false }
   ];
 
   var DEBUG = (function () {

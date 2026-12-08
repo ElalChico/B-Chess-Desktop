@@ -1797,7 +1797,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .edit-bio { resize: vertical; min-height: 52px; font-family: var(--font-body); }
 
 /* ===== Fin de partida ===== */
-.end-modal { width: min(94vw, 640px); }
+.end-modal { width: min(94vw, 720px); }
 .end-modal .modal-content { margin-left: 60px; }
 /* El .show vive en el overlay #end-modal (el contenido es .modal-content.end-modal) */
 #end-modal.show .modal-content { animation: end-pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
@@ -2354,13 +2354,16 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 #btn-close-end-modal { margin-left: auto; }
 
 /* ===== Opciones estilo APK (modal de fin) ===== */
-.end-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 6px; }
+.end-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; margin-top: 6px; }
+@media (max-width: 640px) {
+  .end-options { grid-template-columns: 1fr 1fr; gap: 6px; }
+}
 @media (max-width: 420px) {
   .end-options { grid-template-columns: 1fr; gap: 6px; }
 }
 .end-option {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-  width: 100%; padding: 8px 12px; border-radius: 10px;
+  width: 100%; padding: 6px 10px; border-radius: 8px;
   background: var(--panel-3); border: 1px solid var(--line-2); color: var(--text);
   font-family: var(--font-body); cursor: pointer; text-align: left;
   transition: background-color .15s, border-color .15s;
@@ -2369,8 +2372,8 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .end-option:hover { background: var(--panel-4); border-color: var(--ok); }
 .end-option:active { transform: scale(.99); }
 #btn-next-tournament { grid-column: 1 / -1; }
-.end-option-title { font-size: 12px; font-weight: 800; }
-.end-option-sub { font-size: 10px; color: var(--muted); }
+.end-option-title { font-size: 11px; font-weight: 800; }
+.end-option-sub { font-size: 9px; color: var(--muted); }
 .end-option-highlight { border-color: #c9b15a; background: #26200f; }
 .end-option-highlight .end-option-title { color: #ffe08a; }
 .end-option-highlight .end-option-sub { color: #b8a45e; }
@@ -3833,8 +3836,8 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
    SETUP vs IA: rediseño en tarjetas (misma lógica e IDs)
    ============================================================ */
 #screen-setup {
-  gap: 10px; max-width: 860px; margin: 0 auto; width: 100%;
-  padding: 16px 20px 14px;
+  gap: 6px; max-width: 860px; margin: 0 auto; width: 100%;
+  padding: 10px 16px 10px;
 }
 /* Solo debe mostrarse cuando está activa: #id gana sobre .screen{display:none} */
 #screen-setup.active { display: flex; flex-direction: column; }
@@ -3842,31 +3845,31 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .setup-hero .screen-title { font-size: 22px; letter-spacing: .4px; margin-bottom: 6px; }
 .setup-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .setup-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
 .setup-card {
   background: var(--panel-2); border: 1px solid var(--line);
-  border-radius: 12px; padding: 11px 14px;
+  border-radius: 10px; padding: 8px 12px;
 }
 .setup-card-head {
-  display: flex; align-items: center; gap: 9px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 7px; margin-bottom: 6px;
 }
 .setup-card-ico {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px; border-radius: 8px;
+  width: 22px; height: 22px; border-radius: 6px;
   background: var(--panel-3); border: 1px solid var(--line-2);
-  font-size: 14px; color: var(--accent-strong); flex: 0 0 auto;
+  font-size: 13px; color: var(--accent-strong); flex: 0 0 auto;
 }
-.setup-card-ico svg { width: 17px; height: 17px; display: block; }
+.setup-card-ico svg { width: 15px; height: 15px; display: block; }
 .setup-card-title {
-  font-size: 12px; font-weight: 700; letter-spacing: .8px;
+  font-size: 11px; font-weight: 700; letter-spacing: .6px;
   text-transform: uppercase; color: var(--muted);
 }
-.setup-card-title b { color: var(--text); margin-left: 6px; }
-.setup-card-sub { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
+.setup-card-title b { color: var(--text); margin-left: 4px; }
+.setup-card-sub { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 .setup-card-row {
   grid-column: 1 / -1; display: flex; align-items: center;
-  justify-content: space-between; gap: 18px;
+  justify-content: space-between; gap: 14px;
 }
 .setup-card-row > div:first-child { min-width: 0; }
 
@@ -3893,11 +3896,11 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .setup-color-sub { font-size: 10px; color: var(--muted); }
 
 /* Chips de reloj (el <select> real queda oculto como fuente de verdad) */
-.clock-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.clock-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .clock-chip {
   background: var(--panel-3); border: 1px solid var(--line-2); color: var(--muted);
-  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
-  padding: 6px 10px; border-radius: 8px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  padding: 4px 8px; border-radius: 6px; cursor: pointer;
   transition: border-color .15s, background-color .15s, color .15s;
 }
 .clock-chip:hover { border-color: var(--accent); color: var(--text); }
@@ -3931,9 +3934,9 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 #screen-setup .text-ok { font-size: 11px; margin-top: 6px; }
 
 /* Acciones finales: fijas abajo para que Empezar siempre se vea sin scroll */
-.setup-actions { display: flex; gap: 12px; margin-top: 2px; position: sticky; bottom: 0; z-index: 5; background: #000000; padding: 8px 0 2px; }
-.setup-actions .btn-big { flex: 1 1 auto; }
-.setup-actions .btn-ghost { flex: 0 0 auto; }
+.setup-actions { display: flex; gap: 8px; margin-top: 0; position: sticky; bottom: 0; z-index: 5; background: #000000; padding: 4px 0 0; }
+.setup-actions .btn-big { flex: 1 1 auto; padding: 10px 16px; font-size: 13px; }
+.setup-actions .btn-ghost { flex: 0 0 auto; padding: 10px 12px; font-size: 12px; }
 
 /* El select de velocidad dentro de su tarjeta - ancho fijo, sin desbordar */
 .setup-card .select {
@@ -5220,6 +5223,21 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-player-card { position: relative; }
 .media-cover-img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.media-cover-progress-wrap {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
+  background: rgba(0,0,0,.6); border-radius: 0 0 16px 16px; overflow: hidden;
+  display: flex; flex-direction: column; pointer-events: none;
+}
+.media-cover-progress-wrap.hidden { display: none !important; }
+.media-cover-progress-bar {
+  height: 100%; width: 0%; background: var(--media-accent, #7fb08c);
+  transition: width .1s linear; border-radius: 0 0 0 0;
+}
+.media-cover-progress-time {
+  position: absolute; bottom: 6px; right: 8px; font-size: 9px;
+  font-family: var(--font-mono); color: #fff; text-shadow: 0 1px 2px #000;
+  font-weight: 700; pointer-events: none;
 }
 .media-cover-img.hidden { display: none !important; }
 .media-view-toggle { display: inline-flex; gap: 6px; }
