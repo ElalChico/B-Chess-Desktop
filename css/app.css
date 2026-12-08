@@ -1865,10 +1865,37 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .home-actions {
   display: flex; flex-direction: row; gap: 12px;
   width: min(520px, 100%);
-  margin: 12px auto 0;
+  margin: 16px auto 0;
   justify-content: center;
   flex-wrap: wrap;
 }
+
+/* ===== Botones en el hero (arriba del título) ===== */
+.home-hero-actions {
+  display: flex; flex-direction: row; gap: 10px;
+  margin: 16px auto 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.home-hero-actions .home-act {
+  display: flex; flex-direction: row; align-items: center; justify-content: center;
+  gap: 8px; width: auto; min-width: 140px; height: 44px;
+  border-radius: 8px; cursor: pointer;
+  background: #101012; border: 1px solid #3a3a3c;
+  color: #e8e5df; font-family: var(--font-body);
+  transition: border-color .15s, background-color .15s;
+  padding: 8px 16px;
+}
+.home-hero-actions .home-act:hover { background: #17171a; border-color: #6fae8f; }
+.home-hero-actions .home-act:active { transform: scale(0.98); }
+.home-hero-actions .home-act svg { width: 20px; height: 20px; }
+.home-hero-actions .home-act-label { font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-align: center; color: #cfd3d8; }
+.home-hero-actions .home-act-bot { background: #101012; border: 1px solid #3a3a3c; }
+.home-hero-actions .home-act-bot svg { color: #6fae8f; }
+.home-hero-actions .home-act-bot .home-act-label { color: #6fae8f; }
+.home-hero-actions .home-act-online { background: #101012; border: 1px solid #3a3a3c; }
+.home-hero-actions .home-act-online svg { color: #8ab4f8; }
+.home-hero-actions .home-act-online .home-act-label { color: #8ab4f8; }
 .home-act {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 6px; width: 140px; height: 132px;
