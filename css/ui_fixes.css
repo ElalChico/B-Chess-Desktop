@@ -53,7 +53,9 @@
   gap: 8px;
   background: #000000;
   border: 1px solid #1d1e21;
-  padding: 6px 12px 6px 6px;
+  padding: 3px 12px 3px 5px;
+  height: 34px;
+  box-sizing: border-box;
   border-radius: 6px;
   cursor: pointer;
   color: #e6e6e6;
@@ -77,8 +79,8 @@
   transform: none;
 }
 .top-avatar {
-  width: 34px;
-  height: 34px;
+  width: 27px;
+  height: 27px;
   border-radius: 50%;
   background: #000000;
   border: 1px solid #2a2c31;
@@ -115,11 +117,12 @@
 
 /* ===== Top Profile Compact (home screen) - Classic Club Style ===== */
 .top-profile.compact {
-  padding: 8px 14px 8px 10px;
+  padding: 3px 12px 3px 5px;
   border-radius: 6px;
-  gap: 12px;
-  height: auto;
-  min-height: 44px;
+  gap: 8px;
+  height: 34px;
+  min-height: 34px;
+  box-sizing: border-box;
   background: #000000;
   border: 1px solid #1d1e21;
   box-shadow: none;
@@ -133,8 +136,8 @@
   pointer-events: none;
 }
 .top-profile.compact .top-avatar {
-  width: 38px;
-  height: 38px;
+  width: 27px;
+  height: 27px;
   font-size: 15px;
   border-width: 1px;
   border-color: #2a2c31;

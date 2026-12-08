@@ -114,7 +114,7 @@
     engineSource: 'local', engineDepth: 18,
       premoveStyle: 'full', aiProgressEnabled: true,
       colorAI: 'r', clockAI: '600+0', colorOnline: 'r', clockOnline: '300+0',
-      settingsVersion: 4, homeProfileSummary: true, historyCollapsed: false,
+      settingsVersion: 5, homeProfileSummary: true, historyCollapsed: false,
       premove: true,
       allowUndo: false,
       autoSaveBroadcastPgn: false,
@@ -123,7 +123,7 @@
       showCheck: true,
       showLastMove: true,
       lastMoveColor: 'yellow',
-      clockStyle: 'border',
+      clockStyle: 'fill',
       privacy: { sharePhoto: true, shareIdentity: true, shareStats: true, shareHistory: true }
     },
     game: null,
@@ -1454,6 +1454,19 @@
         toggleSaveDecision(!btnSaveDecision.classList.contains('on'));
       });
     }
+    // Las etiquetas laterales también son el interruptor (clic directo)
+    var lblSaveEl = $('#end-label-save');
+    var lblNoSaveEl = $('#end-label-nosave');
+    if (lblNoSaveEl && !lblNoSaveEl.dataset.bound) {
+      lblNoSaveEl.dataset.bound = '1';
+      lblNoSaveEl.style.cursor = 'pointer';
+      lblNoSaveEl.addEventListener('click', function () { toggleSaveDecision(false); });
+    }
+    if (lblSaveEl && !lblSaveEl.dataset.bound) {
+      lblSaveEl.dataset.bound = '1';
+      lblSaveEl.style.cursor = 'pointer';
+      lblSaveEl.addEventListener('click', function () { toggleSaveDecision(true); });
+    }
     if (textarea && !textarea.dataset.bound) {
       textarea.dataset.bound = '1';
       textarea.addEventListener('keydown', function (e) {
@@ -1477,26 +1490,30 @@
     var switchBtn = $('#toggle-save-decision');
     var addBtnDone = $('#btn-end-add-comment');
 
-    // Mostrar el cuadro para que se vea el mensaje de resultado
-    if (box) box.classList.remove('collapsed');
-
     if (!save) {
-      // "No guardar": sin campo de comentario. La decisión se puede revertir con el switch.
+      // "No guardar": el cuadro de guardado queda COLAPSADO (sin comentario ni
+      // avisos) para que las opciones de abajo sigan siempre visibles.
+      // La decisión se puede revertir con el switch.
       if (p) S.revivableGameResult = p;
       S.pendingGameResult = null;
-      if (box) { box.classList.remove('saved'); box.classList.add('skipped', 'decided'); }
+      if (box) { box.classList.remove('saved'); box.classList.add('collapsed', 'skipped', 'decided'); }
       if (textarea) { textarea.value = ''; textarea.classList.add('hidden'); }
       if (label) label.classList.add('hidden');
       if (actions) actions.classList.add('hidden');
+      var warningEl = $('#sgp-warning');
+      if (warningEl) warningEl.classList.add('hidden');
       if (status) {
-        status.className = 'end-save-status muted';
-        status.textContent = 'No se guardó en el historial ni afecta a tu ELO.';
+        status.className = 'end-save-status hidden';
+        status.textContent = '';
       }
       if (switchRow) switchRow.classList.remove('hidden');
       if (switchBtn) { switchBtn.classList.remove('on'); switchBtn.setAttribute('aria-checked', 'false'); }
-      if (addBtnDone) addBtnDone.setAttribute('disabled', 'disabled');
+      if (addBtnDone) { addBtnDone.setAttribute('disabled', 'disabled'); addBtnDone.setAttribute('aria-expanded', 'false'); }
       return;
     }
+
+    // Guardar: mostrar el cuadro para que se vea el mensaje de resultado
+    if (box) box.classList.remove('collapsed');
 
     // Guardar (decisión normal o reactivada con el switch)
     if (!p) p = S.revivableGameResult;
@@ -1538,7 +1555,11 @@
     if (on) {
       if (S.revivableGameResult) { S.pendingGameResult = S.revivableGameResult; S.revivableGameResult = null; }
       if (!S.pendingGameResult) return;
-      if (box) box.classList.remove('skipped', 'decided', 'saved');
+      if (box) box.classList.remove('collapsed', 'skipped', 'decided', 'saved');
+      var addBtnOn = $('#btn-end-add-comment');
+      if (addBtnOn) { addBtnOn.removeAttribute('disabled'); addBtnOn.setAttribute('aria-expanded', 'true'); }
+      var warnOn = $('#sgp-warning');
+      if (warnOn && (S.mode === 'ai' || S.mode === 'online')) warnOn.classList.remove('hidden');
       if (textarea) { textarea.classList.remove('hidden'); textarea.removeAttribute('readonly'); textarea.focus(); }
       if (label) label.classList.remove('hidden');
       if (actions) actions.classList.remove('hidden');
@@ -1927,10 +1948,10 @@
     // Solo actualizar clases si cambió el estado activo o umbrales
     if (usEl) {
       var usActive = turnUs;
-      var usClassKey = (usActive ? 'a' : '') + '|' + (usMs <= 10000 ? 'c' : usMs <= 30000 ? 'w' : 'n') + '|' + (S.settings.clockStyle || 'border');
+      var usClassKey = (usActive ? 'a' : '') + '|' + (usMs <= 10000 ? 'c' : usMs <= 30000 ? 'w' : 'n') + '|' + (S.settings.clockStyle || 'fill');
       if (clockCache.usClasses !== usClassKey) {
         usEl.classList.remove('active', 'warn', 'critical', 'lowtime', 'clock-fill', 'clock-minimal', 'clock-panel');
-        var style = S.settings.clockStyle || 'border';
+        var style = S.settings.clockStyle || 'fill';
         if (style !== 'border') usEl.classList.add('clock-' + style);
         if (S.timeMs) {
           if (usActive) usEl.classList.add('active');
@@ -1942,10 +1963,10 @@
     }
     if (themEl) {
       var themActive = !turnUs;
-      var themClassKey = (themActive ? 'a' : '') + '|' + (themMs <= 10000 ? 'c' : themMs <= 30000 ? 'w' : 'n') + '|' + (S.settings.clockStyle || 'border');
+      var themClassKey = (themActive ? 'a' : '') + '|' + (themMs <= 10000 ? 'c' : themMs <= 30000 ? 'w' : 'n') + '|' + (S.settings.clockStyle || 'fill');
       if (clockCache.themClasses !== themClassKey) {
         themEl.classList.remove('active', 'warn', 'critical', 'lowtime', 'clock-fill', 'clock-minimal', 'clock-panel');
-        var style = S.settings.clockStyle || 'border';
+        var style = S.settings.clockStyle || 'fill';
         if (style !== 'border') themEl.classList.add('clock-' + style);
         if (S.timeMs) {
           if (themActive) themEl.classList.add('active');
@@ -2280,13 +2301,25 @@
 
   function refreshEndModalForOnline() {
     // Sin jugadas no tiene sentido revisar el PGN ni analizar la partida
+    var noMovesEnd = !S.game || !S.game.history || S.game.history().length === 0;
     var replayBtn = $('#btn-replay-pgn');
     if (replayBtn) {
-      var noMoves = !S.game || !S.game.history || S.game.history().length === 0;
-      replayBtn.classList.toggle('disabled', noMoves);
-      replayBtn.disabled = noMoves;
-      replayBtn.title = noMoves ? 'Aún no hay jugadas para revisar' : 'Ver la partida completa';
+      replayBtn.classList.toggle('disabled', noMovesEnd);
+      replayBtn.disabled = noMovesEnd;
+      replayBtn.title = noMovesEnd ? 'Aún no hay jugadas para revisar' : 'Ver la partida completa';
     }
+    var endReplayBtn = $('#btn-end-replay');
+    if (endReplayBtn) {
+      endReplayBtn.disabled = noMovesEnd;
+      endReplayBtn.title = noMovesEnd ? 'Aún no hay jugadas para revisar' : 'Reproducir la partida completa';
+    }
+    ['btn-end-analysis', 'btn-end-openings'].forEach(function (aid) {
+      var ab = document.getElementById(aid);
+      if (ab) {
+        ab.disabled = noMovesEnd;
+        ab.title = noMovesEnd ? 'Aún no hay jugadas para analizar' : '';
+      }
+    });
     var nextBtn = $('#btn-next-tournament');
     var nextSub = $('#btn-next-tournament-sub');
     var backTitle = $('#btn-back-room-title');
@@ -2297,7 +2330,12 @@
     var isOnline = S.mode === 'online';
     backTitle.textContent = isOnline ? 'Volver a la sala' : 'Volver al menu';
     backSub.textContent = isOnline ? 'Continuar en el lobby del rival' : 'Salir y volver al inicio';
-    sameBtn.querySelector('.end-option-sub').textContent = isOnline ? 'Mismo color — misma cuenta' : 'Revancha vs IA — mismo color';
+    var rematchMode = S.settings.rematchColorMode || 'same';
+    document.querySelectorAll('[data-rematch-color]').forEach(function (x) {
+      x.classList.toggle('selected', x.getAttribute('data-rematch-color') === rematchMode);
+    });
+    var rematchLbl = rematchMode === 'opposite' ? 'Color opuesto' : (rematchMode === 'random' ? 'Color aleatorio' : 'Mismo color');
+    sameBtn.querySelector('.end-option-sub').textContent = (isOnline ? 'Revancha — ' : 'Revancha vs IA — ') + rematchLbl;
     randomBtn.querySelector('.end-option-title').textContent = isOnline ? 'Nuevo color' : 'Configurar partida';
     var randomSub = document.getElementById('btn-random-game-sub') || randomBtn.querySelector('.end-option-sub');
     randomSub.textContent = isOnline ? 'Aleatorio — siguiente partida' : 'Color, reloj y dificultad';
@@ -2383,6 +2421,7 @@
       startOnlineRematch(mode);                          // 'same' | 'random'
       return;
     }
+    if (mode === 'opposite') { S.settings.colorAI = S.localColor === 'w' ? 'b' : 'w'; saveSettings(); }
     if (mode === 'random') { S.settings.colorAI = Math.random() < 0.5 ? 'w' : 'b'; saveSettings(); }
     startAIGame();
   }
@@ -3268,6 +3307,9 @@
         // No es la primera partida: al azar
         newHostColor = Math.random() < 0.5 ? 'w' : 'b';
       }
+    } else if (mode === 'opposite') {
+      // Color opuesto al de la partida anterior (si no hay anterior, cae al rating abajo)
+      if (S.onlineLastHostColor) newHostColor = S.onlineLastHostColor === 'w' ? 'b' : 'w';
     } else if (mode === 'random') {
       newHostColor = Math.random() < 0.5 ? 'w' : 'b';
     } else if (!newHostColor) {
@@ -3571,7 +3613,7 @@
     syncSeg('#seg-color-online', S.settings.colorOnline);
     syncSeg('#seg-soundpack', S.settings.soundPack || 'gm');
     syncSeg('#seg-premove-style', (S.settings && S.settings.premoveStyle) || 'full');
-    syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'border');
+    syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'fill');
 
     var speedSel = $('#ai-speed');
     if (speedSel) speedSel.value = S.settings.aiSpeed || 'normal';
@@ -4820,6 +4862,16 @@
         refreshAnalysis();
       });
     });
+    // Con el análisis abierto, el botón de ocultar el panel queda desactivado
+    (function () {
+      var apEl = $('#analysis-panel');
+      if (!apEl) return;
+      apEl.addEventListener('toggle', function () {
+        var cb = $('#btn-collapse-panel');
+        if (cb) cb.disabled = !!apEl.open;
+        if (apEl.open) refreshAnalysis();
+      });
+    })();
 
     $('#btn-start-ai').addEventListener('click', function () {
       if (hasLiveGame()) { setScreen('game'); return; }
@@ -5071,7 +5123,26 @@
     $('#btn-accept-draw').addEventListener('click', function () { sendDrawResponse(true); });
     $('#btn-decline-draw').addEventListener('click', function () { sendDrawResponse(false); });
     var sameBtn = $('#btn-same-game');
-    if (sameBtn) sameBtn.addEventListener('click', function () { newGameFromCurrent('same'); });
+    if (sameBtn) sameBtn.addEventListener('click', function () {
+      newGameFromCurrent(S.settings.rematchColorMode || 'same');
+    });
+    // Selector de color de la revancha: mismo color | opuesto | aleatorio
+    document.querySelectorAll('[data-rematch-color]').forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var mode = b.getAttribute('data-rematch-color');
+        S.settings.rematchColorMode = mode;
+        saveSettings();
+        document.querySelectorAll('[data-rematch-color]').forEach(function (x) {
+          x.classList.toggle('selected', x === b);
+        });
+        var sub = sameBtn ? sameBtn.querySelector('.end-option-sub') : null;
+        if (sub) {
+          var lbl = mode === 'opposite' ? 'Color opuesto' : (mode === 'random' ? 'Color aleatorio' : 'Mismo color');
+          sub.textContent = (S.mode === 'online' ? 'Revancha — ' : 'Revancha vs IA — ') + lbl;
+        }
+      });
+    });
     var randomBtn = $('#btn-random-game');
     if (randomBtn) randomBtn.addEventListener('click', function () {
       // Reemplaza "Nuevo color": en partida vs IA abre la configuración de partida.
@@ -5088,6 +5159,8 @@
     if (nextTBtn) nextTBtn.addEventListener('click', function () { newGameFromCurrent('tournament'); });
     var replayBtn = $('#btn-replay-pgn');
     if (replayBtn) replayBtn.addEventListener('click', replayCurrentGame);
+    var endReplayBtn = $('#btn-end-replay');
+    if (endReplayBtn) endReplayBtn.addEventListener('click', replayCurrentGame);
     var backRoomBtn = $('#btn-back-room');
     if (backRoomBtn) backRoomBtn.addEventListener('click', function () {
       hideEndModal();
@@ -5303,6 +5376,11 @@
         if ((S.settings.settingsVersion || 1) < 4) {
           if (S.settings.premoveStyle !== 'gm200') S.settings.premoveStyle = 'full';
           S.settings.settingsVersion = 4;
+        }
+        // v5: el estilo de reloj predeterminado pasa a ser "Relleno" (fill)
+        if ((S.settings.settingsVersion || 1) < 5) {
+          if (S.settings.clockStyle === 'border') S.settings.clockStyle = 'fill';
+          S.settings.settingsVersion = 5;
         }
       }
     } catch (e) {}

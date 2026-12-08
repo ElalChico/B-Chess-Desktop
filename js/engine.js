@@ -317,7 +317,12 @@ window.BCHESS_ENGINE = (function () {
     }
 
     // auto / local: pedir local en paralelo con los datos de la API
-    var localP = localBestMove(fen, opts);
+    // En equipos débiles (Atom): la búsqueda local va acotada (dificultad <= 5)
+    // para no sobrecargar la CPU; las APIs solo son red, se mantienen.
+    var localOpts = LOW_POWER
+      ? Object.assign({}, opts, { difficulty: Math.min(difficultyClamped(opts), 5) })
+      : opts;
+    var localP = localBestMove(fen, localOpts);
     var apiP = Promise.allSettled([cloudEval(fen), lichessOpening(fen), lichessTablebase(fen)]);
     return Promise.all([localP, apiP]).then(function (res) {
       out.local = res[0];

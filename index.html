@@ -26,6 +26,11 @@
   <script src="js/vendor/chess.min.js"></script>
 </head>
 <body>
+  <!-- Splash de arranque (CSS puro, muy lite: solo opacidad/transform) -->
+  <div id="app-splash" aria-hidden="true">
+    <img class="app-splash-logo" src="assets/img/logo.png" alt="">
+    <span class="app-splash-name">B-CHESS</span>
+  </div>
   <div id="app">
     <header id="top-bar" data-dev="top-bar">
       <div class="brand" data-dev="brand">
@@ -461,10 +466,10 @@
                 <span class="update-app-name">B-CHESS</span>
               </div>
               <div class="update-hero-text">
-                <div class="update-hero-title">Una nueva versión está disponible</div>
-                <!-- Futuristic version comparison box -->
+                <div class="update-hero-title" id="update-hero-title">Una nueva versión está disponible</div>
+                <!-- Comparador de versiones (estilo sobrio, sin animación) -->
                 <div class="version-compare-box" id="version-compare-box">
-                  <div class="version-compare-label">Versión actual</div>
+                  <div class="version-compare-label">Comparación de versiones</div>
                   <div class="version-compare-row">
                     <div class="version-box current">
                       <span class="version-label">ACTUAL</span>
@@ -488,6 +493,9 @@
               </button>
               <a id="btn-update-release" class="btn btn-secondary update-btn-release" href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest" target="_blank" rel="noopener noreferrer" data-dev="btn-update-release">
                 <span class="update-btn-label">Ver Release en GitHub</span>
+              </a>
+              <a id="btn-update-repo" class="btn btn-ghost update-btn-repo" href="https://github.com/ElalChico/B-Chess-Desktop" target="_blank" rel="noopener noreferrer" data-dev="btn-update-repo">
+                <span class="update-btn-label">Ver repositorio</span>
               </a>
               <button id="btn-update-later" class="btn btn-ghost update-btn-later" data-dev="btn-update-later">Más tarde</button>
             </div>
@@ -597,10 +605,10 @@
                 <div style="margin-top:10px;">
                   <div class="form-label" style="margin-bottom:6px;">Estilo</div>
                   <div class="seg" id="seg-premove-style" data-dev="seg-premove-style">
-                    <button data-v="gm200">GM-200</button>
+                    <button data-v="gm200">GM-2000</button>
                     <button data-v="full" class="selected">Full Premove</button>
                   </div>
-                  <p class="text-info" style="font-size:11px;margin:6px 0 0;">GM-200: marca origen y destino en rojo y mueve la pieza al soltar. Full Premove: la pieza se mueve de verdad, puedes encadenar jugadas, capturar y encimar piezas hasta que te coman, haya jaque o canceles (clic fuera del tablero).</p>
+                  <p class="text-info" style="font-size:11px;margin:6px 0 0;">GM-2000: marca origen y destino en rojo y mueve la pieza al soltar. Full Premove: la pieza se mueve de verdad, puedes encadenar jugadas, capturar y encimar piezas hasta que te coman, haya jaque o canceles (clic fuera del tablero).</p>
                 </div>
               </div>
               <div class="form-block row" data-dev="settings-coordinates">
@@ -610,12 +618,12 @@
                             <div class="form-block row" data-dev="settings-clock-style">
                 <label class="form-label">Estilo de reloj</label>
                 <div class="clock-style-select" id="seg-clock-style" data-dev="seg-clock-style" role="group" aria-label="Estilo del reloj">
-                  <button type="button" data-v="border" class="clock-style-option selected">
+                  <button type="button" data-v="border" class="clock-style-option">
                     <div class="clock-preview">5:00</div>
                     <span class="clock-label">Clásico</span>
                     <p class="text-info">Borde y texto</p>
                   </button>
-                  <button type="button" data-v="fill" class="clock-style-option">
+                  <button type="button" data-v="fill" class="clock-style-option selected">
                     <div class="clock-preview clock-sample-fill">5:00</div>
                     <span class="clock-label">Relleno</span>
                     <p class="text-info">Fondo por turno</p>
@@ -700,11 +708,6 @@
                 <label class="form-label">Barra lateral</label>
                 <button id="btn-settings-rail" class="btn btn-small" data-dev="btn-settings-rail">Personalizar barra</button>
               </div>
-              <!-- ===== MARCA B-CHESS (logo + palabra) ===== -->
-              <div class="settings-brand-card" data-dev="settings-brand">
-                <img class="settings-brand-logo" src="assets/img/logo.png" alt="B-Chess">
-                <span class="settings-brand-name">B-CHESS</span>
-              </div>
               <!-- ===== ACERCA DE (tarjeta coloreada) — en configuración normal ===== -->
               <div class="settings-card card-about" data-dev="settings-about">
                 <div class="settings-card-title">Acerca de</div>
@@ -720,6 +723,11 @@
                     Herramientas de desarrollador
                   </button>
                 </div>
+              </div>
+              <!-- ===== MARCA B-CHESS (logo + palabra): abajo del todo ===== -->
+              <div class="settings-brand-card" data-dev="settings-brand">
+                <img class="settings-brand-logo" src="assets/img/logo.png" alt="B-Chess">
+                <span class="settings-brand-name">B-CHESS</span>
               </div>
               </div>
 <div class="settings-footer-stack">
@@ -1086,13 +1094,20 @@
                 <span class="end-save-switch-label save" id="end-label-save">Guardar esta partida</span>
               </div>
               <div class="end-options" id="end-options" data-dev="end-options">
-                <button class="end-option" id="btn-same-game" data-dev="btn-same-game">
-                  <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2.3 5.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span class="end-option-text">
-                    <span class="end-option-title">Repetir partida</span>
-                    <span class="end-option-sub">Mismo color · misma cuenta</span>
-                  </span>
-                </button>
+                <div class="end-option end-option-rematch" id="btn-same-game-wrap" data-dev="btn-same-game-wrap">
+                  <button class="end-rematch-main" id="btn-same-game" data-dev="btn-same-game" type="button">
+                    <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2.3 5.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="end-option-text">
+                      <span class="end-option-title">Repetir partida</span>
+                      <span class="end-option-sub">Mismo color · misma cuenta</span>
+                    </span>
+                  </button>
+                  <div class="rematch-color-switch" role="group" aria-label="Color de la revancha">
+                    <button type="button" data-rematch-color="same" class="selected">Mismo color</button>
+                    <button type="button" data-rematch-color="opposite">Opuesto</button>
+                    <button type="button" data-rematch-color="random">Aleatorio</button>
+                  </div>
+                </div>
                 <button class="end-option" id="btn-random-game" data-dev="btn-random-game">
                   <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5l3 5 3-5h5M4 17h5l3-5 3 5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   <span class="end-option-text">
@@ -1123,23 +1138,28 @@
                 </button>
               </div>
               <!-- ===== Menú expansible de análisis (solo al finalizar la partida) ===== -->
-              <details class="end-analysis-menu" id="end-analysis-menu" data-dev="end-analysis-menu">
-                <summary>Análisis de la partida</summary>
-                <div class="end-analysis-body">
-                  <button id="btn-end-analysis" class="end-analysis-btn" type="button">
-                    <span class="ea-ico">📊</span> Evaluación y mejor jugada
-                  </button>
-                  <button id="btn-end-openings" class="end-analysis-btn" type="button">
-                    <span class="ea-ico">📖</span> Aperturas jugadas
-                  </button>
-                  <button id="btn-end-download-pgn" class="end-analysis-btn" type="button">
-                    <span class="ea-ico">⬇</span> Descargar PGN
-                  </button>
-                  <button id="btn-end-copy-pgn" class="end-analysis-btn" type="button">
-                    <span class="ea-ico">⧉</span> Copiar PGN
-                  </button>
-                </div>
-              </details>
+              <div class="end-analysis-row">
+                <details class="end-analysis-menu" id="end-analysis-menu" data-dev="end-analysis-menu">
+                  <summary>Análisis de la partida</summary>
+                  <div class="end-analysis-body">
+                    <button id="btn-end-analysis" class="end-analysis-btn ea-eval" type="button">
+                      <svg class="ea-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Evaluación y mejor jugada
+                    </button>
+                    <button id="btn-end-openings" class="end-analysis-btn ea-openings" type="button">
+                      <svg class="ea-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Aperturas jugadas
+                    </button>
+                    <button id="btn-end-download-pgn" class="end-analysis-btn ea-download" type="button">
+                      <span class="ea-ico">⬇</span> Descargar PGN
+                    </button>
+                    <button id="btn-end-copy-pgn" class="end-analysis-btn ea-copy" type="button">
+                      <span class="ea-ico">⧉</span> Copiar PGN
+                    </button>
+                  </div>
+                </details>
+                <button id="btn-end-replay" class="end-analysis-replay" type="button" data-dev="btn-end-replay">
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 5v14l11-7z" fill="currentColor"/></svg> Reproducir PGN
+                </button>
+              </div>
               <button id="btn-close-end-modal" class="btn btn-end-close" data-dev="btn-close-end-modal">Cerrar</button>
             </div>
           </div>

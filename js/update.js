@@ -344,10 +344,25 @@ window.BCHESS_UPDATE = (function () {
   function renderReleaseNotes() {
     var hosts = document.querySelectorAll('.update-notes-list');
     if (!hosts.length) return;
-    var html = RELEASE_NOTES.map(function (n) {
-      var prefix = n.type === 'fix' ? '<strong>Corrección</strong>' : (n.type === 'exp' ? '<strong>Experimental</strong>' : '<strong>Nuevo</strong>');
-      return '<div class="update-note-item">' + prefix + ' — ' + escapeHtml(n.text) + '</div>';
+    // Notas agrupadas en cuadros: nuevas implementaciones / experimental / correcciones y mejoras
+    var groups = [
+      { type: 'feat', title: 'Nuevas implementaciones', items: [] },
+      { type: 'exp', title: 'Experimental', items: [] },
+      { type: 'fix', title: 'Correcciones y mejoras', items: [] }
+    ];
+    RELEASE_NOTES.forEach(function (n) {
+      var g = n.type === 'fix' ? groups[2] : (n.type === 'exp' ? groups[1] : groups[0]);
+      g.items.push(n);
+    });
+    var inner = groups.filter(function (g) { return g.items.length; }).map(function (g) {
+      var items = g.items.map(function (n) {
+        return '<div class="update-note-item">' + escapeHtml(n.text) + '</div>';
+      }).join('');
+      return '<div class="update-notes-group ' + g.type + '">' +
+        '<div class="update-notes-group-title">' + g.title + ' (' + g.items.length + ')</div>' +
+        '<div class="update-notes-list">' + items + '</div></div>';
     }).join('');
+    var html = '<div class="update-notes-groups">' + inner + '</div>';
     Array.prototype.forEach.call(hosts, function (host) { host.innerHTML = html; });
   }
 
@@ -427,11 +442,15 @@ window.BCHESS_UPDATE = (function () {
       var label2 = primary ? primary.querySelector('.update-btn-label') : null;
       if (label2) label2.textContent = 'Reintentar ahora';
     } else {
-      // Estado inicial: mostrar botón "Descargar e instalar" (Desktop) o "Descargar Desktop" (Web)
+      // Estado inicial: solo anunciar actualización si la versión es realmente posterior
       if (pWrap) pWrap.classList.add('hidden');
       if (errWrap) errWrap.classList.add('hidden');
+      var hasUpdate = compareSemver(ver, currentVer) > 0;
+      var heroTitle = document.getElementById('update-hero-title');
+      if (heroTitle) heroTitle.textContent = hasUpdate ? 'Una nueva versión está disponible' : 'Estás en la última versión';
       if (primary) {
-        primary.classList.remove('hidden');
+        if (hasUpdate) primary.classList.remove('hidden');
+        else primary.classList.add('hidden');
         var label3 = primary.querySelector('.update-btn-label');
         if (label3) {
           if (isDesktop) {
@@ -634,7 +653,19 @@ window.BCHESS_UPDATE = (function () {
     if (chipText) chipText.textContent = 'v' + v;
     if (chipBtn) {
       chipBtn.addEventListener('click', function () {
-        window.BCHESS_UPDATE.showUpdateScreen && window.BCHESS_UPDATE.showUpdateScreen({ state: 'initial' });
+        // Comprobar primero para no anunciar una actualización que no existe
+        checkForUpdateAPKStyle().then(function (info) {
+          if (window.BCHESS_UPDATE.showUpdateScreen) {
+            window.BCHESS_UPDATE.showUpdateScreen({
+              state: 'initial',
+              version: info && info.latest ? info.latest : installedVersion()
+            });
+          }
+        }).catch(function () {
+          if (window.BCHESS_UPDATE.showUpdateScreen) {
+            window.BCHESS_UPDATE.showUpdateScreen({ state: 'initial', version: installedVersion() });
+          }
+        });
       });
     }
 

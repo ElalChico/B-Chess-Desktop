@@ -38,7 +38,7 @@ html, body, #app { height: 100%; }
 html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
 
 body {
-  background: var(--bg);
+  background: #000000;
   color: var(--text);
   font-family: var(--font-body);
   overflow: hidden;
@@ -50,6 +50,51 @@ body {
 /* En Electron, el contenido debe desplazarse hacia abajo para no taparse por el title bar */
 body[data-desktop] {
   padding-top: 48px;
+}
+
+/* ===== Splash de arranque: logo centrado, fundido suave (solo opacity/transform) ===== */
+#app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+  animation: splash-out .45s ease-out .65s forwards;
+}
+.app-splash-logo {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(.92);
+  animation: splash-in .55s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.app-splash-name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: #e8e5df;
+  opacity: 0;
+  animation: splash-in .55s ease-out .12s forwards;
+}
+@keyframes splash-in {
+  from { opacity: 0; transform: translateY(6px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+/* En equipos débiles el splash es más corto (sin ráfagas), pero se sigue viendo */
+html.low-power #app-splash { animation-duration: .35s !important; animation-delay: .7s !important; }
+html.low-power .app-splash-logo,
+html.low-power .app-splash-name { animation-duration: .3s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  #app-splash { display: none !important; }
 }
 
 #app {
@@ -74,6 +119,11 @@ body[data-desktop] {
   border-bottom: 1px solid var(--line);
   background: var(--bg);
   margin-left: 60px;
+  /* Altura fija en TODAS las pantallas: el perfil se muestra/oculta o va
+     compacto según la pantalla, y eso no debe cambiar el alto de la barra. */
+  height: 48px;
+  flex: 0 0 48px;
+  box-sizing: border-box;
 }
 
 .brand { display: flex; align-items: center; gap: 8px; }
@@ -111,7 +161,7 @@ body[data-desktop] {
 .icon-btn:hover { background: var(--panel-2); color: var(--text); }
 
 /* ===== Screens ===== */
-#screens { flex: 1; min-width: 0; overflow: hidden; padding: 16px 18px 24px 24px; margin-left: 60px; margin-top: 48px; }
+#screens { flex: 1; min-width: 0; overflow: hidden; padding: 16px 18px 24px 24px; margin-left: 60px; }
 #screens::-webkit-scrollbar { width: 4px; }
 #screens::-webkit-scrollbar-track { background: transparent; }
 #screens::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }
@@ -818,7 +868,7 @@ body[data-desktop] {
   flex-direction: column;
   justify-content: space-between; /* rival arriba, tablero centro, yo abajo */
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
   align-self: stretch;
   height: 100%;
@@ -860,12 +910,12 @@ body[data-desktop] {
 
 .player-bar {
   display: flex; flex-direction: row; align-items: center; gap: 10px;
-  width: 100%; flex: 0 0 auto; min-height: 54px; user-select: none; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 8px 10px; cursor: pointer; color: var(--text); font-family: var(--font-body);
+  width: 100%; flex: 0 0 auto; min-height: 50px; user-select: none; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 5px 10px; cursor: pointer; color: var(--text); font-family: var(--font-body);
   text-align: left; transition: border-color .15s, background-color .15s;
 }
 .player-bar:hover { border-color: var(--ok); background: var(--panel-3); }
-.player-bar .avatar { width: 40px; height: 40px; font-size: 15px; }
+.player-bar .avatar { width: 42px; height: 42px; font-size: 16px; }
 
 /* ===== Rival: avatar redondo, nombre más pequeño, fondo ultra negro ===== */
 .player-bar#card-them {
@@ -895,8 +945,9 @@ body[data-desktop] {
 .player-bar#card-them .clock {
   font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: #ffffff;
   background: #1a1a1a; border: 1px solid #333333; border-radius: 8px;
-  width: 110px; min-width: 110px; max-width: 110px;
-  padding: 6px 10px 6px 24px;
+  width: auto; min-width: 128px; max-width: none;
+  padding: 6px 12px 6px 24px;
+  white-space: nowrap;
   text-align: center;
   margin-left: auto;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.2);
@@ -919,9 +970,10 @@ body[data-desktop] {
   position: relative;
   font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--text);
   background: var(--panel-3); border: 1px solid var(--line-2); border-radius: 10px;
-  /* Ancho y padding FIJOS: el cambio de turno no debe desplazar ni el texto ni la barra */
-  width: 118px; min-width: 118px; max-width: 118px;
-  padding: 8px 12px 8px 26px;
+  /* Ancho mínimo (no fijo): números largos (100:00) no deben cortarse */
+  width: auto; min-width: 128px; max-width: none;
+  padding: 7px 12px 7px 26px;
+  white-space: nowrap;
   text-align: center; margin-left: auto;
   transition: color .15s, border-color .15s, background-color .15s, box-shadow .15s;
   font-variant-numeric: tabular-nums;
@@ -1243,7 +1295,9 @@ body:has(#screen-history.active) .side-rail,
 body:has(#screen-online.active) .side-rail,
 body:has(#screen-create-room.active) .side-rail,
 body:has(#screen-join-room.active) .side-rail,
-body:has(#screen-lobby.active) .side-rail {
+body:has(#screen-lobby.active) .side-rail,
+body:has(#screen-setup.active) .side-rail,
+body:has(#screen-stats.active) .side-rail {
   background: var(--panel-3) !important;
   border-right: 1px solid var(--line) !important;
   z-index: 30 !important;
@@ -1754,7 +1808,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   .player-info { text-align: left; }
   .player-role { display: none; }
   .avatar { width: 32px; height: 32px; font-size: 13px; }
-  .clock { width: 96px; min-width: 96px; max-width: 96px; font-size: 19px; padding: 6px 10px 6px 26px; }
+  .clock { width: auto; min-width: 112px; max-width: none; font-size: 19px; padding: 6px 10px 6px 24px; }
   .board-column { order: 1; }
   #card-them { order: 0; }
   #card-us { order: 2; }
@@ -2254,7 +2308,8 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   max-height: 92dvh; overflow-y: auto;
 }
 .modal-content.end-modal .end-options {
-  flex: 1 1 auto; overflow-y: auto; margin-bottom: 6px;
+  /* No comprimir las opciones: si el modal crece, hace scroll el modal entero */
+  flex: 0 0 auto; overflow: visible; margin-bottom: 6px;
 }
 .modal-content.end-modal .btn-end-close {
   width: 100%; margin-top: 6px; background: transparent; border: 1px solid #2d5d47; color: var(--ok-strong);
@@ -2438,6 +2493,7 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
   font-family: var(--font-body) !important; cursor: pointer !important; text-align: left !important;
   transition: background-color .15s, border-color .15s !important;
   min-width: 0 !important; position: relative !important; overflow: hidden !important;
+  min-height: 52px !important;
 }
 .end-option-ico { width: 22px; height: 22px; flex: 0 0 auto; stroke: currentColor; stroke-width: 1.8; }
 .end-option-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -2447,6 +2503,22 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
   box-shadow: none !important;
 }
 .end-option:active { transform: none !important; }
+/* Revancha con selector de color (mismo / opuesto / aleatorio) */
+.end-option-rematch { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
+.end-rematch-main {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  background: transparent; border: 0; color: inherit; font: inherit;
+  text-align: left; cursor: pointer; padding: 0; font-family: var(--font-body);
+}
+.rematch-color-switch { display: flex; gap: 6px; }
+.rematch-color-switch button {
+  flex: 1; padding: 6px 4px; font-size: 11px; font-weight: 700;
+  border-radius: 6px; border: 1px solid var(--line-2);
+  background: var(--panel-2); color: var(--muted); cursor: pointer;
+  font-family: var(--font-body);
+}
+.rematch-color-switch button:hover { color: var(--text); border-color: var(--accent); }
+.rematch-color-switch button.selected { border-color: var(--ok); color: var(--ok-strong); background: var(--ok-dim); }
 .end-option .end-option-title { color: #e8e5df !important; font-weight: 700 !important; }
 .end-option .end-option-sub { color: #7e838c !important; font-weight: 500 !important; }
 
@@ -2714,7 +2786,7 @@ body.fullscreen #btn-fullscreen-game .fullscreen-exit { display: block !importan
 
 body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game { color: #9fe0ba !important; border-color: rgba(159,224,186,.6) !important; }
 /* ===== Pantalla dedicada: Actualización ===== */
-#screen-update.active { overflow-y: auto !important; display: flex; justify-content: center; align-items: flex-start; padding: 22px 22px 34px; }
+#screen-update.active { overflow-y: auto !important; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; padding: 22px 22px 34px; }
 .update-shell { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
 
 .update-progress-wrap.fixed-top {
@@ -3668,23 +3740,23 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
    SETUP vs IA: rediseño en tarjetas (misma lógica e IDs)
    ============================================================ */
 #screen-setup {
-  gap: 16px; max-width: 860px; margin: 0 auto; width: 100%;
-  padding: 26px 24px 40px;
+  gap: 10px; max-width: 860px; margin: 0 auto; width: 100%;
+  padding: 16px 20px 14px;
 }
 /* Solo debe mostrarse cuando está activa: #id gana sobre .screen{display:none} */
 #screen-setup.active { display: flex; flex-direction: column; }
 .setup-hero { margin-bottom: 2px; }
-.setup-hero .screen-title { font-size: 24px; letter-spacing: .4px; }
+.setup-hero .screen-title { font-size: 22px; letter-spacing: .4px; margin-bottom: 6px; }
 .setup-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .setup-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
 }
 .setup-card {
   background: var(--panel-2); border: 1px solid var(--line);
-  border-radius: 14px; padding: 16px 18px;
+  border-radius: 12px; padding: 11px 14px;
 }
 .setup-card-head {
-  display: flex; align-items: center; gap: 9px; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 9px; margin-bottom: 8px;
 }
 .setup-card-ico {
   display: inline-flex; align-items: center; justify-content: center;
@@ -3709,7 +3781,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .setup-color-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .setup-color-row button {
   background: var(--panel-3); border: 1px solid var(--line-2); border-radius: 10px;
-  padding: 12px 6px 10px; cursor: pointer; color: var(--muted);
+  padding: 7px 6px 6px; cursor: pointer; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   font-family: var(--font-body);
   transition: border-color .15s, background-color .15s, color .15s, box-shadow .15s;
@@ -3732,7 +3804,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .clock-chip {
   background: var(--panel-3); border: 1px solid var(--line-2); color: var(--muted);
   font-family: var(--font-mono); font-size: 12px; font-weight: 700;
-  padding: 7px 13px; border-radius: 8px; cursor: pointer;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer;
   transition: border-color .15s, background-color .15s, color .15s;
 }
 .clock-chip:hover { border-color: var(--accent); color: var(--text); }
@@ -3763,10 +3835,10 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   display: flex; justify-content: space-between; margin-top: 6px;
   font-family: var(--font-mono); font-size: 10px; color: var(--muted);
 }
-#screen-setup .text-ok { font-size: 11px; margin-top: 10px; }
+#screen-setup .text-ok { font-size: 11px; margin-top: 6px; }
 
-/* Acciones finales */
-.setup-actions { display: flex; gap: 12px; margin-top: 4px; }
+/* Acciones finales: fijas abajo para que Empezar siempre se vea sin scroll */
+.setup-actions { display: flex; gap: 12px; margin-top: 2px; position: sticky; bottom: 0; z-index: 5; background: #000000; padding: 8px 0 2px; }
 .setup-actions .btn-big { flex: 1 1 auto; }
 .setup-actions .btn-ghost { flex: 0 0 auto; }
 
@@ -4214,7 +4286,7 @@ body.fullscreen.full-board .clock-stack { height: auto; width: 100%; }
 /* Panel de analisis: tamano fijo al abrirse */
 .analysis-panel[open] { display: flex; flex-direction: column; }
 .analysis-panel[open] .analysis-tabs { flex: 0 0 auto; }
-.analysis-panel[open] .analysis-body { flex: 0 0 auto; min-height: 108px; max-height: 108px; overflow-y: auto; }
+.analysis-panel[open] .analysis-body { flex: 0 0 auto; min-height: 96px; max-height: 240px; overflow-y: auto; }
 /* Optimizacion CPU debil (Atom / 2 nucleos): menos efectos costosos */
 html.low-power *, html.low-power *::before, html.low-power *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
 html.low-power .board-frame { box-shadow: none !important; }
@@ -4238,7 +4310,25 @@ html.low-power .board-frame { box-shadow: none !important; }
   color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
 }
 .end-analysis-btn:hover { border-color: #cfa64f; color: #e3c071; }
-.end-analysis-btn .ea-ico { font-size: 13px; }
+.end-analysis-btn .ea-ico { font-size: 13px; flex: 0 0 auto; }
+/* Fila partida en dos: menú de análisis + reproducir PGN a la derecha */
+.end-analysis-row { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
+.end-analysis-row .end-analysis-menu { flex: 1 1 55%; margin: 0; min-width: 0; }
+.end-analysis-replay {
+  flex: 1 1 45%; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2);
+  color: var(--ok-strong); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  font-family: var(--font-body); padding: 0 10px;
+}
+.end-analysis-replay:hover { border-color: var(--ok); background: var(--panel-3); }
+.end-analysis-replay:disabled { opacity: .45; cursor: not-allowed; }
+/* Iconos del menú de análisis a color */
+.end-analysis-btn.ea-eval .ea-ico { color: #7ee2a0; }
+.end-analysis-btn.ea-openings .ea-ico { color: #e3c071; }
+.end-analysis-btn.ea-download .ea-ico { color: #8ec9ff; font-weight: 900; }
+.end-analysis-btn.ea-copy .ea-ico { color: #c9a7ff; font-weight: 900; }
+.end-analysis-btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 560px) { .end-analysis-body { grid-template-columns: 1fr; } }
 
 /* ===== Textura opcional de los temas (papel, pergamino, tinta) ===== */
@@ -4500,9 +4590,9 @@ html.low-power .board-frame { box-shadow: none !important; }
   box-shadow: inset 0 0 0 1px rgba(207,166,79,.4);
 }
 #screen-setup .setup-color-row button.selected .setup-color-sub { color: #d5dee6; }
-#screen-setup .setup-color-glyph { width: 40px; height: 40px; }
-#screen-setup .setup-color-glyph svg { width: 32px; height: 32px; }
-#screen-setup .setup-color-piece { width: 40px; height: 40px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+#screen-setup .setup-color-glyph { width: 30px; height: 30px; }
+#screen-setup .setup-color-glyph svg { width: 24px; height: 24px; }
+#screen-setup .setup-color-piece { width: 30px; height: 30px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 
 /* --- Top profile: fuente común y avatar redondo sin brillos --- */
 .top-profile { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; }
@@ -4679,12 +4769,12 @@ html.low-power .board-frame { box-shadow: none !important; }
 /* ===== Rival: handle, avatar grande y reloj sin desbordes ===== */
 .player-handle { display: block; font-size: 10px; color: #8d9099; margin-top: 1px; line-height: 1.1; }
 .player-handle:empty { display: none; }
-.player-bar#card-them .avatar { width: 52px; height: 52px; }
+.player-bar#card-them .avatar { width: 46px; height: 46px; }
 .player-bar#card-them .player-name { font-size: 14px; max-width: 160px; }
 .player-bar#card-them .clock {
-  width: auto; min-width: 120px; max-width: 45%;
-  padding: 6px 10px; font-size: clamp(16px, 2.2vw, 24px);
-  overflow: hidden;
+  width: auto; min-width: 128px; max-width: none;
+  padding: 6px 12px 6px 24px; font-size: clamp(17px, 2.2vw, 24px);
+  overflow: visible;
 }
 
 /* ===== Relojes: verde con letras negras activo, rojo con poco tiempo ===== */
@@ -4728,6 +4818,8 @@ body[data-desktop]:has(#screen-online.active) .side-rail {
   height: calc(100vh - 48px) !important;
   min-height: calc(100vh - 48px) !important;
 }
+/* Navegador: el rail empieza en 0 pero el contenido tiene margen izquierdo 60px por el padding del body */
+body:has(.screen.active) #side-rail { top: 0 !important; }
 
 /* ===== Conexion: el transporte mide su contenido real (evita botones encimados) ===== */
 #screen-online .online-transport {
@@ -4816,3 +4908,86 @@ body[data-desktop] .update-progress-wrap.fixed-top { top: 48px !important; }
 #screen-settings .settings-controls .form-block[data-dev="settings-save-default"] { order: 41 !important; }
 #screen-settings .settings-controls .form-block[data-dev="settings-privacy"] { order: 42 !important; }
 #screen-settings .settings-controls .form-block[data-dev="settings-rail"] { order: 43 !important; }
+
+/* ===== Electron: el rail respeta SIEMPRE la title bar (48px), en cualquier pantalla ===== */
+body[data-desktop]:has(.screen.active) #side-rail {
+  top: 48px !important;
+  height: calc(100vh - 48px) !important;
+  min-height: calc(100vh - 48px) !important;
+}
+/* El botón de salir del tablero completo baja para no quedar bajo los botones de ventana */
+body[data-desktop] .full-board-exit { top: 56px !important; }
+
+/* ===== Actualización: columna única ancha, comparador retro sin animación ===== */
+#screen-update .update-shell,
+#screen-update .update-actions,
+#screen-update .update-card,
+#screen-update .update-error-wrap,
+#screen-update .update-console-wrap { width: 100%; max-width: 920px; box-sizing: border-box; }
+.version-compare-box {
+  background: #0d0e10 !important;
+  border: 1px solid var(--line-2) !important;
+  border-radius: 8px !important;
+}
+.version-compare-box::before,
+.version-compare-box::after { display: none !important; }
+.version-box { transition: none !important; }
+.version-box:hover { transform: none !important; box-shadow: none !important; }
+.version-box.current { border-color: #c9a162 !important; }
+.version-box.current .version-label { color: #e8c85a !important; }
+.version-box.current .version-number {
+  color: #e8c85a !important;
+  animation: none !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+}
+.version-box.latest .version-number {
+  animation: none !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.version-arrow { animation: none !important; filter: none !important; }
+/* Notas agrupadas en cuadros */
+.update-notes-groups { display: flex; flex-direction: column; gap: 14px; }
+.update-notes-group {
+  border: 1px solid var(--line-2); border-radius: 8px;
+  background: #000000; padding: 12px 14px;
+}
+.update-notes-group-title {
+  font-size: 12px; font-weight: 800; letter-spacing: 1px;
+  text-transform: uppercase; margin-bottom: 9px; color: var(--text);
+}
+.update-notes-group.feat .update-notes-group-title { color: #7ee2a0; }
+.update-notes-group.exp .update-notes-group-title { color: #c9a7ff; }
+.update-notes-group.fix .update-notes-group-title { color: #e8c85a; }
+.update-notes-group .update-notes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+}
+
+/* ===== Perfil: herramientas a la derecha ===== */
+.profile-tools { justify-content: flex-end; width: 100%; box-sizing: border-box; }
+
+/* ===== Estadísticas: sin truncar etiquetas en paneles estrechos ===== */
+.stats-panel .stats-table th,
+.stats-panel .stats-table td { white-space: normal !important; }
+.stats-panel .stat-series { flex-wrap: wrap; }
+.stats-panel { min-width: 0; }
+.stats-panel .stats-table { min-width: 0; }
+
+/* ===== Acerca de: fondo ultra negro ===== */
+#screen-about.active { background: #000000 !important; }
+#screen-about .about-card { background: #000000 !important; }
+
+/* ===== Luz del rail de transmisión: punto más visible ===== */
+.rail-antenna.rail-broadcast-dot { width: 10px; height: 10px; }
+
+.end-option:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ===== Marca B-CHESS: abajo del todo en Ajustes, a todo el ancho ===== */
+#screen-settings .settings-controls .settings-brand-card {
+  order: 99 !important;
+  grid-column: 1 / -1;
+}
