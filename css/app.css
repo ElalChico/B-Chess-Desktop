@@ -1864,7 +1864,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   .player-info { text-align: left; }
   .player-role { display: none; }
   .avatar { width: 32px; height: 32px; font-size: 13px; }
-  .clock { width: auto; min-width: 112px; max-width: none; font-size: 19px; padding: 6px 10px 6px 24px; }
+  .clock { width: auto; min-width: 120px; max-width: none; font-size: 20px; padding: 6px 10px 6px 24px; }
   .board-column { order: 1; }
   #card-them { order: 0; }
   #card-us { order: 2; }
@@ -2799,7 +2799,7 @@ body.fullscreen.full-board .player-bar { flex-direction: column; align-items: ce
 body.fullscreen.full-board .player-bar .player-info { display: none; }
 body.fullscreen.full-board .player-bar .icon-small { display: none; }
 body.fullscreen.full-board .player-bar .clock-stack { margin-left: 0; align-items: center; width: 100%; }
-body.fullscreen.full-board .player-bar .clock { margin-left: 0; width: 100%; min-width: 0; max-width: 100%; font-size: 26px; padding: 8px 10px 8px 26px; position: relative; z-index: 11; }
+body.fullscreen.full-board .player-bar .clock { margin-left: 0; width: 100%; min-width: 100px; max-width: 100%; font-size: 28px; padding: 8px 10px 8px 26px; position: relative; z-index: 11; }
 body.fullscreen.full-board .board-column { grid-column: 2; grid-row: 1 / span 3; display: flex; justify-content: center; align-items: center; height: 100%; min-width: 0; container-type: size; z-index: 1; }
 /* Relojes por ENCIMA del tablero en full-board */
 body.fullscreen.full-board .player-bar#card-them { grid-column: 1; grid-row: 1; z-index: 10; position: relative; }
