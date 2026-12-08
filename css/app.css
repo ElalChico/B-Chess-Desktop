@@ -858,13 +858,55 @@ body[data-desktop] {
 }
 
 .player-bar {
-  display: flex; flex-direction: row; align-items: center; gap: 12px;
+  display: flex; flex-direction: row; align-items: center; gap: 10px;
   width: 100%; flex: 0 0 auto; min-height: 54px; user-select: none; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 8px 12px; cursor: pointer; color: var(--text); font-family: var(--font-body);
+  padding: 8px 10px; cursor: pointer; color: var(--text); font-family: var(--font-body);
   text-align: left; transition: border-color .15s, background-color .15s;
 }
 .player-bar:hover { border-color: var(--ok); background: var(--panel-3); }
 .player-bar .avatar { width: 40px; height: 40px; font-size: 15px; }
+
+/* ===== Rival: avatar redondo, nombre más pequeño, fondo ultra negro ===== */
+.player-bar#card-them {
+  background: #000000;
+  border-color: #ffffff20;
+  padding: 6px 10px;
+}
+.player-bar#card-them .avatar {
+  width: 44px; height: 44px;
+  background: var(--panel-4);
+  border: 2px solid #ffffff40;
+}
+.player-bar#card-them .player-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-bar#card-them .player-role {
+  font-size: 9px;
+  color: #aaaaaa;
+  margin-top: 2px;
+}
+.player-bar#card-them .clock {
+  font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: #ffffff;
+  background: #1a1a1a; border: 1px solid #333333; border-radius: 8px;
+  width: 110px; min-width: 110px; max-width: 110px;
+  padding: 6px 10px 6px 24px;
+  text-align: center;
+  margin-left: auto;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.2);
+  font-variant-numeric: tabular-nums;
+}
+.player-bar#card-them .clock.active {
+  color: #062012;
+  background: #2fd36f;
+  border-color: #2fd36f;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.2);
+}
 .avatar {
   width: 44px; height: 44px; border-radius: 50%; background: var(--panel-4); border: 1px solid var(--line-2);
   display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text); font-size: 16px;
@@ -1284,9 +1326,16 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   100% { box-shadow: 0 0 0 0 rgba(53,192,127,0); }
 }
 .rail-antenna[data-state="connecting"] { background: var(--warn); animation: antenna-pulse 1s ease-in-out infinite; }
-.rail-antenna[data-state="connected"] { background: #35c07f; }
-.rail-antenna[data-state="disconnected"] { background: #e05252; }
-.rail-antenna[data-state="failed"] { background: #e05252; animation: antenna-pulse 0.7s ease-in-out infinite; }
+.rail-antenna[data-state="connected"] { background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,0.6); }
+.rail-antenna[data-state="broadcasting"] { background: #2fd36f; box-shadow: 0 0 12px rgba(47,211,111,0.8); animation: broadcast-pulse 1.5s ease-in-out infinite; }
+.rail-antenna[data-state="idle"] { background: #5a5a5a; }  /* gris apagado para desactivado */
+.rail-antenna[data-state="disconnected"] { background: #5a5a5a; }  /* gris apagado para desconectado */
+.rail-antenna[data-state="failed"] { background: #5a5a5a; animation: antenna-pulse 0.7s ease-in-out infinite; }
+@keyframes broadcast-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(47,211,111,0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(47,211,111,0); }
+  100% { box-shadow: 0 0 0 0 rgba(47,211,111,0); }
+}
 @keyframes antenna-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(224, 82, 82, 0.5); }
   50% { box-shadow: 0 0 0 4px rgba(224, 82, 82, 0); }
@@ -4537,4 +4586,31 @@ html.low-power .board-frame { box-shadow: none !important; }
 .conn-mode.connected svg { color: #2fd36f !important; }
 
 /* Fila del estado de conexión del panel de transmisión */
-.broadcast-status-row { display: flex; justify-content: flex-end; }
+.broadcast-status-row { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* ===== Focos de estado para pantalla de transmisión ===== */
+.broadcast-focus-server {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #0e1a12; border: 1px solid #2a2c31; border-radius: 8px;
+  padding: 6px 12px; font-size: 12px; font-weight: 600; color: #9fe0ba;
+}
+.broadcast-focus-server .focus-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #5a5a5a;
+  transition: background 0.3s ease;
+}
+.broadcast-focus-server.server-running .focus-dot {
+  background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,0.5);
+}
+
+.broadcast-focus-client {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #0e1a12; border: 1px solid #2a2c31; border-radius: 8px;
+  padding: 6px 12px; font-size: 12px; font-weight: 600; color: #9fe0ba;
+}
+.broadcast-focus-client .focus-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #5a5a5a;
+  transition: background 0.3s ease;
+}
+.broadcast-focus-client.client-connected .focus-dot {
+  background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,0.5);
+}
