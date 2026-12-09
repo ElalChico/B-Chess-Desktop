@@ -7057,9 +7057,9 @@ html.low-power .screen.active { animation: none; }
 /* ===== Inicio: logo más grande y botones estilo consola antigua =====
    Retro de consola mate: bordes duros, sombra desplazada, fuente
    monoespaciada en mayúsculas. Sin brillo ni neón. */
-.home-logo, .app-splash-logo { width: 168px; height: 168px; }
+.home-logo, .app-splash-logo { width: 320px; height: 320px; }
 @media (max-width: 560px) {
-  .home-logo, .app-splash-logo { width: 120px; height: 120px; }
+  .home-logo, .app-splash-logo { width: 170px; height: 170px; }
 }
 #screen-home .home-hero-actions .home-act,
 #screen-home .home-hero-actions .home-act-bot,
