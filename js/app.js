@@ -180,7 +180,13 @@
     paused: false,
     pendingReconnect: false,
     resumable: false,
-    disconnectedSide: null   // 'remote' mientras esperamos al rival
+    disconnectedSide: null,  // 'remote' mientras esperamos al rival
+    // Guardado de partida al terminar: la partida se guarda SOLA si la decisión
+    // es "Guardar" (id del registro ya guardado y copia del ELO para poder
+    // deshacerla si el jugador cambia a "No guardar").
+    savedGameId: null,
+    ratingSnapshotBeforeSave: null,
+    ratingApplied: false
   };
 
   var SNAPSHOT_KEY = 'bchess_saved_game';
@@ -431,20 +437,52 @@
     if (menu) menu.remove();
   }
 
+  var screenHistory = [];
+  var navigatingBack = false;
+  function canGoBack() {
+    return !!S.currentScreen && S.currentScreen !== 'home' &&
+      screenHistory.some(function (s) { return !!s && s !== 'home'; });
+  }
+  function updateGlobalBack() {
+    var btn = document.getElementById('global-back-btn');
+    if (!btn) return;
+    // No molestar al entrar desde home / panel rápido / rail.
+    // Mostrar Volver solo cuando hay una pestaña abierta DENTRO de otra.
+    var show = canGoBack();
+    btn.classList.toggle('hidden', !show);
+    btn.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+  function goBack() {
+    if (!canGoBack()) return;
+    var prev = screenHistory.length ? screenHistory.pop() : 'home';
+    navigatingBack = true;
+    setScreen(prev || 'home');
+    navigatingBack = false;
+  }
+  window.BCHESS_GO_BACK = goBack;
+
   function setScreen(name) {
     var prevScreen = S.currentScreen;
+    if (!navigatingBack && prevScreen && prevScreen !== name) {
+      if (name === 'home') screenHistory = [];
+      else {
+        screenHistory.push(prevScreen);
+        if (screenHistory.length > 40) screenHistory.shift();
+      }
+    }
     S.currentScreen = name;
     // Al salir de la pantalla de Transmisión, el panel vuelve al overlay de Conexión
     if (prevScreen === 'broadcast' && name !== 'broadcast' && window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.closeWindow) {
       try { window.BCHESS_BROADCAST_UI.closeWindow(); } catch (e) {}
     }
-    // Al cambiar de pantalla la música SIGUE sonando: aparece el minirreproductor
-    if (window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.refreshMini) {
-      try { window.BCHESS_MULTIMEDIA.refreshMini(); } catch (e) {}
-    }
     $$('.screen').forEach(function (el) { el.classList.remove('active'); });
     var el = $('#screen-' + name);
     if (el) el.classList.add('active');
+    // Al cambiar de pantalla la música SIGUE sonando: aparece el minirreproductor.
+    // Se refresca DESPUÉS de actualizar la pantalla actual (antes se consultaba la vieja).
+    if (window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.refreshMini) {
+      try { window.BCHESS_MULTIMEDIA.refreshMini(); } catch (e) {}
+    }
     if (name === 'home') updateHomeWelcome();
     if (name === 'profile' && window.BCHESS_STATS) BCHESS_STATS.onProfileShown();
     if (name === 'online') {
@@ -456,7 +494,15 @@
     if (name === 'broadcast') {
       if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.openPanel) window.BCHESS_BROADCAST_UI.openPanel({ window: true });
     }
-    if (name === 'game') updateBackConfigBtn();
+    if (name === 'game') {
+      updateBackConfigBtn();
+      // Repintar tras el cambio de pantalla: el primer render puede ocurrir
+      // con el contenedor aún a 0px (p. ej. START online llegando desde el
+      // lobby) y el tablero quedaría invisible hasta el siguiente movimiento.
+      requestAnimationFrame(function () {
+        if (S.hasBoard && S.game) { renderBoard(); syncGameLayout(); }
+      });
+    }
     if (name === 'setup') {
       syncSetupClockChips();
       updateSetupStartButton();
@@ -466,6 +512,8 @@
       if (setupBack) setupBack.style.display = S.setupFromGame ? '' : 'none';
     }
     updateRailActive();
+    if (name === 'store') renderStore();
+    updateGlobalBack();
     // Top-bar: misma altura (41px) en todas las pantallas.
     // En home mostramos el perfil compacto (solo avatar + iniciales, sin handle).
     // En profile/online/setup/history ocultamos el botón completamente.
@@ -520,16 +568,43 @@
   }
 
   // Sincroniza el estado del botón con la clase fullscreen incluso cuando cambia por otra vía (atajo F11, F, click)
+  function nativeFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
   function toggleFullscreen() {
     var isFull = document.body.classList.toggle('fullscreen');
     // Al salir de pantalla completa también salir de tablero completo
     if (!isFull) document.body.classList.remove('full-board');
+    // Fullscreen real: en Chrome/tablet oculta barra URL y botones inferiores cuando el sistema lo permite.
+    try {
+      if (isFull) {
+        var req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+        if (req) { var p = req.call(document.documentElement); if (p && p.catch) p.catch(function () {}); }
+      } else {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit && nativeFullscreenElement()) { var ep = exit.call(document); if (ep && ep.catch) ep.catch(function () {}); }
+      }
+    } catch (e) {}
     if (S.hasBoard) renderBoard();
     syncGameLayout();
     syncFullscreenButton();
     if (typeof syncFullBoardBtn === 'function') syncFullBoardBtn();
     showToast(isFull ? 'Pantalla completa activada' : 'Pantalla completa desactivada');
   }
+  function onFullscreenChange() {
+    var nativeFull = !!nativeFullscreenElement();
+    // Si el usuario sale con Esc/F11/nativo, sincronizar la app.
+    if (!nativeFull && document.body.classList.contains('fullscreen')) {
+      document.body.classList.remove('fullscreen');
+      document.body.classList.remove('full-board');
+    }
+    if (S.hasBoard) renderBoard();
+    syncGameLayout();
+    syncFullscreenButton();
+    if (typeof syncFullBoardBtn === 'function') syncFullBoardBtn();
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
   // Sincroniza el ancho de las barras de reloj con el ancho real del tablero
   // (para que queden exactamente pegadas como en chess.com).
@@ -556,15 +631,34 @@
     if (panel && !document.querySelector('.game-wrap.panel-collapsed')) panel.style.height = '';
   }
   var resizeRaf = 0;
-  window.addEventListener('resize', function () {
+  function scheduleLayoutSync() {
     if (resizeRaf) return; // coalescer lecturas de layout por frame
     resizeRaf = requestAnimationFrame(function () { resizeRaf = 0; syncGameLayout(); });
-  });
+  }
+  function syncViewport() {
+    var vv = window.visualViewport || null;
+    var h = vv ? vv.height : window.innerHeight;
+    var w = vv ? vv.width : window.innerWidth;
+    try {
+      document.documentElement.style.setProperty('--app-height', Math.max(1, Math.round(h * 100) / 100) + 'px');
+      document.documentElement.style.setProperty('--app-width', Math.max(1, Math.round(w * 100) / 100) + 'px');
+    } catch (e) {}
+    scheduleLayoutSync();
+  }
+  syncViewport();
+  window.addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', syncViewport);
+  document.addEventListener('fullscreenchange', syncViewport);
+  document.addEventListener('webkitfullscreenchange', syncViewport);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+  }
 
   // ================= Barra lateral =================
   var RAIL_KEY = 'bchess-v2-rail';
   var RAIL_BROADCAST_SEEN_KEY = 'bchess-v2-rail-broadcast-seen';
-  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'multimedia', 'tournament', 'settings'];
+  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'multimedia', 'tournament', 'store', 'settings'];
   var RAIL_MEDIA_SEEN_KEY = 'bchess-v2-rail-multimedia-seen';
 
   var RAIL_CATALOG = [
@@ -578,13 +672,14 @@
     { id: 'stats', label: 'Estadísticas', svg: '<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
     { id: 'multimedia', label: 'Multimedia', svg: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/><path d="M7 5V3M12 5V3M17 5V3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
     { id: 'profile', label: 'Perfil', svg: '<circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
-    { id: 'settings', label: 'Ajustes', svg: '<path d="M4 4h16M4 12h16M4 20h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 4v16M16 4v16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' }
+    { id: 'settings', label: 'Ajustes', svg: '<path d="M4 4h16M4 12h16M4 20h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 4v16M16 4v16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' },
+    { id: 'store', label: 'Tienda', svg: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' }
   ];
 
   var RAIL_SCREENS = {
     home: 'home', ai: 'setup', online: 'online', board: 'game',
     broadcast: 'broadcast', multimedia: 'multimedia', tournament: 'tournament',
-    profile: 'profile', history: 'history', settings: 'settings'
+    profile: 'profile', history: 'history', settings: 'settings', store: 'store'
   };
 
   // Estado "activo" real: stats/perfil dependen de la pestaña visible; tablero requiere partida
@@ -627,6 +722,11 @@
       var valid = list.filter(function (id) { return id !== 'stats' && RAIL_CATALOG.some(function (c) { return c.id === id; }); });
       if (!valid.length) return def;
       if (valid.indexOf('settings') === -1) valid.push('settings');
+      // Rail siempre completo: las funciones por defecto nunca desaparecen.
+      // Insertar las que falten en su posición por defecto, sin duplicar.
+      def.forEach(function (id, idx) {
+        if (valid.indexOf(id) === -1) valid.splice(Math.min(idx, valid.length), 0, id);
+      });
       // Estadísticas vive dentro de Historial (botón "Ver estadísticas"): ya no es botón suelto del rail.
       // Multimedia entra una sola vez, antes de Torneo; si el usuario lo quita luego, no vuelve.
       try {
@@ -663,6 +763,7 @@
       case 'multimedia': setScreen('multimedia'); if (window.BCHESS_MULTIMEDIA) window.BCHESS_MULTIMEDIA.init(); break;
       case 'board': if (S.hasBoard) setScreen('game'); break;
       case 'tournament': setScreen('tournament'); BCHESS_TOURNAMENT.init(); break;
+      case 'store': setScreen('store'); renderStore(); break;
       case 'profile': setScreen('profile'); BCHESS_PROFILE.refreshProfile(); break;
       case 'history': BCHESS_PROFILE.refreshHistory(); setScreen('history'); break;
       case 'stats':
@@ -1166,7 +1267,7 @@
     var annEl = $('#playback-annotation');
     var currentRec = BCHESS_PROFILE.getCurrentSavedGame();
     if (annEl && currentRec && currentRec.annotation) {
-      annEl.textContent = '💬 ' + currentRec.annotation;
+      annEl.textContent = 'Comentario: ' + currentRec.annotation;
       annEl.classList.remove('hidden');
     } else if (annEl) {
       annEl.classList.add('hidden');
@@ -1183,16 +1284,58 @@
     updateStatusLine();
   }
 
+  // Clave de posición para detectar repeticiones: tablero + turno + enroque +
+  // en passant (los contadores de medias jugadas y número de jugada NO cuentan).
+  function positionKey(fen) {
+    if (!fen) return '';
+    var parts = String(fen).split(' ');
+    return parts.slice(0, 4).join(' ');
+  }
+
+  // Nº de veces que ha aparecido la posición actual (triple/quíntuple repetición)
+  function repetitionCount() {
+    try {
+      if (!S.game) return 0;
+      var key = positionKey(S.game.fen());
+      var n = 0;
+      for (var i = 0; i < S.fens.length; i++) {
+        if (positionKey(S.fens[i]) === key) n++;
+      }
+      return n;
+    } catch (e) { return 0; }
+  }
+
+  // Medias jugadas sin captura ni movimiento de peón (regla de 50/75 movimientos)
+  function halfmoveClock() {
+    try {
+      if (!S.game) return 0;
+      var parts = String(S.game.fen()).split(' ');
+      return parseInt(parts[4], 10) || 0;
+    } catch (e) { return 0; }
+  }
+
   function checkGameEnd(result, fromRemote) {
-    var mover = result.color === 'w' ? 'w' : 'b';
+    var g = S.game;
+    if (!g) return;
+    var mover = (result && result.color === 'b') ? 'b' : 'w';
     var winner = null, reason = '';
 
-    if (S.game.in_checkmate()) { winner = mover; reason = 'Jaque mate'; }
-    else if (S.game.in_stalemate()) { reason = 'Ahogado'; }
-    else if (S.game.in_threefold_repetition()) { reason = 'Triple repetición'; }
-    else if (S.game.insufficient_material()) { reason = 'Material insuficiente'; }
-    else if (S.game.in_fifty_move && S.game.in_fifty_move()) { reason = 'Regla de los 50 movimientos'; }
-    else if (S.game.in_draw()) { reason = 'Tablas'; }
+    if (g.in_checkmate()) {
+      winner = mover; reason = 'Jaque mate';
+    } else if (g.in_stalemate()) {
+      reason = 'Ahogado';
+    } else if (g.in_threefold_repetition()) {
+      reason = 'Triple repetición';
+    } else if (repetitionCount() >= 5) {
+      reason = 'Quíntuple repetición';
+    } else if (g.insufficient_material()) {
+      reason = 'Material insuficiente';
+    } else {
+      var half = halfmoveClock();
+      if (half >= 150) reason = 'Regla de los 75 movimientos';
+      else if (half >= 100) reason = 'Regla de los 50 movimientos';
+      else if (g.in_draw()) reason = 'Tablas';
+    }
 
     if (reason) endGame(winner, reason, fromRemote);
   }
@@ -1646,9 +1789,10 @@
     var addBtnDone = $('#btn-end-add-comment');
 
     if (!save) {
-      // "No guardar": el cuadro de guardado queda COLAPSADO (sin comentario ni
-      // avisos) para que las opciones de abajo sigan siempre visibles.
-      // La decisión se puede revertir con el switch.
+      // "No guardar": si la partida se guardó automáticamente al terminar, se
+      // retira del historial y se deshace el ELO. El cuadro queda COLAPSADO
+      // (sin comentario ni avisos) y la decisión se puede revertir con el switch.
+      unsaveAutoSavedGame();
       if (p) S.revivableGameResult = p;
       S.pendingGameResult = null;
       if (box) { box.classList.remove('saved'); box.classList.add('collapsed', 'skipped', 'decided'); }
@@ -1675,17 +1819,34 @@
     S.pendingGameResult = null;
     S.revivableGameResult = null;
     if (p) {
-      saveGameRecordWithAnnotation(p.resultTag, p.reason, p.winner, annotation);
-      updateLocalRatingAfterGame(p.winner);
+      if (S.savedGameId) {
+        // Ya estaba en el historial (guardado automático): solo se actualiza
+        // el comentario, sin duplicar la partida ni repetir el ELO.
+        saveGameRecordWithAnnotation(p.resultTag, p.reason, p.winner, annotation, S.savedGameId);
+        try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+      } else {
+        S.ratingSnapshotBeforeSave = snapshotLocalRating();
+        var id = saveGameRecordWithAnnotation(p.resultTag, p.reason, p.winner, annotation);
+        if (id) {
+          S.savedGameId = id;
+          applyRatingOnce(p.winner);
+          try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+          try { BCHESS_PROFILE.checkTrophies(); } catch (e) {}
+        }
+      }
     }
-    if (box) { box.classList.remove('skipped'); box.classList.add('saved', 'decided'); }
+    // Decidido: el cuadro de comentario desaparece (el resultado se avisa con
+    // el toast) y deja el resto de opciones del cuadro de fin a la vista.
+    if (box) { box.classList.remove('skipped', 'saved'); box.classList.add('decided', 'collapsed'); }
     if (status) {
-      status.className = 'end-save-status ok';
+      status.className = 'end-save-status ok hidden';
       status.textContent = 'Partida guardada en tu historial' + (annotation ? ' con tu comentario.' : '.');
     }
     if (actions) actions.classList.add('hidden');
     if (switchRow) switchRow.classList.add('hidden');
-    if (textarea) textarea.setAttribute('readonly', 'readonly');
+    if (textarea) { textarea.setAttribute('readonly', 'readonly'); textarea.classList.add('hidden'); }
+    var lblDone = document.querySelector('.end-save-label');
+    if (lblDone) lblDone.classList.add('hidden');
     try { window.showToast('Partida guardada'); } catch (e) {}
   }
 
@@ -1719,6 +1880,8 @@
       if (label) label.classList.remove('hidden');
       if (actions) actions.classList.remove('hidden');
       if (status) { status.className = 'end-save-status hidden'; status.textContent = ''; }
+      // Si se había retirado del historial al elegir "No guardar", se vuelve a guardar.
+      if (!S.savedGameId) autoSavePendingGame();
     } else {
       handleSaveGameDecision(false, '');
     }
@@ -1739,18 +1902,30 @@
   function resolvePendingSaveOnClose() {
     var p = S.pendingGameResult;
     if (!p) return;
+    if (S.savedGameId) {
+      // Ya está en el historial: solo se guarda el comentario si se escribió.
+      var textareaClose = $('#sgp-annotation');
+      var annClose = textareaClose ? textareaClose.value.trim() : '';
+      if (annClose) {
+        saveGameRecordWithAnnotation(p.resultTag, p.reason, p.winner, annClose, S.savedGameId);
+        try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+      }
+      S.pendingGameResult = null;
+      S.revivableGameResult = null;
+      return;
+    }
     var textarea = $('#sgp-annotation');
     handleSaveGameDecision(true, textarea ? textarea.value.trim() : '');
   }
 
-  function saveGameRecordWithAnnotation(resultTag, reason, winner, annotation) {
+  function saveGameRecordWithAnnotation(resultTag, reason, winner, annotation, existingId) {
     try {
-      var histVerbose = S.game.history({ verbose: true });
+      var histVerbose = S.game ? S.game.history({ verbose: true }) : [];
       var profile = BCHESS_PROFILE.getProfile();
       var whiteName = S.orientation === 'w' ? profile.name : (S.mode === 'ai' ? 'Stockfish' : 'Rival');
       var blackName = S.orientation === 'w' ? (S.mode === 'ai' ? 'Stockfish' : 'Rival') : profile.name;
-      BCHESS_PROFILE.saveGame({
-        id: 'g-' + Date.now(),
+      var record = {
+        id: existingId || ('g-' + Date.now()),
         date: new Date().toISOString(),
         mode: S.mode,
         white: whiteName,
@@ -1767,8 +1942,147 @@
         initialTimeMs: S.timeMs,
         incrementMs: S.incrementMs,
         annotation: annotation || ''
-      });
+      };
+      // Si ya estaba guardada (guardado automático al terminar), solo se
+      // actualiza el comentario: nunca se duplica la partida.
+      if (existingId) {
+        var upd = BCHESS_PROFILE.updateGame(existingId, {
+          annotation: annotation || '',
+          pgn: pgnWithAnnotation(annotation)
+        });
+        return upd ? existingId : null;
+      }
+      var saved = BCHESS_PROFILE.saveGame(record);
+      return saved ? record.id : null;
+    } catch (e) {
+      try { console.warn('[app] saveGameRecordWithAnnotation falló:', e); } catch (e2) {}
+      return null;
+    }
+  }
+
+  // Copia del ELO local antes de contar la partida: si el jugador cambia a
+  // "No guardar" después, se restaura para que no cuente en la clasificación.
+  function snapshotLocalRating() {
+    try {
+      var R = window.BCHESS_RATING;
+      return (R && R.exportData) ? R.exportData() : null;
+    } catch (e) { return null; }
+  }
+  function restoreLocalRating(snapshot) {
+    try {
+      var R = window.BCHESS_RATING;
+      if (!snapshot || !R || !R.importData) return;
+      R.importData(snapshot);
     } catch (e) {}
+  }
+
+  // Aplica el ELO de la partida una sola vez (aunque se guarde a media partida
+  // y luego termine, el ELO solo se cuenta una vez).
+  function applyRatingOnce(winner) {
+    if (S.ratingApplied) return;
+    S.ratingSnapshotBeforeSave = snapshotLocalRating();
+    updateLocalRatingAfterGame(winner);
+    S.ratingApplied = true;
+  }
+
+  // Guardado automático: si la decisión es "Guardar", la partida entra en el
+  // historial en el momento en que termina. Si luego se revierte a "No guardar",
+  // se retira del historial y se deshace el ELO.
+  function autoSavePendingGame() {
+    var p = S.pendingGameResult;
+    if (!p) return false;
+    if (!saveDecisionDefault()) return false;
+    if (S.savedGameId) {
+      // Ya estaba en el historial (se guardó a media partida): se actualiza el
+      // resultado final, sin duplicar la entrada ni repetir el ELO.
+      try {
+        var histVerbose = S.game ? S.game.history({ verbose: true }) : [];
+        BCHESS_PROFILE.updateGame(S.savedGameId, {
+          result: p.resultTag,
+          reason: p.reason,
+          myResult: BCHESS_PROFILE.myResultFrom(p.winner, S.localColor),
+          movesSan: histVerbose.map(function (m) { return m.san; }),
+          moves: histVerbose.length,
+          finalFen: S.fens[S.fens.length - 1],
+          pgn: pgnWithAnnotation('')
+        });
+      } catch (e) {}
+      applyRatingOnce(p.winner);
+      try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+      try { BCHESS_PROFILE.checkTrophies(); } catch (e) {}
+      return true;
+    }
+    var id = saveGameRecordWithAnnotation(p.resultTag, p.reason, p.winner, '');
+    if (!id) return false;
+    S.savedGameId = id;
+    applyRatingOnce(p.winner);
+    try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+    try { BCHESS_PROFILE.checkTrophies(); } catch (e) {}
+    return true;
+  }
+
+  // Guardar la partida EN CURSO (a media partida) en el historial.
+  // Al terminar, la misma entrada se actualiza con el resultado final.
+  function saveLiveGameToHistory() {
+    try {
+      if (!S.game) return false;
+      var histVerbose = S.game.history({ verbose: true });
+      if (!histVerbose.length) {
+        try { window.showToast('La partida aún no tiene jugadas'); } catch (e) {}
+        return false;
+      }
+      if (S.savedGameId) {
+        try { window.showToast('Esta partida ya está guardada'); } catch (e) {}
+        return false;
+      }
+      var profile = BCHESS_PROFILE.getProfile();
+      var whiteName = S.orientation === 'w' ? profile.name : (S.mode === 'ai' ? 'Stockfish' : 'Rival');
+      var blackName = S.orientation === 'w' ? (S.mode === 'ai' ? 'Stockfish' : 'Rival') : profile.name;
+      var record = {
+        id: 'g-' + Date.now(),
+        date: new Date().toISOString(),
+        mode: S.mode,
+        white: whiteName,
+        black: blackName,
+        result: '*',
+        localColor: S.localColor,
+        myResult: 'draw',
+        movesSan: histVerbose.map(function (m) { return m.san; }),
+        moves: histVerbose.length,
+        finalFen: S.fens[S.fens.length - 1],
+        reason: 'En curso',
+        pgn: pgnWithAnnotation(''),
+        moveTimes: S.moveTimes.slice(),
+        initialTimeMs: S.timeMs,
+        incrementMs: S.incrementMs,
+        annotation: ''
+      };
+      if (!BCHESS_PROFILE.saveGame(record)) {
+        try { window.showToast('No se pudo guardar la partida'); } catch (e) {}
+        return false;
+      }
+      S.savedGameId = record.id;
+      try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
+      setSaveLiveButtonState(true);
+      try { window.showToast('Partida guardada en el historial'); } catch (e) {}
+      return true;
+    } catch (e) {
+      try { console.warn('[app] saveLiveGameToHistory falló:', e); } catch (e2) {}
+      return false;
+    }
+  }
+
+  // Retira la partida guardada automáticamente (el jugador cambió a "No guardar").
+  function unsaveAutoSavedGame() {
+    if (!S.savedGameId) return;
+    try { BCHESS_PROFILE.removeGame(S.savedGameId); } catch (e) {}
+    S.savedGameId = null;
+    if (S.ratingApplied) {
+      restoreLocalRating(S.ratingSnapshotBeforeSave);
+      S.ratingApplied = false;
+    }
+    S.ratingSnapshotBeforeSave = null;
+    try { BCHESS_PROFILE.refreshHistory(); } catch (e) {}
   }
 
   // El comentario viaja DENTRO del PGN ({comentario}) para que se conserve al
@@ -1780,38 +2094,11 @@
   }
 
   function saveGameRecord(resultTag, reason, winner) {
-    saveGameRecordWithAnnotation(resultTag, reason, winner, '');
+    return saveGameRecordWithAnnotation(resultTag, reason, winner, '');
   }
 
   function pgnText() {
     try { return S.game ? S.game.pgn() : ''; } catch (e) { return ''; }
-  }
-
-  function saveGameRecord(resultTag, reason, winner) {
-    try {
-      var histVerbose = S.game.history({ verbose: true });
-      var profile = BCHESS_PROFILE.getProfile();
-      var whiteName = S.orientation === 'w' ? profile.name : (S.mode === 'ai' ? 'Stockfish' : 'Rival');
-      var blackName = S.orientation === 'w' ? (S.mode === 'ai' ? 'Stockfish' : 'Rival') : profile.name;
-      BCHESS_PROFILE.saveGame({
-        id: 'g-' + Date.now(),
-        date: new Date().toISOString(),
-        mode: S.mode,
-        white: whiteName,
-        black: blackName,
-        result: resultTag,
-        localColor: S.localColor,
-        myResult: BCHESS_PROFILE.myResultFrom(winner, S.localColor),
-        movesSan: histVerbose.map(function (m) { return m.san; }),
-        moves: histVerbose.length,
-        finalFen: S.fens[S.fens.length - 1],
-        reason: reason,
-        pgn: pgnText(),
-        moveTimes: S.moveTimes.slice(),
-        initialTimeMs: S.timeMs,
-        incrementMs: S.incrementMs
-      });
-    } catch (e) {}
   }
 
   function updateStatusLine() {
@@ -2330,7 +2617,8 @@
   }
 
   function refreshAnalysis() {
-    if (!S.game) return;
+    if (!S.game || !analysisPanelOpen()) return;
+    if (S.aiThinking) { scheduleAnalysis(); return; }
     var fen = S.game.fen();
     if (analysisCache[fen]) { renderAnalysis(analysisCache[fen]); return; }
     if (!window.BCHESS_ENGINE || !window.BCHESS_ENGINE.analyzePosition) return;
@@ -2345,9 +2633,20 @@
     }).catch(function () {});
   }
 
+  function analysisPanelOpen() {
+    var ap = document.getElementById('analysis-panel');
+    return !!(S.currentScreen === 'game' && ap && ap.open && !ap.classList.contains('hidden'));
+  }
+
   function scheduleAnalysis() {
-    if (analysisTimer) clearTimeout(analysisTimer);
-    analysisTimer = setTimeout(refreshAnalysis, 700);
+    if (analysisTimer) { clearTimeout(analysisTimer); analysisTimer = null; }
+    if (!analysisPanelOpen()) return;
+    analysisTimer = setTimeout(function () {
+      analysisTimer = null;
+      if (!analysisPanelOpen()) return;
+      if (S.aiThinking) { scheduleAnalysis(); return; }
+      refreshAnalysis();
+    }, 700);
   }
 
   // ================= Promoción / modales =================
@@ -2389,6 +2688,9 @@
     // El bloque "¿Guardar esta partida?" se prepara SIEMPRE al abrir el cuadro
     resetSaveBox();
     bindSaveBox();
+    // Si la decisión es "Guardar", la partida entra en el historial YA:
+    // no depende de que el usuario pulse "Guardar partida" ni de cerrar el cuadro.
+    try { autoSavePendingGame(); } catch (e) {}
 
     var titleEl = $('#end-title');
     titleEl.textContent = title;
@@ -2444,7 +2746,7 @@
         mateAlert.innerHTML = ''; // reiniciar
         mateAlert.innerHTML =
           '<div class="mt-root">' +
-            '<div class="mt-scene"><span class="mt-ring' + (isWin ? ' win' : '') + '"></span><span class="mt-k' + (isWin ? ' win' : '') + '">♚</span></div>' +
+            '<div class="mt-scene"><span class="mt-ring' + (isWin ? ' win' : '') + '"></span><span class="mt-k' + (isWin ? ' win' : '') + '">N</span></div>' +
             '<div class="mt-floor"></div>' +
             '<div class="mt-t">' +
               '<b class="' + (isWin ? 'win' : '') + '">' + (isWin ? 'JAQUE MATE — VICTORIA' : 'JAQUE MATE — PARTIDA PERDIDA') + '</b>' +
@@ -2599,6 +2901,12 @@
   function resetCommon(localColor, tc) {
     S.game = new Chess();
     S.fens = [S.game.fen()];
+    // Partida nueva: nada guardado de la anterior
+    S.savedGameId = null;
+    S.ratingSnapshotBeforeSave = null;
+    S.ratingApplied = false;
+    S.pendingGameResult = null;
+    S.revivableGameResult = null;
     S.viewPly = 0;
     S.hasBoard = true;
     S.localColor = localColor;
@@ -2644,7 +2952,7 @@
     $('#name-us').textContent = profile.name || myHandle;
     updatePlayerIdentities();
     var hUs = $('#handle-us');
-    if (hUs) hUs.textContent = '@' + String(myHandle).replace(/^@/, '');
+    if (hUs) hUs.textContent = String(myHandle).replace(/^@/, '');
     var themName = S.mode === 'ai' ? 'Stockfish' : (S.remoteProfile && S.remoteProfile.name ? S.remoteProfile.name : 'Rival');
     $('#name-them').textContent = themName;
     // Mostrar rating del rival en la barra inferior si tiene rating calibrado
@@ -2666,7 +2974,7 @@
     }
     var hThem = $('#handle-them');
     if (hThem) hThem.textContent = (S.mode === 'online' && S.remoteProfile && (S.remoteProfile.handle || S.remoteProfile.name))
-      ? ('@' + String(S.remoteProfile.handle || S.remoteProfile.name).replace(/^@/, '')) : '';
+      ? String(S.remoteProfile.handle || S.remoteProfile.name).replace(/^@/, '') : '';
     updatePlayerIdentities();
     setPgnHeaders(localColor);
     updateMoveList();
@@ -2784,6 +3092,9 @@
     clearPremoveMarksDom();
     S.pendingGameResult = null;
     S.revivableGameResult = null;
+    S.savedGameId = null;
+    S.ratingSnapshotBeforeSave = null;
+    S.ratingApplied = false;
     try { hideEndModal(); } catch (e) {}
     try {
       if (S.mode === 'online') {
@@ -3119,10 +3430,10 @@
     renderAvatarInto($('#lobby-rival-avatar'), rp.name, rp.photo);
     renderAvatarInto($('#end-avatar-opp'), rp.name, rp.photo);
     var nameEl = $('#lobby-rival-name'); if (nameEl) nameEl.textContent = rp.name;
-    var handleEl = $('#lobby-rival-handle'); if (handleEl) handleEl.textContent = '@' + rp.name.toLowerCase().replace(/\s+/g, '_');
+    var handleEl = $('#lobby-rival-handle'); if (handleEl) handleEl.textContent = rp.name.toLowerCase().replace(/\s+/g, '_');
     if (S.game) {
       var rc = $('#name-them'); if (rc) rc.textContent = rp.name;
-      var rh = $('#handle-them'); if (rh) rh.textContent = rp.handle ? ('@' + String(rp.handle).replace(/^@/, '')) : '';
+      var rh = $('#handle-them'); if (rh) rh.textContent = rp.handle ? String(rp.handle).replace(/^@/, '') : '';
       var on = $('#role-them'); if (on && S.orientation) on.textContent = (S.orientation === 'w' ? 'Negras' : 'Blancas');
     }
     showOnlineRemoteCard();
@@ -3196,6 +3507,12 @@
           });
         }
         var arr = priv.shareHistory ? buildHistoryJson(games, { handle: outName, name: outName }) : [];
+        var trophyIds = [];
+        var faithfulMember = false;
+        try {
+          if (priv.shareStats && BCHESS_PROFILE.getEarnedTrophyIds) trophyIds = Object.keys(BCHESS_PROFILE.getEarnedTrophyIds() || {});
+          if (priv.shareStats && BCHESS_PROFILE.isFaithfulMember) faithfulMember = !!BCHESS_PROFILE.isFaithfulMember();
+        } catch (e) {}
         return downscalePhoto(p.avatar, 96, 0.4).then(function (photo) {
           var line = JSON.stringify({
             v: 2, type: 'PROFILE',
@@ -3206,6 +3523,8 @@
             wins: priv.shareStats ? wins : 0,
             draws: priv.shareStats ? draws : 0,
             losses: priv.shareStats ? losses : 0,
+            trophies: trophyIds,
+            member: faithfulMember,
             games: JSON.stringify(arr)
           });
           BCHESS_NET.sendLine(line);
@@ -3216,6 +3535,8 @@
             color: S.settings.colorOnline === 'r' ? 'random' : (S.settings.colorOnline === 'b' ? 'black' : 'white'),
             photo: '',
             total: 0, wins: 0, draws: 0, losses: 0,
+            trophies: [],
+            member: false,
             games: '[]'
           });
           BCHESS_NET.sendLine(line);
@@ -3234,6 +3555,8 @@
       wins: parseInt(msg.wins, 10) || 0,
       draws: parseInt(msg.draws, 10) || 0,
       losses: parseInt(msg.losses, 10) || 0,
+      trophies: Array.isArray(msg.trophies) ? msg.trophies.filter(function (x) { return typeof x === 'string'; }).slice(0, 64) : [],
+      member: msg.member === true,
       games: games
     };
     // Actualizar el nombre visible del rival
@@ -3285,7 +3608,7 @@
           rivalProfile.classList.remove('hidden');
           if (rivalAvatar) rivalAvatar.textContent = (S.remoteName || 'R').trim().charAt(0).toUpperCase();
           if (rivalName) rivalName.textContent = S.remoteName;
-          if (rivalHandle) rivalHandle.textContent = '@' + (S.remoteName || 'jugador').replace(/\s+/g, '_').toLowerCase();
+          if (rivalHandle) rivalHandle.textContent = (S.remoteName || 'jugador').replace(/\s+/g, '_').toLowerCase();
         }
         if (BCHESS_NET.isHost()) $('#btn-start-online').disabled = false;
         showOnlineRemoteCard();
@@ -3670,22 +3993,302 @@
   }
 
   // ================= Settings UI =================
+  function currentEngineMode() {
+    try {
+      if (window.BCHESS_ENGINE && typeof window.BCHESS_ENGINE.getEngineMode === 'function') {
+        return window.BCHESS_ENGINE.getEngineMode() === 'lite' ? 'lite' : 'full';
+      }
+      var saved = localStorage.getItem('bchess-engine-mode');
+      return (saved === 'lite' || saved === 'base') ? 'lite' : 'full';
+    } catch (e) { return 'full'; }
+  }
+
+  function renderEngineModeSelector() {
+    var mode = currentEngineMode();
+    document.querySelectorAll('#seg-engine-mode button').forEach(function (b) {
+      b.classList.toggle('selected', b.getAttribute('data-v') === mode);
+    });
+    var info = $('#engine-mode-info');
+    if (info) {
+      info.textContent = mode === 'lite'
+        ? 'Solo base: la app completa sin complementos externos. Lichess Cloud, tablas y aperturas están desactivados; puedes descargarlos cuando quieras en la Biblioteca, sin borrar nada.'
+        : 'Base + complementos: Lichess Cloud, tablas y aperturas activos desde la biblioteca integrada, además de toda la base.';
+    }
+  }
+
+  function applyEngineMode(mode) {
+    mode = (mode === 'lite' || mode === 'base') ? 'lite' : 'full';
+    try { localStorage.setItem('bchess-engine-mode', mode); } catch (e) {}
+    if (window.BCHESS_ENGINE && typeof window.BCHESS_ENGINE.setEngineMode === 'function') {
+      window.BCHESS_ENGINE.setEngineMode(mode);
+    }
+    if (mode === 'lite') {
+      S.settings.engineSource = 'local';
+      saveSettings();
+    }
+    renderEngineModeSelector();
+    renderEngineSelector();
+    try { scheduleAnalysis(); } catch (e) {}
+  }
+  window.BCHESS_APPLY_ENGINE_MODE = applyEngineMode;
+
+  // ================= Tienda B-Chess =================
+  // Avisos editables de la tienda (info que queramos comunicar).
+  var STORE_NOTICES = [
+    { kind: 'info', title: 'Catálogo oficial', text: 'Paquetes .bmod.json para B-Chess. Se instalan y se quitan desde aquí.' }
+  ];
+
+  function storeEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // Terminal propia de B-Chess al instalar: simula un gestor de paquetes
+  // tipo Linux (comando, verificación, instalación) y ejecuta la acción
+  // real a mitad de la secuencia. Al terminar se cierra sola y la
+  // tienda se repinta.
+  var storeTermBusy = false;
+  function storeTermLine(txt, cls) {
+    var out = $('#store-term-out');
+    if (!out) return;
+    var span = document.createElement('span');
+    span.className = 'store-term-line' + (cls ? ' ' + cls : '');
+    span.textContent = txt;
+    out.appendChild(span);
+    out.appendChild(document.createTextNode('\n'));
+    try { out.scrollTop = out.scrollHeight; } catch (e) {}
+  }
+  function runStoreTerminal(opts) {
+    if (storeTermBusy) return;
+    var box = $('#store-terminal'), out = $('#store-term-out'), doneBtn = $('#store-term-done'), closeBtn = $('#store-term-close');
+    if (!box || !out) { opts.run(); return; }
+    storeTermBusy = true;
+    out.textContent = '';
+    if (doneBtn) doneBtn.hidden = true;
+    if (closeBtn) closeBtn.disabled = true;
+    box.hidden = false;
+    storeTermLine('jugador@b-chess:~$ ' + opts.command, 'store-term-cmd');
+    var steps = opts.steps || [];
+    var i = 0;
+    function next() {
+      if (i < steps.length) {
+        var st = steps[i++];
+        if (st.run) { try { st.run(); } catch (e) {} }
+        storeTermLine(typeof st.text === 'function' ? st.text() : st.text, typeof st.cls === 'function' ? st.cls() : (st.cls || ''));
+        setTimeout(next, st.ms || 380);
+      } else {
+        storeTermLine('jugador@b-chess:~$', 'store-term-cmd');
+        storeTermBusy = false;
+        if (closeBtn) closeBtn.disabled = false;
+        if (doneBtn) { doneBtn.hidden = false; doneBtn.focus(); }
+        setTimeout(function () { closeStoreTerminal(); }, 1400);
+      }
+    }
+    setTimeout(next, 300);
+  }
+  function closeStoreTerminal() {
+    var box = $('#store-terminal');
+    if (!box) return;
+    box.hidden = true;
+    renderStore();
+  }
+  function bindStoreTerminalButtons() {
+    var doneBtn = $('#store-term-done'), closeBtn = $('#store-term-close');
+    if (doneBtn && !doneBtn.dataset.bound) { doneBtn.dataset.bound = '1'; doneBtn.addEventListener('click', function () { if (!storeTermBusy) closeStoreTerminal(); }); }
+    if (closeBtn && !closeBtn.dataset.bound) { closeBtn.dataset.bound = '1'; closeBtn.addEventListener('click', function () { if (!storeTermBusy) closeStoreTerminal(); }); }
+  }
+  function storeInstallAddons(on) {
+    if (on) {
+      runStoreTerminal({
+        command: 'bchess addons enable',
+        steps: [
+          { text: '[b-chess] descargando complementos de la biblioteca integrada…', ms: 500 },
+          { text: '[b-chess] Lichess Cloud · tablebase · aperturas… ok', ms: 500 },
+          { text: '[b-chess] motor en modo completo… ok', run: function () { applyEngineMode('full'); }, cls: 'store-term-ok', ms: 420 },
+          { text: '[b-chess] listo.', cls: 'store-term-ok' }
+        ]
+      });
+    } else {
+      runStoreTerminal({
+        command: 'bchess addons disable',
+        steps: [
+          { text: '[b-chess] quitando complementos (la base no se toca)…', ms: 480 },
+          { text: '[b-chess] motor en modo solo base… ok', run: function () { applyEngineMode('lite'); }, cls: 'store-term-ok', ms: 420 },
+          { text: '[b-chess] listo.', cls: 'store-term-ok' }
+        ]
+      });
+    }
+  }
+
+  function renderStore() {
+    var notices = $('#store-notices');
+    if (notices) {
+      notices.innerHTML = STORE_NOTICES.map(function (n) {
+        return '<div class="store-notice store-notice-' + storeEsc(n.kind || 'info') + '"><strong>' + storeEsc(n.title) + '</strong><span>' + storeEsc(n.text) + '</span></div>';
+      }).join('');
+    }
+    var mods = window.BCHESS_MODULES;
+    var installed = [];
+    try { installed = mods ? mods.list() : []; } catch (e) {}
+    var installedIds = {};
+    installed.forEach(function (m) { installedIds[m.id] = m; });
+
+    // Destacado importante: complementos del motor si están desactivados.
+    var featured = $('#store-featured');
+    if (featured) {
+      bindStoreTerminalButtons();
+      if (currentEngineMode() === 'lite') {
+        featured.innerHTML = '<div class="store-featured-card"><span>Complementos del motor desactivados.</span><button type="button" class="btn btn-primary btn-small" data-store-activate-addons>Activar</button></div>';
+        var fb = featured.querySelector('[data-store-activate-addons]');
+        if (fb) fb.addEventListener('click', function () { storeInstallAddons(true); });
+      } else {
+        featured.innerHTML = '<div class="store-featured-card store-featured-on"><span>Complementos del motor activos.</span></div>';
+      }
+    }
+
+    var installedBox = $('#store-installed-list');
+    var countEl = $('#store-installed-count');
+    if (countEl) countEl.textContent = installed.length ? (installed.length + ' instalado(s)') : 'nada instalado todavía';
+    if (installedBox) {
+      if (!installed.length) {
+        installedBox.innerHTML = '<p class="modules-empty">Nada instalado. Elige algo de la lista de abajo.</p>';
+      } else {
+        installedBox.innerHTML = installed.map(function (m) {
+          return '<div class="module-row" data-store-installed="' + storeEsc(m.id) + '">' +
+            '<div class="module-info"><div class="module-name">' + storeEsc(m.name) + ' <span class="module-version">v' + storeEsc(m.version) + '</span> <span class="store-badge-installed">Instalado</span></div>' +
+            '<div class="module-meta">' + storeEsc(m.type || 'extensión') + (m.author ? ' · ' + storeEsc(m.author) : '') + (m.enabled === false ? ' · desactivado' : '') + '</div></div>' +
+            '<div class="module-actions">' +
+              '<button type="button" class="btn btn-small btn-ghost" data-store-toggle="' + storeEsc(m.id) + '">' + (m.enabled === false ? 'Activar' : 'Desactivar') + '</button>' +
+              '<button type="button" class="btn btn-small btn-danger" data-store-remove="' + storeEsc(m.id) + '">Desinstalar</button>' +
+            '</div></div>';
+        }).join('');
+        installedBox.querySelectorAll('[data-store-toggle]').forEach(function (b) {
+          b.addEventListener('click', function () { if (mods) mods.setEnabled(b.getAttribute('data-store-toggle'), !installedIds[b.getAttribute('data-store-toggle')].enabled); renderStore(); });
+        });
+        installedBox.querySelectorAll('[data-store-remove]').forEach(function (b) {
+          b.addEventListener('click', function () { if (mods) mods.uninstall(b.getAttribute('data-store-remove')); });
+        });
+      }
+    }
+
+    var availBox = $('#store-available-list');
+    var library = [];
+    try { library = Array.isArray(window.BCHESS_SKILLS_LIBRARY) ? window.BCHESS_SKILLS_LIBRARY : []; } catch (e) {}
+    // Buscador + categorías (estilo Ubuntu Software), guardados entre renders
+    var storeFilter = renderStore._filter || 'all';
+    var storeQuery = (renderStore._query || '').toLowerCase();
+    document.querySelectorAll('[data-store-filter]').forEach(function (chip) {
+      chip.classList.toggle('selected', chip.getAttribute('data-store-filter') === storeFilter);
+      if (!chip.dataset.bound) {
+        chip.dataset.bound = '1';
+        chip.addEventListener('click', function () { renderStore._filter = chip.getAttribute('data-store-filter'); renderStore(); });
+      }
+    });
+    var searchInput = $('#store-search');
+    if (searchInput && !searchInput.dataset.bound) {
+      searchInput.dataset.bound = '1';
+      searchInput.addEventListener('input', function () { renderStore._query = searchInput.value; renderStore(); });
+    }
+    if (availBox) {
+      var visible = library.filter(function (m) {
+        var typeOk = storeFilter === 'all' || (m.type || 'feature') === storeFilter;
+        var textOk = !storeQuery || ((m.name || '') + ' ' + (m.description || '') + ' ' + (m.id || '')).toLowerCase().indexOf(storeQuery) !== -1;
+        return typeOk && textOk;
+      });
+      if (!library.length) {
+        availBox.innerHTML = '<p class="modules-empty">La tienda oficial aún no tiene paquetes nuevos.</p>';
+      } else if (!visible.length) {
+        availBox.innerHTML = '<p class="modules-empty">Nada coincide con tu búsqueda en esta categoría.</p>';
+      } else {
+        availBox.className = 'store-grid';
+        availBox.innerHTML = visible.map(function (m) {
+          var isInstalled = !!installedIds[m.id];
+          return '<article class="store-card" data-store-available="' + storeEsc(m.id) + '">' +
+            '<div class="store-card-top"><div class="store-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>' +
+            '<div><div class="store-card-name">' + storeEsc(m.name) + '</div>' +
+            '<div class="store-card-meta">' + storeEsc(m.type || 'extensión') + ' · v' + storeEsc(m.version || '1.0.0') + (m.author ? ' · ' + storeEsc(m.author) : '') + '</div></div></div>' +
+            (m.description ? '<p class="store-card-desc">' + storeEsc(m.description) + '</p>' : '<p class="store-card-desc"></p>') +
+            '<div class="store-card-foot">' + (isInstalled ? '<span class="store-badge-installed">Instalado</span>' : '<span class="muted" style="font-size:11px;">Oficial B-Chess</span>') +
+            (isInstalled
+              ? '<button type="button" class="store-install-btn" disabled>Ya instalado</button>'
+              : '<button type="button" class="store-install-btn" data-store-install="' + storeEsc(m.id) + '">Instalar</button>') +
+            '</div></article>';
+        }).join('');
+        availBox.querySelectorAll('[data-store-install]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-store-install');
+            var item = library.filter(function (x) { return x.id === id; })[0];
+            if (!item || !mods) return;
+            var installResult = null;
+            runStoreTerminal({
+              command: 'bchess install ' + item.id,
+              steps: [
+                { text: '[b-chess] leyendo paquete ' + item.id + '.bmod.json…', ms: 420 },
+                { text: '[b-chess] verificando formato y versión… ok', ms: 480 },
+                { text: '[b-chess] instalando «' + item.name + '» v' + (item.version || '1.0.0') + ' (' + (item.type || 'extensión') + ')…', ms: 520 },
+                {
+                  text: '[b-chess] aplicando a la app…', ms: 380,
+                  run: function () { installResult = mods.installFromText(JSON.stringify(item)); }
+                },
+                {
+                  text: function () {
+                    return (installResult && installResult.ok)
+                      ? '[b-chess] listo: «' + item.name + '» instalado ✓'
+                      : '[error] ' + ((installResult && installResult.error) || 'No se pudo instalar');
+                  },
+                  cls: function () { return (installResult && installResult.ok) ? 'store-term-ok' : 'store-term-err'; }, ms: 300,
+                  run: function () {
+                    if (installResult && !installResult.ok) {
+                      showToast(installResult.error || 'No se pudo instalar');
+                    }
+                  }
+                }
+              ]
+            });
+          });
+        });
+      }
+    }
+
+    var addonsBox = $('#store-addons-list');
+    if (addonsBox) {
+      var withAddons = currentEngineMode() === 'full';
+      addonsBox.innerHTML =
+        '<div class="module-row"><div class="module-info">' +
+          '<div class="module-name">Complementos Lichess <span class="module-version">motor</span> ' + (withAddons ? '<span class="store-badge-installed">Activo</span>' : '<span class="store-badge-off">No instalado</span>') + '</div>' +
+          '<div class="module-meta">Lichess Cloud · Tablebase · Aperturas</div>' +
+        '</div><div class="module-actions">' +
+          (withAddons
+            ? '<button type="button" class="btn btn-small btn-danger" data-store-addons-off>Quitar complementos</button>'
+            : '<button type="button" class="btn btn-small btn-primary" data-store-addons-on>Descargar complementos</button>') +
+        '</div></div>';
+      var onBtn = addonsBox.querySelector('[data-store-addons-on]');
+      var offBtn = addonsBox.querySelector('[data-store-addons-off]');
+      if (onBtn) onBtn.addEventListener('click', function () { storeInstallAddons(true); });
+      if (offBtn) offBtn.addEventListener('click', function () { storeInstallAddons(false); });
+    }
+  }
+  window.BCHESS_RENDER_STORE = renderStore;
+
   function renderEngineSelector() {
     var src = S.settings.engineSource || 'local';
+    var fullMode = currentEngineMode() === 'full';
+    if (!fullMode && src !== 'local') { src = 'local'; S.settings.engineSource = 'local'; }
     document.querySelectorAll('#seg-engine-source button, #seg-engine-source-setup button').forEach(function (b) {
       b.classList.toggle('selected', b.getAttribute('data-v') === src);
+      var v = b.getAttribute('data-v');
+      if (v === 'cloud' || v === 'auto') b.classList.toggle('hidden', !fullMode);
     });
-    var srcText = src === 'cloud'
-      ? 'Lichess Cloud: Stockfish de servidor ≈3000+ Elo (gratis, sin cuenta). Requiere Internet; si falla, juega el motor local.'
-      : src === 'auto'
-        ? 'Automático: usa Lichess Cloud cuando responde y, si no, el motor local. Mejor de ambos mundos.'
-        : 'Stockfish lite incluido: fuerza real ≈400–2100 Elo según la dificultad. Sin Internet.';
+    var srcText = !fullMode
+      ? 'Solo base: la app completa con Stockfish local. Sin complementos externos (Lichess Cloud); descárgalos en la Biblioteca cuando quieras.'
+      : src === 'cloud'
+        ? 'Lichess Cloud: Stockfish de servidor ≈3000+ Elo (gratis, sin cuenta). Requiere Internet; si falla, juega el motor local.'
+        : src === 'auto'
+          ? 'Automático: usa Lichess Cloud cuando responde y, si no, el motor local. Mejor de ambos mundos.'
+          : 'Stockfish lite incluido: fuerza real ≈400–2100 Elo según la dificultad. Sin Internet.';
     var info = $('#engine-info');
     if (info) info.textContent = srcText;
     var infoSetup = $('#engine-info-setup');
     if (infoSetup) infoSetup.textContent = srcText;
     var depthBlock = $('#engine-depth-block');
-    if (depthBlock) depthBlock.style.display = src === 'local' ? 'none' : '';
+    if (depthBlock) depthBlock.style.display = (src === 'local' || !fullMode) ? 'none' : '';
     var depth = $('#engine-depth');
     if (depth) depth.value = String(parseInt(S.settings.engineDepth, 10) || 18);
   }
@@ -3722,7 +4325,7 @@
         } catch (e) {}
       }
       var badgeUs = $('#badge-us');
-      if (badgeUs) badgeUs.classList.toggle('hidden', !playerIsLegit(games));
+      if (badgeUs) badgeUs.classList.toggle('hidden', !(P.isFaithfulMember && P.isFaithfulMember()));
       var eloThem = $('#elo-them');
       if (eloThem) {
         eloThem.textContent = (S.mode === 'online' && S.remoteRating != null && !isNaN(S.remoteRating))
@@ -3730,7 +4333,7 @@
           : '';
       }
       var badgeThem = $('#badge-them');
-      if (badgeThem) badgeThem.classList.add('hidden');
+      if (badgeThem) badgeThem.classList.toggle('hidden', !(S.remoteProfile && S.remoteProfile.member === true));
     } catch (e) {}
   }
 
@@ -4270,7 +4873,7 @@
     $('#name-us').textContent = profile.name || profile.handle || 'Tú';
     updatePlayerIdentities();
     var hUs2 = $('#handle-us');
-    if (hUs2) hUs2.textContent = profile.handle ? ('@' + String(profile.handle).replace(/^@/, '')) : '';
+    if (hUs2) hUs2.textContent = profile.handle ? String(profile.handle).replace(/^@/, '') : '';
     $('#name-them').textContent = oppName;
     var oh = $('#handle-them'); if (oh) oh.textContent = '';
     $('#game-status').textContent = 'Partida terminada';
@@ -4372,6 +4975,31 @@
     });
   }
 
+  function bindChoiceGroup(selectId) {
+    var sel = document.getElementById(selectId);
+    var group = document.querySelector('[data-choice-for="' + selectId + '"]');
+    if (!sel || !group) return;
+    if (group.dataset.choiceBound === '1') return;
+    group.dataset.choiceBound = '1';
+    function syncChoice() {
+      group.querySelectorAll('button[data-value]').forEach(function (btn) {
+        var selected = btn.getAttribute('data-value') === sel.value;
+        btn.classList.toggle('selected', selected);
+        btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+    }
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-value]');
+      if (!btn) return;
+      sel.value = btn.getAttribute('data-value') || '';
+      syncChoice();
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    sel.addEventListener('change', syncChoice);
+    syncChoice();
+  }
+  window.BCHESS_BIND_CHOICE_GROUP = bindChoiceGroup;
+
   // Versión global (scope del IIFE): la usan startAIGame, setScreen y el arranque.
   function updateBackConfigBtn() {
     var btn = document.getElementById('btn-back-config');
@@ -4380,10 +5008,10 @@
     var isOnline = S.mode === 'online';
     if (isAI || isOnline) {
       btn.classList.remove('hidden');
-      btn.title = isAI ? 'Configurar IA' : 'Volver a la sala';
+      btn.title = isAI ? 'Configurar partida (color, reloj y dificultad)' : 'Volver a la sala';
       btn.setAttribute('aria-label', btn.title);
       var lbl = btn.querySelector('.back-config-label');
-      if (lbl) lbl.textContent = btn.title;
+      if (lbl) lbl.textContent = isAI ? 'Configurar partida' : 'Volver a la sala';
     } else {
       btn.classList.add('hidden');
     }
@@ -4459,6 +5087,30 @@
       function p(n) { return String(n).padStart(2, '0'); }
       return 'B-Chess-backup-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
     }
+    // Partida en curso reanudable: no viaja en la copia (evita "resucitar" una
+    // partida vieja al restaurar en otro equipo).
+    var BACKUP_EXCLUDE_KEYS = ['bchess-v2-snapshot'];
+    function isAppStorageKey(k) {
+      return /^(bchess|b-chess)/i.test(String(k || ''));
+    }
+    // Foto COMPLETA de los datos de la app: perfil, ajustes, historial, ELO,
+    // trofeos, preferencias de multimedia, vista del historial, módulos…
+    // Los módulos nuevos deben usar el prefijo "bchess-mod-..." para entrar.
+    function collectAppStorage() {
+      var out = {};
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || !isAppStorageKey(k)) continue;
+          if (BACKUP_EXCLUDE_KEYS.indexOf(k) !== -1) continue;
+          out[k] = localStorage.getItem(k);
+        }
+      } catch (e) {}
+      return out;
+    }
+    function appVersion() {
+      try { return (window.BCHESS_UPDATE && BCHESS_UPDATE.CURRENT_VERSION) || '2.3.3'; } catch (e) { return '2.3.3'; }
+    }
     function buildBackupObject() {
       var P = window.BCHESS_PROFILE;
       var profile = P ? P.getProfile() : {};
@@ -4466,9 +5118,11 @@
       try { if (window.BCHESS_RATING && BCHESS_RATING.exportData) rating = JSON.parse(BCHESS_RATING.exportData()); } catch (e) {}
       return {
         app: 'B-Chess Desktop',
-        format: 1,
+        format: 2,
         exportedAt: new Date().toISOString(),
-        version: '2.3.3',
+        version: appVersion(),
+        platform: (window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.isElectron) ? 'desktop' : 'web',
+        // Campos "clásicos" (compatibilidad con copias antiguas y con el APK)
         profile: {
           name: profile.name || 'Jugador',
           handle: profile.handle || 'jugador',
@@ -4479,8 +5133,60 @@
         settings: S.settings,
         games: P ? P.getGames() : [],
         users: P ? P.exportUsers() : [],
-        rating: rating
+        rating: rating,
+        // Restauración EXACTA: todos los datos de la app tal y como están
+        storage: collectAppStorage()
       };
+    }
+
+    // Restaura una copia. Formato 2 = restauración exacta (reemplaza todos los
+    // datos de la app); formato 1 = importación por bloques (perfil, ajustes,
+    // historial, jugadores y ELO).
+    function restoreBackup(data) {
+      var P = window.BCHESS_PROFILE;
+      if (data && data.format >= 2 && data.storage && typeof data.storage === 'object') {
+        // Borra los datos actuales de la app que no estén en la copia
+        var toRemove = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || !isAppStorageKey(k)) continue;
+          if (BACKUP_EXCLUDE_KEYS.indexOf(k) !== -1) continue;
+          if (!Object.prototype.hasOwnProperty.call(data.storage, k)) toRemove.push(k);
+        }
+        toRemove.forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
+        Object.keys(data.storage).forEach(function (key) {
+          try { localStorage.setItem(key, data.storage[key]); } catch (e) {}
+        });
+        return { mode: 'exacto', keys: Object.keys(data.storage).length, games: (P && P.getGames) ? P.getGames().length : 0 };
+      }
+      // Formato 1 (antiguo): importar por bloques
+      if (P && data.profile) P.saveProfile(data.profile);
+      if (data.settings) {
+        for (var kk in data.settings) if (data.settings.hasOwnProperty(kk)) S.settings[kk] = data.settings[kk];
+        saveSettings();
+      }
+      if (P && Array.isArray(data.games)) P.importGames(data.games);
+      if (P && Array.isArray(data.users)) P.importUsers(data.users);
+      if (P && data.profile && data.profile.userId) {
+        P.registerUser({ id: data.profile.userId, name: data.profile.name, handle: data.profile.handle, source: 'self' });
+      }
+      try { if (window.BCHESS_RATING && BCHESS_RATING.importData && data.rating) BCHESS_RATING.importData(JSON.stringify(data.rating)); } catch (e) {}
+      return { mode: 'bloques', keys: null, games: (data.games ? data.games.length : 0) };
+    }
+    function backupSummary(data) {
+      var parts = [];
+      if (data && data.version) parts.push('versión ' + data.version);
+      if (data && data.exportedAt) { try { parts.push(new Date(data.exportedAt).toLocaleString()); } catch (e) {} }
+      if (data && data.format >= 2 && data.storage) {
+        var keys = Object.keys(data.storage);
+        var games = 0;
+        try { games = JSON.parse(data.storage['bchess-v2-games'] || '[]').length; } catch (e) {}
+        parts.push(keys.length + ' datos, ' + games + ' partidas');
+      } else if (data && Array.isArray(data.games)) {
+        parts.push(data.games.length + ' partidas');
+      }
+      if (data && data.platform) parts.push(data.platform === 'desktop' ? 'EXE' : 'web');
+      return parts.join(' · ');
     }
     function downloadBackupWeb(content, name) {
       var blob = new Blob([content], { type: 'application/json;charset=utf-8' });
@@ -4521,21 +5227,17 @@
             maintStatus('Ese archivo no es una copia de seguridad de B-Chess.');
             return;
           }
-          var P = window.BCHESS_PROFILE;
-          if (P && data.profile) P.saveProfile(data.profile);
-          if (data.settings) {
-            for (var k in data.settings) if (data.settings.hasOwnProperty(k)) S.settings[k] = data.settings[k];
-            saveSettings();
-          }
-          if (P && Array.isArray(data.games)) P.importGames(data.games);
-          if (P && Array.isArray(data.users)) P.importUsers(data.users);
-          if (P && data.profile && data.profile.userId) {
-            P.registerUser({ id: data.profile.userId, name: data.profile.name, handle: data.profile.handle, source: 'self' });
-          }
-          try { if (window.BCHESS_RATING && BCHESS_RATING.importData && data.rating) BCHESS_RATING.importData(JSON.stringify(data.rating)); } catch (e) {}
-          try { renderSettingsUI(); } catch (e) {}
-          try { BCHESS_PROFILE.refreshProfile(); BCHESS_PROFILE.refreshHistory(); } catch (e) {}
-          maintStatus('Copia importada: perfil, ajustes, historial (' + (data.games ? data.games.length : 0) + ' partidas) y jugadores restaurados. Recarga la app si algo no se refleja al instante.');
+          var resumen = backupSummary(data);
+          var exacto = data.format >= 2 && data.storage;
+          var aviso = 'Se va a restaurar la copia de seguridad' + (resumen ? ' (' + resumen + ')' : '') + '.\\n\\n' +
+            (exacto
+              ? 'Se REEMPLAZARÁN todos los datos actuales de la app (perfil, ajustes, historial, ELO, trofeos y preferencias) por los de la copia.\\n\\n'
+              : 'Se importarán perfil, ajustes, historial, jugadores y ELO de la copia (los datos restantes se conservan).\\n\\n') +
+            '¿Continuar?';
+          if (!confirm(aviso)) { maintStatus('Restauración cancelada.'); return; }
+          var result = restoreBackup(data);
+          maintStatus('Copia restaurada (' + result.mode + (result.games != null ? ', ' + result.games + ' partidas' : '') + '). Recargando la app…');
+          setTimeout(function () { location.reload(); }, 600);
         } catch (e) {
           maintStatus('No se pudo leer la copia: ' + e.message);
         }
@@ -4562,6 +5264,10 @@
     });
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
     $('#btn-settings-back').addEventListener('click', function () { setScreen('home'); });
+    var btnStoreBack = document.getElementById('btn-store-back');
+    if (btnStoreBack) btnStoreBack.addEventListener('click', function () { setScreen('home'); });
+    var btnOpenStore = document.getElementById('btn-open-store');
+    if (btnOpenStore) btnOpenStore.addEventListener('click', function () { setScreen('store'); renderStore(); });
 
     $('#btn-lobby-back').addEventListener('click', function () { S.intentionalDisconnect = true; clearSavedGame(); BCHESS_NET.markIntentional && BCHESS_NET.markIntentional(); BCHESS_NET.cleanup(true); setConnectingState(false); setScreen('online'); });
 
@@ -4613,8 +5319,19 @@
     });
     syncFullBoardBtn();
     if (btnExitFullBoard) btnExitFullBoard.addEventListener('click', function () {
+      // La X sale de AMBOS modos: si quedara 'fullscreen' puesta, la barra
+      // superior (perfil y mini-reproductor) seguiría oculta en toda la app.
+      // Quitar clases directamente (idempotente, sin toggle).
       document.body.classList.remove('full-board');
       updateExitBtn(false);
+      if (document.body.classList.contains('fullscreen')) {
+        document.body.classList.remove('fullscreen');
+        try {
+          var exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit && nativeFullscreenElement()) { var ep = exit.call(document); if (ep && ep.catch) ep.catch(function () {}); }
+        } catch (e) {}
+        syncFullscreenButton();
+      }
       syncFullBoardBtn();
       if (S.hasBoard) renderBoard();
       syncGameLayout();
@@ -5222,6 +5939,9 @@
     var resetRail = $('#btn-reset-rail');
     if (resetRail) resetRail.addEventListener('click', function () { saveRailConfig(RAIL_DEFAULT.slice()); renderRailList($('#rail-list')); renderRail(); updateRailActive(); });
 
+    // Distintivo Miembro fiel desbloqueado: repintar barras de jugador
+    window.addEventListener('bchess:faithful-unlocked', function () { updatePlayerIdentities(); });
+
     // Perfil guardado sincroniza
     window.addEventListener('bchess:profile-saved', function (e) {
       if (e.detail && e.detail.name) {
@@ -5285,14 +6005,19 @@
       saveSettings();
     });
 
+    // Selector Full / Lite (persistente; puede cambiarse en cualquier momento)
+    bindSeg('#seg-engine-mode', function (v) { applyEngineMode(v); });
+
     // Selector de motor (Ajustes y, sincronizado, el apartado flotante de «vs IA»)
     bindSeg('#seg-engine-source', function (v) {
+      if (currentEngineMode() === 'lite') v = 'local';
       S.settings.engineSource = v;
       renderEngineSelector();
       saveSettings();
       scheduleAnalysis();
     });
     bindSeg('#seg-engine-source-setup', function (v) {
+      if (currentEngineMode() === 'lite') v = 'local';
       S.settings.engineSource = v;
       renderEngineSelector();
       saveSettings();
@@ -5305,7 +6030,46 @@
       saveSettings();
       scheduleAnalysis();
     });
+    renderEngineModeSelector();
     renderEngineSelector();
+
+    // Atajos de teclado (sin botones flotantes): volver con Alt+Izquierda, Alt+V, Retroceso y Alt+Inicio
+    document.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented) return;
+      var tag = (e.target && (e.target.tagName || '')).toLowerCase();
+      var editable = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+      if (editable) return;
+      var key = e.key || '';
+      var backKey = key === 'ArrowLeft' || key === 'Left' || key === 'Izquierda';
+      var volverKey = key === 'v' || key === 'V';
+      var homeKey = key === 'Home' || key === 'Inicio';
+      var backspaceKey = key === 'Backspace' || key === 'Retroceso';
+      var settingsKey = key === 's' || key === 'S';
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (backKey || volverKey || homeKey)) {
+        e.preventDefault();
+        if (homeKey) { screenHistory = []; setScreen('home'); }
+        else goBack();
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && settingsKey) {
+        e.preventDefault();
+        navigateRail('settings');
+      } else if (backspaceKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && S.currentScreen !== 'home') {
+        e.preventDefault();
+        goBack();
+      }
+    });
+
+    // Selectores torneo con todas las opciones visibles + valor interno
+    bindChoiceGroup('tourney-type');
+    bindChoiceGroup('tourney-timecontrol');
+    var tourneyTcSel = document.getElementById('tourney-timecontrol');
+    if (tourneyTcSel) {
+      var syncCustomClock = function () {
+        var box = document.getElementById('tourney-custom-clock');
+        if (box) box.classList.toggle('hidden', tourneyTcSel.value !== 'custom');
+      };
+      tourneyTcSel.addEventListener('change', syncCustomClock);
+      syncCustomClock();
+    }
 
     // Pestañas del panel de análisis
     document.querySelectorAll('[data-analysis]').forEach(function (tab) {
@@ -5330,7 +6094,7 @@
       apEl.addEventListener('toggle', function () {
         var cb = $('#btn-collapse-panel');
         if (cb) cb.disabled = !!apEl.open;
-        if (apEl.open) refreshAnalysis();
+        if (apEl.open) scheduleAnalysis();
       });
     })();
 
@@ -5586,6 +6350,8 @@
 
     // Game buttons
     $('#btn-resign').addEventListener('click', sendResign);
+    var btnSaveLive = $('#btn-save-live');
+    if (btnSaveLive) btnSaveLive.addEventListener('click', saveLiveGameToHistory);
     $('#btn-offer-draw').addEventListener('click', sendDrawOffer);
     $('#btn-new-game').addEventListener('click', function () {
       if (S.mode === 'ai') {
@@ -5730,12 +6496,13 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented) return;
       if (!S.game) return;
       var tag = (e.target && (e.target.tagName || '')).toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       if ($('#screen-game').classList.contains('active') === false) return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); stopAutoPlay(); setViewPly(S.viewPly - 1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); stopAutoPlay(); setViewPly(S.viewPly + 1); }
+      if (e.key === 'ArrowLeft' && !e.altKey) { e.preventDefault(); stopAutoPlay(); setViewPly(S.viewPly - 1); }
+      else if (e.key === 'ArrowRight' && !e.altKey) { e.preventDefault(); stopAutoPlay(); setViewPly(S.viewPly + 1); }
       else if (e.key === 'Home') { e.preventDefault(); stopAutoPlay(); setViewPly(0); }
       else if (e.key === 'End') { e.preventDefault(); stopAutoPlay(); setViewPly(S.fens.length - 1); }
       else if (e.key === ' ') { e.preventDefault(); toggleAutoPlay(); }
@@ -6380,7 +7147,7 @@
 
     var piecesChanged = renderCache.fenKey !== fenKey || renderCache.pieceSet !== pieceSet || renderCache.premoveSig !== premoveSig;
     var clsChanged = piecesChanged || renderCache.legalSig !== legalSig || renderCache.lastSig !== lastSig ||
-      renderCache.checkSq !== checkSq || renderCache.atLive !== atLive || (S.premoveQueue && S.premoveQueue.length > 0);
+      renderCache.checkSq !== checkSq || renderCache.atLive !== atLive;
     if (!clsChanged) { updatePlaybackUI(); return; } // nada que pintar
 
     var showLast = S.settings.showLastMove !== false && lastMove;
@@ -6682,7 +7449,7 @@
   }
 
   // ================= Drag & drop =================
-  var drag = { active: false, from: null, ghost: null, boardRect: null, sourceEl: null };
+  var drag = { active: false, from: null, ghost: null, boardRect: null, sourceEl: null, pointerId: null };
 
   function startDrag(e, sq) {
     // Si un arrastre anterior quedó colgado (se perdió el pointerup), limpiarlo
@@ -6695,6 +7462,7 @@
     }
     drag.active = true;
     drag.from = sq;
+    drag.pointerId = (e && e.pointerId !== undefined) ? e.pointerId : null;
     var alg = sqToAlgebraic(sq);
     // Mirar primero la posición VISUAL (superpuesta con premoves):
     // una pieza ya "movida" por un premove no existe en la FEN real, pero sí debe poder seguir arrastrándose.
@@ -6707,6 +7475,10 @@
     drag.boardRect = board.getBoundingClientRect();
     var cell = board.querySelector('.square[data-square="' + sq + '"]');
     var size = cell ? cell.getBoundingClientRect().width : 60;
+    // Pointer capture mejora drag táctil en tablets sin perder el pointerup fuera del tablero.
+    try {
+      if (cell && drag.pointerId !== null) cell.setPointerCapture(drag.pointerId);
+    } catch (e) {}
     var ghost = document.createElement('img');
     ghost.className = 'piece ghost';
     ghost.src = pieceUrl(p.color, p.type);
@@ -6745,9 +7517,16 @@
     window.removeEventListener('pointerup', onDragEnd);
     window.removeEventListener('pointercancel', onDragEnd);
     if (drag.ghost) { drag.ghost.remove(); drag.ghost = null; }
-    if (drag.sourceEl) { drag.sourceEl.classList.remove('drag-source'); drag.sourceEl = null; }
+    if (drag.sourceEl) {
+      try {
+        if (drag.pointerId !== null && drag.sourceEl.releasePointerCapture) drag.sourceEl.releasePointerCapture(drag.pointerId);
+      } catch (err) {}
+      drag.sourceEl.classList.remove('drag-source'); drag.sourceEl = null;
+    }
     if (!drag.active) return;
     drag.active = false;
+    drag.pointerId = null;
+    if (e && e.type === 'pointercancel') { renderBoard(); return; }
 
     var board = $('#board');
     var rect = drag.boardRect || (board ? board.getBoundingClientRect() : null);
@@ -6849,11 +7628,55 @@
   window.__renderBoard = renderBoard;
   window.__updateRailActive = updateRailActive;
   window.__syncFullBoardBtn = syncFullBoardBtn;
+  // Hook de pruebas: permite terminar una partida desde la consola para
+  // comprobar el guardado automático en el historial.
+  window.__endGame = endGame;
+  // Hook de pruebas: aplica una jugada UCI por el mismo camino que el motor
+  // (para comprobar las reglas: tablas, repetición, ahogado, etc.).
+  window.__playUci = function (uci) {
+    try {
+      if (!S.game) return null;
+      var from = uci.substring(0, 2), to = uci.substring(2, 4);
+      var promotion = uci.length > 4 ? uci.charAt(4) : undefined;
+      var result = S.game.move({ from: from, to: to, promotion: promotion });
+      if (result) afterMove(result, false);
+      return result ? result.san : null;
+    } catch (e) { return null; }
+  };
+  window.__S = S;
+  // Hook de pruebas: carga una posición y comprueba qué regla termina la partida.
+  window.__testEndRules = function (fen, mover) {
+    try {
+      S.game = new Chess(fen);
+      S.gameOver = false;
+      S.fens = [S.game.fen()];
+      S.mode = 'test';
+      checkGameEnd({ color: mover || 'w' }, false);
+      return {
+        gameOver: S.gameOver,
+        title: (document.getElementById('end-title') || {}).textContent,
+        flags: {
+          checkmate: S.game.in_checkmate(),
+          stalemate: S.game.in_stalemate(),
+          threefold: S.game.in_threefold_repetition(),
+          insufficient: S.game.insufficient_material(),
+          in_draw: S.game.in_draw()
+        }
+      };
+    } catch (e) {
+      return { error: String(e && e.message ? e.message : e) };
+    }
+  };
   // Also expose renderBoard as global for direct calls
   window.renderBoard = renderBoard;
 
   // ── Multimedia: reproductor propio (radio en vivo + mix) ──
   window.BCHESS_MULTIMEDIA = (function () {
+    // Iconos Lucide (ISC): skip-back / skip-forward / play / pause
+    var MEDIA_ICON_PREV = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><line x1="5" y1="19" x2="5" y2="5"/></svg>';
+    var MEDIA_ICON_NEXT = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
+    var MEDIA_ICON_PLAY = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>';
+    var MEDIA_ICON_STOP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></svg>';
     var inited = false;
     var audio = null;
     var currentStation = null;
@@ -6868,7 +7691,7 @@
     var mixTrackTitles = {};
     var mixSeeking = false;
     var mixProgressTimer = null;
-    // ►► PLAYLIST DE LA APP: ID de la lista + su primer video.
+    // PLAYLIST DE LA APP: ID de la lista + su primer video.
     //    La lista sola no se activa (Error 153): hay que entrar por el primer
     //    video y la lista sigue sola en orden.
     var MIX_LIST_ID = 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7';
@@ -6895,19 +7718,21 @@
         var probe = new Audio();
         probe.preload = 'auto';
         probe.muted = true;
-        var timer = setTimeout(function () { finish(false); }, timeoutMs || 6000);
-        function finish(ok) {
+        var timer = setTimeout(function () { finish(false, 'timeout'); }, timeoutMs || 6000);
+        function finish(ok, reason) {
           if (done) return;
           done = true;
           clearTimeout(timer);
+          if (!ok) mixLog('warn', 'probeStation failed ' + (st.name || '') + ' reason=' + (reason || 'unknown') + ' url=' + st.url + (probe.error ? ' errorCode=' + probe.error.code + (probe.error.message ? ' errorMessage=' + probe.error.message : '') : '') + ' networkState=' + probe.networkState + ' readyState=' + probe.readyState + ' online=' + (navigator.onLine !== false));
+          else mixLog('debug', 'probeStation ok ' + (st.name || '') + ' reason=' + (reason || 'canplay'));
           try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (e) {}
           resolve(ok);
         }
-        probe.oncanplay = function () { finish(true); };
-        probe.onplaying = function () { finish(true); };
-        probe.onerror = function () { finish(false); };
+        probe.oncanplay = function () { finish(true, 'canplay'); };
+        probe.onplaying = function () { finish(true, 'playing'); };
+        probe.onerror = function () { finish(false, 'error'); };
         probe.src = st.url;
-        try { var p = probe.play(); if (p && p.catch) p.catch(function () { /* canplay puede llegar igual */ }); } catch (e) {}
+        try { var p = probe.play(); if (p && p.catch) p.catch(function (e) { /* canplay puede llegar igual; si no, error/timeout diagnostica */ mixLog('debug', 'probeStation play rejected ' + st.name + ' message=' + ((e && e.message) || e || '')); }); } catch (e) { finish(false, 'play exception ' + e); }
       });
     }
 
@@ -6963,6 +7788,7 @@
         // Mantener el orden original de la lista
         var ordered = STATIONS.filter(function (st) { return results.indexOf(st) !== -1; });
         stationsCheckedAt = Date.now();
+        mixLog('info', 'checkStations total=' + STATIONS.length + ' available=' + ordered.length + ' removed=' + (STATIONS.length - ordered.length) + ' online=' + (navigator.onLine !== false));
         renderStations(ordered, false);
         return ordered;
       });
@@ -6983,7 +7809,7 @@
       if (card) card.classList.toggle('is-playing', !!playing);
       var btn = $('btn-media-toggle');
       if (btn) {
-        btn.textContent = playing ? '■' : '▶';
+        btn.innerHTML = playing ? MEDIA_ICON_STOP : MEDIA_ICON_PLAY;
         btn.setAttribute('aria-label', playing ? 'Detener' : 'Reproducir');
         btn.title = playing ? 'Detener' : 'Reproducir';
       }
@@ -7024,7 +7850,10 @@
           setSoundDetected(true);
         } else {
           stallCount++;
-          if (stallCount >= 3) setSoundDetected(false);
+          if (stallCount >= 3) {
+            setSoundDetected(false);
+            if (stallCount === 3) mixLog('warn', 'radio watchdog no advancing / connection problem ' + audioState(currentStation && currentStation.name));
+          }
         }
       }, 600);
     }
@@ -7040,7 +7869,7 @@
     function stopRadio(updateUi) {
       stopRadioWatch();
       setSoundDetected(false);
-      if (audio) { try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {} }
+      if (audio) { try { mixLog('debug', 'radio stop ' + audioState('stop')); audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) { mixLog('warn', 'radio stop cleanup error: ' + e); } }
       currentStation = null;
       markStation(null);
       setStatus('');
@@ -7066,11 +7895,22 @@
       setPlayingUI(true);
       setSoundDetected(false);
       markStation(st.url);
-      audio.onplaying = function () { setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); startRadioWatch(); };
-      audio.onpause = function () { setSoundDetected(false); };
-      audio.onwaiting = function () { setSoundDetected(false); };
-      audio.onstalled = function () { setSoundDetected(false); };
+      audio.onloadstart = function () { mixLog('debug', 'radio loadstart ' + st.name + ' ' + audioState(st.name)); };
+      audio.onloadedmetadata = function () { mixLog('debug', 'radio loadedmetadata ' + st.name + ' ' + audioState(st.name)); };
+      audio.oncanplay = function () { mixLog('info', 'radio canplay ' + st.name + ' ' + audioState(st.name)); };
+      audio.oncanplaythrough = function () { mixLog('info', 'radio canplaythrough ' + st.name + ' ' + audioState(st.name)); };
+      audio.onplay = function () { mixLog('info', 'radio play ' + st.name + ' ' + audioState(st.name)); };
+      audio.onplaying = function () { mixLog('info', 'radio playing ' + st.name + ' ' + audioState(st.name)); setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); startRadioWatch(); };
+      audio.onpause = function () { mixLog('debug', 'radio pause ' + st.name + ' ' + audioState(st.name)); setSoundDetected(false); };
+      audio.onwaiting = function () { mixLog('warn', 'radio waiting / buffering ' + st.name + ' ' + audioState(st.name)); setSoundDetected(false); };
+      audio.onstalled = function () { mixLog('warn', 'radio stalled / connection problem ' + st.name + ' ' + audioState(st.name)); setSoundDetected(false); };
+      audio.onsuspend = function () { mixLog('debug', 'radio suspend ' + st.name + ' ' + audioState(st.name)); };
+      audio.onprogress = function () { /* progress no se logea cada chunk; canplay/canplaythrough/stalled/waiting sí */ };
+      audio.onemptied = function () { mixLog('debug', 'radio emptied ' + st.name + ' ' + audioState(st.name)); };
+      audio.onended = function () { mixLog('info', 'radio ended ' + st.name + ' ' + audioState(st.name)); };
+      audio.onabort = function () { mixLog('warn', 'radio abort ' + st.name + ' ' + audioState(st.name)); };
       audio.onerror = function () {
+        mixLog('error', 'radio error ' + st.name + ' ' + audioState(st.name) + ' url=' + st.url);
         setStatus('«' + st.name + '» ya no responde: la quito de la lista.');
         setPlayingUI(false);
         setSoundDetected(false);
@@ -7080,8 +7920,10 @@
         }
         if (currentStation && currentStation.url === st.url) currentStation = null;
       };
+      mixLog('info', 'radio load ' + st.name + ' url=' + st.url + ' preload=' + audio.preload);
       var p = audio.play();
-      if (p && p.catch) p.catch(function () {
+      if (p && p.catch) p.catch(function (err) {
+        mixLog('error', 'radio play() rejected ' + st.name + ' name=' + (err && err.name || 'Error') + ' message=' + (err && err.message || err || '') + ' ' + audioState(st.name));
         setStatus('No se pudo sintonizar. Revisa tu conexión y vuelve a intentar.');
         setPlayingUI(false);
         setSoundDetected(false);
@@ -7092,28 +7934,287 @@
     var lastMixState = null;
     var mixErrorStreak = 0;
     var mixLastErrorAt = 0;
-    function mixLog(level, msg) {
-      // La multimedia no emite logs a diagnóstico, consola Devs ni consola del navegador.
+    var youtubeApiReady = false;
+    var mixPlayer = null; // YT.Player instance
+    var mediaLogBuffer = [];
+    var MEDIA_LOG_LIMIT = 300;
+    function renderMediaDiagnostics() {
+      var panel = $('media-diagnostic-panel');
+      var logEl = $('media-diagnostic-log');
+      if (!panel || !logEl) return;
+      // Visible en inspector F2 (body.dev-mode), en Ajustes > Devs (.devs-mode)
+      // o con ?debug=1. El buffer se recoge siempre, haya panel visible o no.
+      var settingsEl = document.getElementById('screen-settings');
+      var devMode = document.body.classList.contains('dev-mode') ||
+        !!(settingsEl && settingsEl.classList.contains('devs-mode')) ||
+        /(?:\?|&)debug=1(?:&|$)/.test(window.location.search);
+      panel.classList.toggle('hidden', !devMode);
+      if (!devMode) return;
+      var atBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 30;
+      logEl.innerHTML = '';
+      mediaLogBuffer.forEach(function (entry) {
+        var line = document.createElement('div');
+        line.className = 'media-diagnostic-line media-diagnostic-' + entry.level;
+        var time = document.createElement('span');
+        time.className = 'media-diagnostic-time';
+        time.textContent = entry.time;
+        var level = document.createElement('span');
+        level.className = 'media-diagnostic-level';
+        level.textContent = entry.level.toUpperCase();
+        var msg = document.createElement('span');
+        msg.className = 'media-diagnostic-msg';
+        msg.textContent = entry.msg;
+        line.appendChild(time);
+        line.appendChild(level);
+        line.appendChild(msg);
+        logEl.appendChild(line);
+      });
+      if (atBottom) logEl.scrollTop = logEl.scrollHeight;
     }
+    function mixLog(level, msg) {
+      var lvl = String(level || 'info').toLowerCase();
+      if (lvl === 'warning') lvl = 'warn';
+      if (['debug','info','warn','error'].indexOf(lvl) === -1) lvl = 'info';
+      var text = String(msg == null ? '' : msg);
+      // No exponer credenciales embebidas en URLs/query strings.
+      text = text.replace(/([?&](?:token|password|key|auth|access_token)=)[^&\s]+/gi, '$1[hidden]');
+      var now = new Date();
+      mediaLogBuffer.push({
+        time: now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        level: lvl,
+        msg: text.slice(0, 500)
+      });
+      if (mediaLogBuffer.length > MEDIA_LOG_LIMIT) mediaLogBuffer.splice(0, mediaLogBuffer.length - MEDIA_LOG_LIMIT);
+      renderMediaDiagnostics();
+      try { console.log('[multimedia][' + lvl + ']', text); } catch (e) {}
+    }
+    function clearMediaDiagnostics() { mediaLogBuffer = []; renderMediaDiagnostics(); }
+    function copyMediaDiagnostics() {
+      var text = mediaLogBuffer.map(function (e) { return e.time + ' ' + e.level.toUpperCase() + ' ' + e.msg; }).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function () {});
+    }
+    function audioState(label) {
+      var s = 'audioState label=' + (label || '-');
+      if (audio) {
+        s += ' networkState=' + audio.networkState +
+          ' readyState=' + audio.readyState +
+          ' paused=' + audio.paused +
+          ' currentTime=' + (Math.round((audio.currentTime || 0) * 100) / 100) +
+          ' duration=' + (isFinite(audio.duration) ? Math.round(audio.duration * 100) / 100 : 'unknown');
+        if (audio.buffered && audio.buffered.length) s += ' bufferedEnd=' + (Math.round(audio.buffered.end(audio.buffered.length - 1) * 100) / 100);
+        if (audio.error) s += ' errorCode=' + audio.error.code + (audio.error.message ? ' errorMessage=' + audio.error.message : '');
+      } else s += ' audio=none';
+      s += ' online=' + (navigator.onLine !== false);
+      return s;
+    }
+    window.BCHESS_MEDIA_DIAGNOSTICS = { render: renderMediaDiagnostics, clear: clearMediaDiagnostics, logs: function () { return mediaLogBuffer.slice(); } };
     function armMixWatchdog() {
       stopMixWatchdog();
       if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
+      // Watchdog más tolerante: 20s para carga inicial + API YouTube
       mixWatchTimer = setTimeout(function () {
         if (mode === 'mix' && mixPlaying && !soundDetected) {
-          mixLog('warn', 'La playlist no empezó a sonar en 8s (sin estado "sonando"). Revisa conexión o que el video permita reproducción embebida.');
-          setMixStatus('Tarda en sonar… si sigue así, revisa tu conexión y toca ▶ otra vez.');
+          mixLog('warn', 'La playlist no empezó a sonar en 20s (sin estado "sonando"). Revisa conexión o que el video permita reproducción embebida.');
+          setMixStatus('Tarda en sonar… si sigue así, revisa tu conexión y toca Play otra vez.');
         }
-      }, 8000);
+      }, 20000);
     }
     function stopMixWatchdog() {
       if (mixWatchTimer) { clearTimeout(mixWatchTimer); mixWatchTimer = null; }
       if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
     }
 
+    // Espera a que la YouTube IFrame API esté lista
+    function waitForYouTubeAPI() {
+      return new Promise(function (resolve) {
+        if (typeof window.YT !== 'undefined' && window.YT.loaded) {
+          youtubeApiReady = true;
+          resolve();
+          return;
+        }
+        var check = function () {
+          if (typeof window.YT !== 'undefined' && window.YT.loaded) {
+            youtubeApiReady = true;
+            resolve();
+          } else {
+            setTimeout(check, 100);
+          }
+        };
+        check();
+      });
+    }
+
+    // YT.Player.destroy() elimina el iframe del DOM: hay que recrearlo
+    // o la siguiente reproducción no encuentra #media-mix-frame.
+    function ensureMixFrame() {
+      var frame = $('media-mix-frame');
+      if (frame) return frame;
+      var pane = $('media-pane-mix');
+      if (!pane) return null;
+      frame = document.createElement('iframe');
+      frame.id = 'media-mix-frame';
+      frame.className = 'media-yt-frame hidden';
+      frame.title = 'Mix';
+      frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      frame.setAttribute('allowfullscreen', '');
+      frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      var status = $('media-mix-status');
+      if (status && status.parentNode === pane) pane.insertBefore(frame, status);
+      else pane.appendChild(frame);
+      return frame;
+    }
+
+    // Crea la instancia YT.Player con la lista como playerVars. NO se debe
+    // fijar frame.src a mano antes: YT reemplaza el iframe y se pierde la
+    // lista (síntoma: suena el primer video/miniatura, pero next/prev y la
+    // lista siguiente no funcionan porque el player no conoce la playlist).
+    function createMixPlayer() {
+      return new Promise(function (resolve, reject) {
+        var frame = ensureMixFrame();
+        if (!frame) return reject('iframe no existe');
+        if (mixPlayer) { try { mixPlayer.destroy(); } catch (e) {} mixPlayer = null; frame = ensureMixFrame(); }
+        var originValue = '';
+        try {
+          if (window.location.protocol === 'https:' || window.location.protocol === 'http:') originValue = window.location.origin;
+        } catch (e) {}
+        try {
+          mixLog('info', 'YT.Player creando con lista ' + MIX_LIST_ID + ' primer video ' + MIX_FIRST_VIDEO_ID);
+          mixPlayer = new window.YT.Player('media-mix-frame', {
+            videoId: MIX_FIRST_VIDEO_ID,
+            playerVars: {
+              listType: 'playlist',
+              list: MIX_LIST_ID,
+              autoplay: 1,
+              rel: 0,
+              playsinline: 1,
+              enablejsapi: 1,
+              origin: originValue || undefined
+            },
+            events: {
+              onReady: function (e) {
+                mixLog('info', 'YT.Player ready');
+                var nf = $('media-mix-frame');
+                if (nf) { nf.classList.remove('hidden'); nf.classList.add('is-audio-only'); }
+                try { e.target.playVideo(); } catch (err) { mixLog('warn', 'playVideo tras ready falló: ' + err); }
+                resolve(e.target);
+              },
+              onStateChange: function (e) {
+                handleYTStateChange(e);
+              },
+              onPlaybackQualityChange: function (e) { mixLog('debug', 'YT quality change: ' + e.data); },
+              onAutoplayBlocked: function () { mixLog('warn', 'YT autoplay blocked by browser or embed restrictions'); },
+              onError: function (e) { handleYTError(e); }
+            }
+          });
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function handleYTStateChange(e) {
+      var state = e.data;
+      // -1 = unstarted, 0 = ended, 1 = playing, 2 = paused, 3 = buffering, 5 = video cued
+      mixLog('debug', 'YT state: ' + state);
+      if (state === 1) { // PLAYING
+        stopMixWatchdog();
+        if (Date.now() - mixLastErrorAt > 10000) mixErrorStreak = 0;
+        setSoundDetected(true);
+        setPlayingUI(true);
+        // Pedir progreso y playlist
+        if (mixPlayer) {
+          mixPlayer.getDuration();
+          mixPlayer.getCurrentTime();
+          mixPlayer.getPlaylist();
+          mixPlayer.getPlaylistIndex();
+          mixPlayer.getVideoData();
+        }
+      } else if (state === 3) { // BUFFERING
+        setSoundDetected(false);
+        setPlayingUI(true);
+      } else if (state === 0 || state === 2) { // ENDED or PAUSED
+        setSoundDetected(false);
+        setPlayingUI(false);
+      } else if (state === -1) { // UNSTARTED
+        setSoundDetected(false);
+        setPlayingUI(false);
+        if (!mixUnstartedTimer) {
+          mixUnstartedTimer = setTimeout(function () {
+            if (mode === 'mix' && mixPlaying && !soundDetected) {
+              mixLog('warn', 'Playlist en estado unstarted por más de 10s, reintentando...');
+              if (mixPlayer) mixPlayer.nextVideo();
+            }
+          }, 10000);
+        }
+      }
+    }
+
+    function handleYTError(e) {
+      var code = e.data;
+      var errorMsg = 'Error interno en una pista de la playlist';
+      var errorMessages = {
+        2: 'Parámetro inválido en la solicitud',
+        5: 'El contenido solicitado no se puede reproducir en el reproductor HTML5',
+        100: 'Video no encontrado o eliminado',
+        101: 'El propietario no permite la reproducción incrustada',
+        150: 'El propietario no permite la reproducción incrustada (restricción)'
+      };
+      if (errorMessages[code]) errorMsg = errorMessages[code];
+      mixLog('error', 'Error en pista de playlist (código ' + code + '): ' + errorMsg + ' — paso a la siguiente.');
+      setMixStatus('Pista no disponible (' + errorMsg + '): pasando a la siguiente…');
+      setSoundDetected(false);
+      mixErrorStreak++;
+      mixLastErrorAt = Date.now();
+      if (mixErrorStreak >= 4) {
+        mixLog('error', 'Demasiados errores seguidos en la playlist: me detengo aquí.');
+        setMixStatus('Varias pistas fallaron seguidas. Pulsa Play para reintentar la playlist.');
+        setPlayingUI(false);
+        return;
+      }
+      armMixWatchdog();
+      setTimeout(function () {
+        if (mode === 'mix' && mixPlaying && mixPlayer) mixPlayer.nextVideo();
+      }, 700);
+    }
+
+    // Comandos al reproductor por postMessage (protocolo oficial del widget).
+    // La vía YT.Player se usa solo si llegó a onReady de verdad; si no, el
+    // iframe cargado con src + postMessage sigue siendo controlable.
+    function mixPostCommand(func, args) {
+      var fr = $('media-mix-frame');
+      if (!fr || !fr.contentWindow) return false;
+      try {
+        fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), 'https://www.youtube.com');
+        return true;
+      } catch (e) { return false; }
+    }
+
+    // Polling de progreso: pide datos por postMessage; las respuestas
+    // llegan como infoDelivery en onMixStateMessage (playlist, índice,
+    // título, tiempos). Así next/prev/lista funcionan aunque YT.Player
+    // nunca llegue a onReady (p. ej. embeds bloqueados o file://).
+    function armMixProgressPoll() {
+      if (mixProgressTimer) clearInterval(mixProgressTimer);
+      mixProgressTimer = setInterval(function () {
+        if (mode !== 'mix' || !mixPlaying) return;
+        mixPostCommand('getCurrentTime');
+        mixPostCommand('getDuration');
+        mixPostCommand('getPlaylist');
+        mixPostCommand('getPlaylistIndex');
+        mixPostCommand('getVideoData');
+        renderMixUpNext();
+      }, 700);
+      mixPostCommand('getPlaylist');
+      mixPostCommand('getPlaylistIndex');
+    }
+    function stopMixProgressPoll() {
+      if (mixProgressTimer) { clearInterval(mixProgressTimer); mixProgressTimer = null; }
+    }
+
     function playMix() {
       mode = 'mix';
       stopRadio(false);
-      var frame = $('media-mix-frame');
+      var frame = ensureMixFrame();
       var empty = $('media-mix-empty');
       if (!frame) return;
       if (!MIX_LIST_ID) {
@@ -7122,12 +8223,19 @@
         setPlayingUI(false);
         return;
       }
-      // Entramos por el PRIMER video de la lista (la lista sola da Error 153):
-      // al sonar, la lista sigue sola en orden. El video se reproduce invisible
-      // (solo audio); en la tarjeta se muestra portada o barras, según el modo.
+      // Carga fiable: src directo con lista + control por postMessage.
+      // (Crear YT.Player sobre este iframe provocaba que nunca llegara a
+      // ready en varios entornos y next/prev quedaban sin función.)
+      var originParam = '';
+      try {
+        var loc = window.location;
+        if (loc.protocol === 'https:' || loc.protocol === 'http:') {
+          originParam = '&origin=' + encodeURIComponent(loc.origin);
+        }
+      } catch (e) {}
       frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(MIX_FIRST_VIDEO_ID) +
         '?list=' + encodeURIComponent(MIX_LIST_ID) +
-        '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1&origin=' + encodeURIComponent(window.location.origin);
+        '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1' + originParam;
       frame.classList.remove('hidden');
       frame.classList.add('is-audio-only');
       if (empty) empty.classList.add('hidden');
@@ -7142,22 +8250,25 @@
       renderMixUpNext();
       showMixThumb(MIX_FIRST_VIDEO_ID, MIX_FIRST_TITLE);
       mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + MIX_LIST_ID + ')');
+      setMixStatus('Cargando playlist…');
+      setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
+      setPlayingUI(true);
+      mixPlayer = null;
       armMixWatchdog();
       armMixProgressPoll();
       setMixStatus('Sonando tu playlist.');
-      setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
-      setPlayingUI(true);
-      // Watchdog adicional: si el iframe no carga en 15s, reintentar
+      // Watchdog adicional: si el iframe no carga en 25s, reintentar
       if (mixLoadTimer) clearTimeout(mixLoadTimer);
       mixLoadTimer = setTimeout(function () {
         if (mode === 'mix' && mixPlaying && !soundDetected) {
-          mixLog('warn', 'El iframe de la playlist no cargó en 15s, reintentando...');
+          mixLog('warn', 'El iframe de la playlist no cargó en 25s, reintentando...');
           setMixStatus('Reintentando carga de la playlist…');
           playMix();
         }
-      }, 15000);
+      }, 25000);
     }
     function stopMix(updateUi) {
+      mixLog('debug', 'mix stop mixPlaying=' + mixPlaying + ' player=' + !!mixPlayer);
       stopMixWatchdog();
       stopMixProgressPoll();
       if (mixLoadTimer) { clearTimeout(mixLoadTimer); mixLoadTimer = null; }
@@ -7169,6 +8280,8 @@
       mixPlaylist = [];
       mixPlaylistIndex = 0;
       mixSeeking = false;
+      // Sin YT.Player: basta vaciar el src (el iframe se reutiliza)
+      mixPlayer = null;
       var wrap = $('media-cover-progress-wrap');
       if (wrap) wrap.classList.add('hidden');
       var frame = $('media-mix-frame');
@@ -7248,11 +8361,15 @@
     }
 
     function mixCommand(func, args) {
-      var frame = $('media-mix-frame');
-      if (!frame || !frame.contentWindow) return;
-      try {
-        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
-      } catch (e) {}
+      var a = args || [];
+      if (func.indexOf('get') !== 0) mixLog('debug', 'mixCommand func=' + func + (a.length ? ' args=' + JSON.stringify(a) : ''));
+      // Vía preferente: postMessage al iframe (funciona sin YT.Player ready).
+      if (mixPostCommand(func, a)) return;
+      // Respaldo: instancia YT.Player si algún día está lista de verdad.
+      if (mixPlayer && typeof mixPlayer[func] === 'function') {
+        try { mixPlayer[func].apply(mixPlayer, a); return; } catch (e) { mixLog('error', 'mixCommand error: ' + e); return; }
+      }
+      mixLog('warn', 'mixCommand sin destino func=' + func);
     }
 
     // Vista del reproductor: 'cover' (miniatura del tema) o 'bars' (barras de sonido)
@@ -7277,7 +8394,7 @@
       if (card) { card.setAttribute('data-wave', mediaWave); card.setAttribute('data-theme', mediaTheme); }
       if (cover) cover.setAttribute('data-wave', mediaWave);
       if (initial) {
-        var themeChars = { forest: '♜', midnight: '♝', sepia: '♞', coal: '♚' };
+        var themeChars = { forest: 'R', midnight: 'B', sepia: 'N', coal: 'K' };
         initial.textContent = themeChars[mediaTheme] || 'B';
       }
       var wSel = $('media-wave-type'); if (wSel) wSel.value = mediaWave;
@@ -7463,7 +8580,7 @@
         mixLastErrorAt = Date.now();
         if (mixErrorStreak >= 4) {
           mixLog('error', 'Demasiados errores seguidos en la playlist: me detengo aquí.');
-          setMixStatus('Varias pistas fallaron seguidas. Pulsa ▶ para reintentar la playlist.');
+          setMixStatus('Varias pistas fallaron seguidas. Pulsa Play para reintentar la playlist.');
           setPlayingUI(false);
           return;
         }
@@ -7482,6 +8599,7 @@
       }
       // Playlist + pista actual + título (para "Siguiente" y la barra seekable)
       if (Array.isArray(data.info.playlist) && data.info.playlist.length) {
+        if (data.info.playlist.length !== mixPlaylist.length) mixLog('info', 'playlist recibida: ' + data.info.playlist.length + ' pistas');
         mixPlaylist = data.info.playlist.slice();
       }
       if (typeof data.info.playlistIndex === 'number' && data.info.playlistIndex >= 0) {
@@ -7557,13 +8675,15 @@
       return mixPlaying || !!(audio && currentStation && !audio.paused);
     }
 
-    // Minirreproductor: sigue visible (y controlable) fuera de la pantalla Multimedia
+    // Minirreproductor: sigue visible (y controlable) fuera de la pantalla Multimedia.
+    // También con la radio en pausa (para poder reanudarla desde ahí).
     function refreshMini() {
       var bar = $('media-mini-bar');
       if (!bar) return;
       var playing = isPlayingNow();
       var onMediaScreen = S.currentScreen === 'multimedia';
-      bar.classList.toggle('hidden', !playing || onMediaScreen);
+      var hasSource = playing || mixPlaying || !!currentStation;
+      bar.classList.toggle('hidden', !hasSource || onMediaScreen);
       if (playing) {
         var titleEl = $('media-mini-title');
         if (titleEl) {
@@ -7573,19 +8693,23 @@
         }
         var btn = $('btn-media-mini-toggle');
         if (btn) {
-          btn.textContent = playing ? '■' : '▶';
+          btn.innerHTML = playing ? MEDIA_ICON_STOP : MEDIA_ICON_PLAY;
           btn.setAttribute('aria-label', playing ? 'Detener' : 'Reproducir');
         }
       } else {
         var idleBtn = $('btn-media-mini-toggle');
-        if (idleBtn) { idleBtn.textContent = '▶'; idleBtn.setAttribute('aria-label', 'Reproducir'); }
+        if (idleBtn) { idleBtn.innerHTML = MEDIA_ICON_PLAY; idleBtn.setAttribute('aria-label', 'Reproducir'); }
       }
     }
     function setVolume(v) {
       var n = parseInt(v, 10);
       if (isNaN(n)) return;
-      var frac = Math.max(0, Math.min(1, n / 100));
+      n = Math.max(0, Math.min(100, n));
+      var frac = n / 100;
       if (audio) audio.volume = frac;
+      // La playlist suena en el iframe de YouTube: su volumen se cambia por
+      // la API del reproductor (setVolume), no con audio.volume.
+      if (mode === 'mix' && mixPlaying) mixCommand('setVolume', [n]);
       var a = $('media-volume'); if (a) a.value = String(n);
       var b = $('media-mini-volume'); if (b) b.value = String(n);
     }
@@ -7641,10 +8765,13 @@
       handle.addEventListener('pointerdown', function (e) {
         if (e.button !== undefined && e.button !== 0) return;
         var r = bar.getBoundingClientRect();
-        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
         bar.classList.add('mini-floating');
         bar.style.left = r.left + 'px';
         bar.style.top = r.top + 'px';
+        // Capturar el puntero en el agarre: con dedo/mouse el arrastre no
+        // se suelta aunque el puntero salga rápido de la barra.
+        try { if (e.pointerId !== undefined && handle.setPointerCapture) handle.setPointerCapture(e.pointerId); } catch (err) {}
         window.addEventListener('pointermove', onMove, true);
         window.addEventListener('pointerup', onUp, true);
         window.addEventListener('pointercancel', onUp, true);
@@ -7659,6 +8786,18 @@
       if (inited) return;
       inited = true;
       window.addEventListener('message', onMixStateMessage);
+      var diagClear = $('btn-media-diag-clear');
+      if (diagClear) diagClear.addEventListener('click', clearMediaDiagnostics);
+      var diagCopy = $('btn-media-diag-copy');
+      if (diagCopy) diagCopy.addEventListener('click', copyMediaDiagnostics);
+      try {
+        var diagObserver = new MutationObserver(renderMediaDiagnostics);
+        diagObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) {}
+      window.addEventListener('online', function () { mixLog('info', 'network online'); });
+      window.addEventListener('offline', function () { mixLog('warn', 'network offline'); });
+      mixLog('info', 'multimedia diagnostic ready online=' + (navigator.onLine !== false));
+      renderMediaDiagnostics();
       initMiniDrag();
       // Emisoras: se comprueban en vivo y SOLO aparecen las que están sonando ahora
       checkStations(false);
@@ -7666,6 +8805,16 @@
       if (refreshStationsBtn) refreshStationsBtn.addEventListener('click', function () { checkStations(true); });
       var toggle = $('btn-media-toggle');
       if (toggle) toggle.addEventListener('click', togglePlay);
+      var mediaPrev = $('btn-media-prev');
+      if (mediaPrev) mediaPrev.addEventListener('click', function () {
+        if (mode === 'mix' && mixPlayer) mixCommand('previousVideo');
+        else stepStation(-1);
+      });
+      var mediaNext = $('btn-media-next');
+      if (mediaNext) mediaNext.addEventListener('click', function () {
+        if (mode === 'mix' && mixPlayer) mixCommand('nextVideo');
+        else stepStation(1);
+      });
       Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
         b.addEventListener('click', function () { setMediaView(b.getAttribute('data-media-view')); });
       });
@@ -7684,9 +8833,15 @@
       var miniOpen = $('btn-media-mini-open');
       if (miniOpen) miniOpen.addEventListener('click', function () { setScreen('multimedia'); });
       var miniPrev = $('btn-media-mini-prev');
-      if (miniPrev) miniPrev.addEventListener('click', function () { stepStation(-1); });
+      if (miniPrev) miniPrev.addEventListener('click', function () {
+        if (mode === 'mix' && mixPlayer) mixCommand('previousVideo');
+        else stepStation(-1);
+      });
       var miniNext = $('btn-media-mini-next');
-      if (miniNext) miniNext.addEventListener('click', function () { stepStation(1); });
+      if (miniNext) miniNext.addEventListener('click', function () {
+        if (mode === 'mix' && mixPlayer) mixCommand('nextVideo');
+        else stepStation(1);
+      });
       var miniClose = $('btn-media-mini-close');
       if (miniClose) miniClose.addEventListener('click', stopAll);
       var resetPos = $('btn-media-reset-pos');
@@ -7902,8 +9057,37 @@
       loadParticipantsFromStorage();
     }
 
-    // Vista previa del formato elegido (para que el usuario sepa qué elige)
+    // Selector con todas las opciones visibles + valor interno sincronizado.
+    function bindChoiceGroup(selectId) {
+      var sel = document.getElementById(selectId);
+      var group = document.querySelector('[data-choice-for="' + selectId + '"]');
+      if (!sel || !group) return;
+      function syncChoice() {
+        group.querySelectorAll('button[data-value]').forEach(function (btn) {
+          btn.classList.toggle('selected', btn.getAttribute('data-value') === sel.value);
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-value') === sel.value ? 'true' : 'false');
+        });
+      }
+      group.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-value]');
+        if (!btn) return;
+        sel.value = btn.getAttribute('data-value') || '';
+        syncChoice();
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      sel.addEventListener('change', syncChoice);
+      syncChoice();
+    }
+
+    // Sin vista previa: el usuario pidió eliminarla (ocupaba y deformaba).
+    function syncTourneyCustomClock() {
+      var sel = document.getElementById('tourney-timecontrol');
+      var box = document.getElementById('tourney-custom-clock');
+      if (sel && box) box.classList.toggle('hidden', sel.value !== 'custom');
+    }
     function updateTournamentTypePreview() {
+      syncTourneyCustomClock();
+      return;
       var sel = document.getElementById('tourney-type');
       var box = document.getElementById('tourney-type-preview');
       if (!sel || !box) return;
@@ -7964,13 +9148,18 @@
                 </div>
                 <div class="form-row">
                   <label class="form-label">Tipo</label>
-                  <select id="tourney-type">
+                  <select id="tourney-type" class="hidden" aria-hidden="true" tabindex="-1">
                     <option value="round_robin" ${state.tournamentType === 'round_robin' ? 'selected' : ''}>Todos contra todos (Round Robin)</option>
                     <option value="single_elimination" ${state.tournamentType === 'single_elimination' ? 'selected' : ''}>Llave simple (Single Elimination)</option>
                     <option value="double_elimination" ${state.tournamentType === 'double_elimination' ? 'selected' : ''}>Llave doble</option>
                     <option value="custom" ${state.tournamentType === 'custom' ? 'selected' : ''}>Personalizado</option>
                   </select>
-                  <div id="tourney-type-preview" class="tourney-type-preview muted" aria-live="polite"></div>
+                  <div class="tourney-choice-grid" data-choice-for="tourney-type" role="group" aria-label="Tipo de torneo">
+                    <button type="button" data-value="round_robin">Todos contra todos<span class="muted">Round Robin</span></button>
+                    <button type="button" data-value="single_elimination">Llave simple<span class="muted">Single Elimination</span></button>
+                    <button type="button" data-value="double_elimination">Llave doble<span class="muted">Double Elimination</span></button>
+                    <button type="button" data-value="custom">Personalizado<span class="muted">Reglas propias</span></button>
+                  </div>
                 </div>
                 <div class="form-row">
                   <label class="form-label">Máx. jugadores</label>
@@ -7978,12 +9167,24 @@
                 </div>
                 <div class="form-row">
                   <label class="form-label">Ritmo de juego</label>
-                  <select id="tourney-timecontrol">
-                    <option value="bullet" ${state.tournamentType === 'bullet' || state.tournamentType === 'custom' ? 'selected' : ''}>Bullet (1+0)</option>
-                    <option value="blitz" ${state.tournamentType === 'blitz' || state.tournamentType === 'custom' ? 'selected' : ''}>Blitz (3+0)</option>
-                    <option value="rapid" ${state.tournamentType === 'rapid' || state.tournamentType === 'custom' ? 'selected' : ''}>Rápida (10+0)</option>
-                    <option value="classic" ${state.tournamentType === 'classic' || state.tournamentType === 'custom' ? 'selected' : ''}>Clásica (30+0)</option>
+                  <select id="tourney-timecontrol" class="hidden" aria-hidden="true" tabindex="-1">
+                    <option value="bullet" selected>Bullet (1+0)</option>
+                    <option value="blitz">Blitz (3+0)</option>
+                    <option value="rapid">Rápida (10+0)</option>
+                    <option value="classic">Clásica (30+0)</option>
+                    <option value="custom">Personalizado</option>
                   </select>
+                  <div class="tourney-choice-grid tourney-time-grid" data-choice-for="tourney-timecontrol" role="group" aria-label="Ritmo de juego">
+                    <button type="button" data-value="bullet">Bullet<span class="muted">1+0</span></button>
+                    <button type="button" data-value="blitz">Blitz<span class="muted">3+0</span></button>
+                    <button type="button" data-value="rapid">Rápida<span class="muted">10+0</span></button>
+                    <button type="button" data-value="classic">Clásica<span class="muted">30+0</span></button>
+                    <button type="button" data-value="custom">Personalizado<span class="muted">Tu tiempo propio</span></button>
+                  </div>
+                  <div id="tourney-custom-clock" class="tourney-custom-clock hidden">
+                    <label>Minutos <input id="tourney-custom-min" class="text-input" type="number" min="1" max="180" value="5" inputmode="numeric"></label>
+                    <label>Incremento (s) <input id="tourney-custom-inc" class="text-input" type="number" min="0" max="60" value="0" inputmode="numeric"></label>
+                  </div>
                 </div>
               </div>
             </section>
@@ -7992,7 +9193,7 @@
               <div class="tourney-participants-head">
                 <h3>Participantes</h3>
                 <div class="tourney-participants-actions">
-                  <button id="tourney-sync-players" class="btn btn-secondary btn-small" type="button" title="Cargar jugadores guardados en la app">🔄 Sincronizar jugadores</button>
+                  <button id="tourney-sync-players" class="btn btn-secondary btn-small" type="button" title="Cargar jugadores guardados en la app">Sincronizar jugadores</button>
                   <label class="tourney-mode-toggle">
                     <input type="checkbox" id="tourney-manual-mode" title="Modo manual: arrastrar a la llave">
                     <span>Modo manual</span>
@@ -8014,7 +9215,7 @@
                     ${p.photo ? '<img class="tourney-photo" src="' + escapeHtml(p.photo) + '" alt="">' : (p.photo === '' ? '<span class="tourney-photo-placeholder">' + escapeHtml((p.name || 'J').charAt(0)) + '</span>' : '')}
                     <span class="tourney-name">${escapeHtml(p.name || 'Jugador ' + (i+1))}</span>
                     <span class="tourney-rating">${p.rating || ''}</span>
-                    <span class="tourney-color" data-color="${p.color || 'w'}">${p.color === 'w' ? '♕' : '♛'}</span>
+                    <span class="tourney-color" data-color="${p.color || 'w'}">${p.color === 'w' ? 'W' : 'B'}</span>
                     <button class="btn btn-ghost btn-small remove-player" data-index="${i}" title="Quitar">×</button>
                   </div>`; }).join('')}
               </div>
@@ -8053,6 +9254,11 @@
       });
       var typeSel = $('#tourney-type');
       if (typeSel) typeSel.addEventListener('change', updateTournamentTypePreview);
+      bindChoiceGroup('tourney-type');
+      bindChoiceGroup('tourney-timecontrol');
+      var tcSel = $('#tourney-timecontrol');
+      if (tcSel) tcSel.addEventListener('change', syncTourneyCustomClock);
+      syncTourneyCustomClock();
       updateTournamentTypePreview();
       var newPlayerInp = $('#tourney-new-player');
       if (newPlayerInp) newPlayerInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addParticipant(); });
@@ -8307,6 +9513,12 @@
       var type = $('#tourney-type').value;
       var maxPlayers = parseInt($('#tourney-maxplayers').value, 10) || 4;
       var timeControl = $('#tourney-timecontrol').value;
+      if (timeControl === 'custom') {
+        var cMin = Math.max(1, Math.min(180, parseInt(($('#tourney-custom-min') || {}).value, 10) || 5));
+        var cInc = Math.max(0, Math.min(60, parseInt(($('#tourney-custom-inc') || {}).value, 10) || 0));
+        timeControl = (cMin * 60) + '+' + cInc;
+      }
+      state.tournamentTimeControl = timeControl;
 
       if (state.participants.length < 2) {
         showToast('Añade al menos 2 participantes para el torneo.');

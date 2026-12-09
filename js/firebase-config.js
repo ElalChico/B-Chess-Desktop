@@ -1,6 +1,6 @@
 // Firebase web config (proyecto b-chess-app → app "B-Chess Web").
 // La API key es pública por diseño; la seguridad la dan las reglas de Realtime Database.
-// Usa la misma Realtime Database que el APK — las partidas PC↔APK comparten `matches/<código>`.
+// Usa la misma Realtime Database que el APK — las partidas PC/APK comparten `matches/<código>`.
 window.BCHESS_FIREBASE_CONFIG = {
   apiKey: 'AIzaSyACsaw7MN5Byukf1iBpmvdll_rkvLz6Ypk',
   authDomain: 'b-chess-app.firebaseapp.com',

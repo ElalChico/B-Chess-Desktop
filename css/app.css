@@ -1,11 +1,11 @@
 :root {
   --bg: #000000;
-  --panel: #0a0a0b;
-  --panel-2: #101012;
-  --panel-3: #070708;
-  --panel-4: #1a1b1e;
-  --line: #1d1e21;
-  --line-2: #2b2c31;
+  --panel: #030303;
+  --panel-2: #060606;
+  --panel-3: #020202;
+  --panel-4: #0b0b0c;
+  --line: #141416;
+  --line-2: #1f1f23;
   --text: #e6e6e6;
   --muted: #9aa0ab;
   --accent: #cfa64f;
@@ -13,14 +13,17 @@
   --accent-dim: rgba(207, 166, 79, 0.14);
   --enemy: #b35a50;
   --enemy-bg: rgba(179, 90, 80, 0.12);
-  --ok: #6fae8f;
-  --ok-bg: rgba(111, 174, 143, 0.12);
-  --ok-dim: rgba(111, 174, 143, 0.14);
-  --ok-strong: #9fe0ba;
+  /* Indicadores de estado (activo, conectado, en vivo) */
+  --ok: #00ca02;
+  --ok-bg: rgba(0, 202, 2, 0.12);
+  --ok-dim: rgba(0, 202, 2, 0.14);
+  --ok-strong: #6ff56f;
+  --live: #00ca02;
+  --live-glow: rgba(0, 202, 2, 0.55);
   --warn: #c9a227;
   --warn-bg: rgba(201, 162, 39, 0.12);
   --crit: #d08d82;
-  --clock-active: #2fd36f;
+  --clock-active: #00ca02;
   --clock-low: #d08d82;
   --sq-light: #f0d9b5;
   --sq-dark: #b58863;
@@ -34,8 +37,12 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body, #app { height: 100%; }
-html, body { width: 100%; max-width: 100vw; overflow-x: hidden; }
+html, body, #app {
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
+}
+html, body { width: 100%; max-width: var(--app-width, 100vw); overflow-x: hidden; }
 
 body {
   background: #000000;
@@ -47,9 +54,19 @@ body {
   padding-top: env(safe-area-inset-top, 0);
 }
 
-/* En Electron, el contenido debe desplazarse hacia abajo para no taparse por el title bar */
+/* En Electron nuestra barra superior va pegada al borde superior (como el
+   title bar overlay). Los botones nativos (minimizar/maximizar/cerrar) se
+   dibujan en la esquina superior derecha, así que reservamos ese espacio
+   para que NADA de la app (perfil, reproductor, versión) quede tapado. */
 body[data-desktop] {
-  padding-top: 48px;
+  padding-top: 0;
+}
+body[data-desktop] #top-bar {
+  padding-right: 152px;
+}
+/* En modo tablero completo los botones nativos se ocultan: no hace falta reservar sitio */
+body[data-desktop].full-board #top-bar {
+  padding-right: 18px;
 }
 
 /* ===== Splash de arranque: mismo tamaño que el logo del Home, fundido suave ===== */
@@ -117,6 +134,113 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   display: flex;
 }
 
+/* ===== Rendimiento: menos pintura, más fluidez (el tablero NO se toca) =====
+   Las sombras difusas grandes (blur 20-70px) son lo que más penaliza en
+   equipos sin GPU: se recortan a un desenfofe corto. Solo afecta a
+   superficies de la interfaz; el tablero (canvas/SVG) queda intacto. */
+.online-remote-card,
+.conn-anim-card,
+.conn-anim.static-red .cat-gif-lost,
+.saved-game-card,
+.profile-avatar,
+.full-board-exit,
+.update-toast,
+.update-available-toast,
+#screen-settings .settings-preview,
+.explore-bar,
+.media-player-card,
+.media-yt-frame,
+.game-chat-fab,
+.game-chat-panel,
+.media-mini-bar,
+#board-context-menu {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .55);
+}
+.profile-card {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+}
+.media-cover {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .55), 0 3px 10px rgba(0, 0, 0, .5);
+}
+.privacy-card,
+.end-modal,
+.update-progress-wrap.fixed-top {
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .7) !important;
+}
+/* El desenfoque de fondo de los modales es caro y aquí no aporta nada */
+.import-select-modal { backdrop-filter: none !important; }
+
+/* ===== Ventana: arrastre con el ratón + modo compacto =====
+   - La barra superior es zona de arrastre (como las apps nativas).
+   - En la pantalla de partida la barra está oculta, así que hay un asa
+     fija para poder mover la ventana.
+   - Cuando la ventana se achica, la partida queda en modo compacto:
+     SOLO el tablero y los relojes (se ocultan rail, panel y acciones). */
+#top-bar { -webkit-app-region: drag; }
+#top-bar button,
+#top-bar input,
+#top-bar select,
+#top-bar textarea,
+#top-bar a,
+#top-bar .top-profile,
+#top-bar .media-mini-bar {
+  -webkit-app-region: no-drag;
+}
+
+
+/* Modo compacto PROGRESIVO (la ventana se puede achicar mucho):
+   - Nivel 1 (ancho ≤ 980 o alto ≤ 720): se ocultan el rail y el panel de
+     historial; queda el tablero + relojes + barra de herramientas.
+   - Nivel 2 (ancho ≤ 640 o alto ≤ 540): se oculta también la barra de
+     herramientas; queda SOLO el tablero + relojes.
+   Al agrandar la ventana vuelven en orden inverso. */
+/* Nivel 1 (ancho ≤ 760): se oculta el rail; el panel se estrecha pero muestra TODO
+   (historial, análisis, reproducción, toolbar). */
+@media (max-width: 760px) {
+  body:has(#screen-game.active) #side-rail {
+    display: none !important; width: 0 !important; min-width: 0 !important; max-width: 0 !important;
+  }
+  body:has(#screen-game.active) #screens { margin-left: 0 !important; padding: 6px !important; }
+  body:has(#screen-game.active) .game-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) !important;
+    gap: 6px;
+  }
+  body:has(#screen-game.active) .game-panel {
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+    flex: 0 0 auto !important;
+    padding: 6px !important; gap: 6px;
+  }
+}
+
+/* Nivel 2 (ancho ≤ 580): panel SOLO toolbar; historial/análisis/reproducción ocultos. */
+@media (max-width: 580px) {
+  body:has(#screen-game.active) .game-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 168px) !important;
+  }
+  body:has(#screen-game.active) .game-panel > *:not(.game-actions) { display: none !important; }
+  body:has(#screen-game.active) .game-panel .game-actions:not(.hidden) {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    overflow: visible;
+  }
+  body:has(#screen-game.active) .game-panel .game-actions .btn {
+    width: 100%; justify-content: flex-start;
+    font-size: 11px; padding: 6px 8px;
+  }
+}
+
+/* Nivel 3 (ancho ≤ 480 o alto ≤ 500): SOLO tablero + relojes. */
+@media (max-width: 480px), (max-height: 500px) {
+  body:has(#screen-game.active) .game-wrap { grid-template-columns: minmax(0, 1fr) !important; }
+  body:has(#screen-game.active) .game-panel { display: none !important; }
+  body:has(#screen-game.active) .player-bar .player-info,
+  body:has(#screen-game.active) .player-bar .avatar { display: none; }
+  body:has(#screen-game.active) .clock { font-size: 22px; padding: 4px 8px 4px 24px; }
+  body:has(#screen-game.active) #screens { padding: 2px !important; }
+}
+
 /* ===== Top bar ===== */
 #top-bar {
   display: flex;
@@ -149,6 +273,7 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   height: 30px; /* altura de la franja: suficiente para que el perfil no se superponga */
   background: transparent; /* transparente para no afectar layout, solo visual */
   z-index: 5;
+  pointer-events: none; /* nunca tapar botones/mini-reproductor de la barra */
 }
 
 /* Perfil del top-bar: aseguramos z-index alto y posición clara */
@@ -665,7 +790,7 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 /* Color ONLY en los botones de crear sala y unirse (verde fuerte) */
 .online-tile[data-rail="create-room"]:hover,
 .online-tile[data-rail="join-room"]:hover {
-  border-color: #2fd36f;
+  border-color: #00ca02;
   background: #141518;
 }
 
@@ -1026,8 +1151,8 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 }
 .player-bar#card-them .clock.active {
   color: #062012;
-  background: #2fd36f;
-  border-color: #2fd36f;
+  background: #00ca02;
+  border-color: #00ca02;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.2);
 }
 .avatar {
@@ -1054,8 +1179,8 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
    El espacio del punto está SIEMPRE reservado: no hay saltos al cambiar de turno. */
 .clock.active {
   color: #062012;
-  background: #2fd36f;
-  border-color: #2fd36f;
+  background: #00ca02;
+  border-color: #00ca02;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
 }
 .clock.active::before {
@@ -1067,11 +1192,11 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   border-radius: 50%;
   background: #062012;
 }
-.clock.clock-fill.active { background: #2fd36f; color: #062012; border-color: #2fd36f; }
+.clock.clock-fill.active { background: #00ca02; color: #062012; border-color: #00ca02; }
 .clock.clock-fill.active::before { background: #062012; }
-.clock.clock-minimal.active { background: #2fd36f; color: #062012; border-color: #1e9e50; border-bottom: 2px solid #1e9e50; }
+.clock.clock-minimal.active { background: #00ca02; color: #062012; border-color: #00a303; border-bottom: 2px solid #00a303; }
 .clock.clock-minimal.active::before { background: #062012; }
-.clock.clock-panel.active { background: #2fd36f; color: #062012; border-color: #1e9e50; border-radius: 4px !important; }
+.clock.clock-panel.active { background: #00ca02; color: #062012; border-color: #00a303; border-radius: 4px !important; }
 .clock.clock-panel.active::before { background: #062012; }
 
 /* ===== Resultado de la partida en las barras de jugadores/relojes ===== */
@@ -1085,14 +1210,14 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   padding: 2px 8px; border-radius: 6px; line-height: 1.4; white-space: nowrap;
 }
 .player-result.show { display: inline-block; }
-.player-result.win { background: #2fd36f; color: #04160c; }
+.player-result.win { background: #00ca02; color: #04160c; }
 .player-result.loss { background: #ff3b3b; color: #1c0505; }
 .player-result.draw { background: #cfa64f; color: #100c02; }
-.player-bar.result-win { border-color: #2fd36f; background: rgba(47,211,111,.07); }
+.player-bar.result-win { border-color: #00ca02; background: rgba(0,202,2,.07); }
 .player-bar.result-loss { border-color: #ff3b3b; background: rgba(255,59,59,.07); }
 .player-bar.result-draw { border-color: #cfa64f; }
 /* La barra del jugador en turno refuerza el indicador */
-.player-bar:has(.clock.active) { border-color: #2fd36f; background: rgba(47,211,111,.07); }
+.player-bar:has(.clock.active) { border-color: #00ca02; background: rgba(0,202,2,.07); }
 .player-bar:has(.clock.active) .player-name { color: #c9f7dc; }
 .clock.warn { color: var(--clock-low); border-color: var(--clock-low); box-shadow: none; }
 .clock.lowtime { color: var(--crit); border-color: var(--crit); box-shadow: none; }
@@ -1104,6 +1229,35 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 .board {
   width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
   border: 1px solid #1d1e21; border-radius: 4px; overflow: hidden; position: relative; touch-action: none;
+  /* Mejoras para tablets: área de toque generosa, sin zoom en doble tap */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tablet: casillas más fáciles de tocar, feedback visual al tocar */
+@media (pointer: coarse) {
+  .square {
+    min-height: 48px;
+    min-width: 48px;
+  }
+  .square:active {
+    background: rgba(255,255,255,0.05);
+  }
+  .piece {
+    transition: transform 0.08s ease;
+  }
+  .piece:active {
+    transform: scale(1.05);
+  }
+}
+
+/* Prevenir zoom en doble tap en tablets */
+@media (pointer: coarse) {
+  html {
+    touch-action: manipulation;
+  }
+  .board {
+    touch-action: none;
+  }
 }
 .square {
   position: relative; display: flex; align-items: center; justify-content: center;
@@ -1266,10 +1420,10 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   margin-top: 11px; padding: 9px 11px; border-radius: 6px;
   font-size: 12.5px; font-weight: 600; border: 1px solid transparent;
 }
-.end-save-status.ok { background: #0b1710; border-color: #2fd36f; color: #9fe0ba; }
+.end-save-status.ok { background: #0b1710; border-color: #00ca02; color: #9fe0ba; }
 .end-save-status.muted { background: #0d0e10; border-color: #26282d; color: #9aa4af; }
 /* Estados finales del bloque */
-.end-save-box.saved { border-color: #2fd36f; background: #0b1710; }
+.end-save-box.saved { border-color: #00ca02; background: #0b1710; }
 .end-save-box.skipped { border-color: #26282d; background: #0d0e10; }
 
 /* ===== Modals ===== */
@@ -1362,9 +1516,9 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
 }
 .side-rail .rail-btn.active,
 .side-rail .rail-btn[data-active="true"] {
-  background: var(--accent-dim); color: var(--accent-strong);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent-dim), 0 0 0 1px var(--accent-dim);
+  background: rgba(0, 202, 2, 0.14); color: #00ca02;
+  border-color: #00ca02;
+  box-shadow: inset 0 0 0 1px rgba(0, 202, 2, 0.14), 0 0 0 1px rgba(0, 202, 2, 0.14);
   transition: none !important;
 }
 
@@ -1382,7 +1536,8 @@ body:has(#screen-setup.active) .side-rail,
 body:has(#screen-stats.active) .side-rail {
   background: var(--panel-3) !important;
   border-right: 1px solid var(--line) !important;
-  z-index: 30 !important;
+  /* El rail va ENCIMA del banner superior (nunca tapado por él) */
+  z-index: 1300 !important;
   width: 60px !important;
   min-width: 60px !important;
   max-width: 60px !important;
@@ -1427,10 +1582,10 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 }
 .rail-btn:hover { background: var(--panel-2); color: var(--text); }
 .rail-btn.active {
-  background: var(--accent-dim); color: var(--accent-strong);
-  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-dim), 0 0 0 1px var(--accent-dim);
+  background: rgba(111, 174, 143, 0.18); color: #6fae8f;
+  border-color: #6fae8f; box-shadow: inset 0 0 0 1px rgba(111, 174, 143, 0.18), 0 0 0 1px rgba(111, 174, 143, 0.18);
 }
-.rail-btn.active:hover { background: rgba(143, 182, 216, 0.22); }
+.rail-btn.active:hover { background: rgba(111, 174, 143, 0.26); }
 .rail-btn:disabled, .rail-btn.disabled { opacity: 0.32; cursor: default; background: transparent; color: var(--muted); border-color: transparent; }
 .rail-btn:disabled:hover, .rail-btn.disabled:hover { background: transparent; color: var(--muted); }
 .rail-btn:disabled .rail-tip, .rail-btn.disabled .rail-tip { display: none; }
@@ -1463,15 +1618,15 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   100% { box-shadow: 0 0 0 0 rgba(53,192,127,0); }
 }
 .rail-antenna[data-state="connecting"] { background: var(--warn); animation: antenna-pulse 1s ease-in-out infinite; }
-.rail-antenna[data-state="connected"] { background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,0.6); }
-.rail-antenna[data-state="broadcasting"] { background: #2fd36f; box-shadow: 0 0 12px rgba(47,211,111,0.8); animation: broadcast-pulse 1.5s ease-in-out infinite; }
+.rail-antenna[data-state="connected"] { background: #00ca02; box-shadow: 0 0 8px rgba(0,202,2,0.6); }
+.rail-antenna[data-state="broadcasting"] { background: #00ca02; box-shadow: 0 0 12px rgba(0,202,2,0.8); animation: broadcast-pulse 1.5s ease-in-out infinite; }
 .rail-antenna[data-state="idle"] { background: #5a5a5a; }  /* gris apagado para desactivado */
 .rail-antenna[data-state="disconnected"] { background: #5a5a5a; }  /* gris apagado para desconectado */
 .rail-antenna[data-state="failed"] { background: #5a5a5a; animation: antenna-pulse 0.7s ease-in-out infinite; }
 @keyframes broadcast-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(47,211,111,0.6); }
-  70% { box-shadow: 0 0 0 8px rgba(47,211,111,0); }
-  100% { box-shadow: 0 0 0 0 rgba(47,211,111,0); }
+  0% { box-shadow: 0 0 0 0 rgba(0,202,2,0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(0,202,2,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,202,2,0); }
 }
 @keyframes antenna-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(224, 82, 82, 0.5); }
@@ -1677,7 +1832,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   padding: 6px 10px; border-radius: 6px; background: #000000; border: 0;
   color: #ddd; z-index: 2;
 }
-.game-card-badge.win { background: #2fd36f; color: #04160c; }
+.game-card-badge.win { background: #00ca02; color: #04160c; }
 .game-card-badge.loss { background: #ff3b3b; color: #1c0505; }
 .game-card-badge.draw { background: #2b2510; border-color: #5f5423; color: #dbc46a; }
 
@@ -1698,7 +1853,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   background: #000000; border-top: 1px solid var(--line-2);
 }
 .game-card-footer .game-card-opp { color: #eef1f5; }
-.game-card-footer .game-card-opp-winner { color: #2fd36f; font-weight: 700; }
+.game-card-footer .game-card-opp-winner { color: #00ca02; font-weight: 700; }
 .game-card-footer .game-card-opp-loser { color: #ff3b3b; font-weight: 700; }
 .game-card-footer .game-card-date { color: rgba(255,255,255,.55); }
 .game-card-footer .game-card-fav { margin-left: auto; }
@@ -1715,7 +1870,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .game-card-footer .game-card-annotation { margin-left: 8px; }
 
 /* Nombres con color según ganador/perdedor (ultras) */
-.winner-name { color: #2fd36f; }
+.winner-name { color: #00ca02; }
 .loser-name { color: #ff3b3b; }
 
 .profile-empty { padding: 44px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line-2); border-radius: 12px; line-height: 1.6; }
@@ -1834,7 +1989,15 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .end-modal #end-title { font-size: 22px; margin-bottom: 4px; }
 .end-modal #end-title.win { color: var(--ok); }
 .end-modal #end-title.loss { color: #e2a89c; }
-.end-modal #end-message { display: none; }
+.end-modal #end-message {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+.end-modal #end-message:empty { display: none; }
 
 /* ===== Recorte de avatar ===== */
 .cropper-modal .modal-content { width: min(92vw, 380px); }
@@ -2540,9 +2703,14 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
   width: min(94vw, 620px) !important;
   background: #000000 !important;
   border: 1px solid var(--line-2) !important;
-  border-radius: 6px !important; padding: 22px 20px 18px !important;
+  border-radius: 6px !important; padding: 14px 16px 12px !important;
   box-shadow: 0 18px 48px rgba(0,0,0,.75) !important;
-  position: relative !important; overflow: hidden !important;
+  position: relative !important;
+  /* Ventanas pequeñas: el cuadro hace scroll en vertical en vez de cortar
+     las opciones de abajo ("Más opciones", cerrar). */
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  max-height: 92dvh;
   font-family: var(--font-body) !important;
 }
 
@@ -2565,34 +2733,34 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
   animation: badge-in .35s cubic-bezier(.2,1.2,.4,1) both;
 }
 @keyframes badge-in { from { transform: translateY(-6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.end-badge.win { background: #2fd36f !important; border: 1px solid #2fd36f !important; color: #04160c !important; text-shadow: none; }
+.end-badge.win { background: #00ca02 !important; border: 1px solid #00ca02 !important; color: #04160c !important; text-shadow: none; }
 .end-badge.loss { background: #ff3b3b !important; border: 1px solid #ff3b3b !important; color: #1c0505 !important; text-shadow: none; }
 .end-badge.draw { background: #cfa64f !important; border: 1px solid #cfa64f !important; color: #100c02 !important; text-shadow: none; }
 
-.end-avatars { gap: 14px !important; margin: 6px 0 10px !important; }
-.end-avatar { width: 68px !important; height: 68px !important; border-width: 3px !important; font-size: 26px !important; background-color: #101012 !important; border-radius: 50% !important; }
+.end-avatars { gap: 10px !important; margin: 4px 0 8px !important; }
+.end-avatar { width: 56px !important; height: 56px !important; border-width: 2px !important; font-size: 22px !important; background-color: #101012 !important; border-radius: 50% !important; }
 .end-avatar.has-photo { background-size: cover !important; background-position: center !important; }
 .end-name { font-size: 12px !important; font-weight: 800 !important; max-width: 130px !important; color: var(--text) !important; }
-.end-player.winner .end-avatar { border-color: #2fd36f !important; box-shadow: none; }
+.end-player.winner .end-avatar { border-color: #00ca02 !important; box-shadow: none; }
 .end-player.loser .end-avatar { border-color: #ff3b3b !important; box-shadow: none; }
 .end-vs { font-size: 11px !important; letter-spacing: 3px !important; color: #6d727d !important; font-weight: 900 !important; }
 
-#end-title { font-size: 19px !important; font-weight: 800 !important; letter-spacing: .2px; margin-bottom: 6px !important; color: var(--text) !important; }
-#end-message { font-size: 13px !important; color: var(--muted) !important; margin-bottom: 14px !important; line-height: 1.5; }
-.end-modal.outcome-win  #end-title { color: #2fd36f !important; }
+#end-title { font-size: 17px !important; font-weight: 800 !important; letter-spacing: .2px; margin-bottom: 4px !important; color: var(--text) !important; }
+#end-message { font-size: 12px !important; color: var(--muted) !important; margin-bottom: 8px !important; line-height: 1.4; }
+.end-modal.outcome-win  #end-title { color: #00ca02 !important; }
 .end-modal.outcome-loss #end-title { color: #ff3b3b !important; }
 .end-modal.outcome-draw #end-title { color: #cfa64f !important; }
 
 /* Botones de opciones: sólidos, planos, estilo app nativa */
-.end-options { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; width: 100% !important; margin-top: 4px !important; }
+.end-options { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; width: 100% !important; margin-top: 2px !important; }
 .end-option {
-  display: flex !important; flex-direction: row !important; align-items: center !important; gap: 10px !important;
-  width: 100% !important; padding: 10px 12px !important; border-radius: 6px !important;
+  display: flex !important; flex-direction: row !important; align-items: center !important; gap: 8px !important;
+  width: 100% !important; padding: 8px 10px !important; border-radius: 6px !important;
   background: #0d0e10 !important; border: 1px solid #1d1e21 !important; color: var(--text) !important;
   font-family: var(--font-body) !important; cursor: pointer !important; text-align: left !important;
   transition: background-color .15s, border-color .15s !important;
   min-width: 0 !important; position: relative !important; overflow: hidden !important;
-  min-height: 52px !important;
+  min-height: 44px !important;
 }
 .end-option-ico { width: 22px; height: 22px; flex: 0 0 auto; stroke: currentColor; stroke-width: 1.8; }
 .end-option-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -2622,8 +2790,8 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 .end-option .end-option-sub { color: #7e838c !important; font-weight: 500 !important; }
 
 /* btn-same-game: repetir partida - verde */
-#btn-same-game { border-color: rgba(47,211,111,.30) !important; background: #0b1710 !important; }
-#btn-same-game:hover { background: #102116 !important; border-color: #2fd36f !important; box-shadow: none; }
+#btn-same-game { border-color: rgba(0,202,2,.30) !important; background: #0b1710 !important; }
+#btn-same-game:hover { background: #102116 !important; border-color: #00ca02 !important; box-shadow: none; }
 #btn-same-game .end-option-title { color: #9fe0ba !important; }
 #btn-same-game .end-option-sub { color: #6d8a74 !important; }
 
@@ -2653,10 +2821,10 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 
 /* Botón cerrar: sólido, sin transparencia */
 .btn-end-close {
-  width: 100% !important; margin-top: 12px !important;
+  width: 100% !important; margin-top: 6px !important;
   background: #101012 !important;
   border: 1px solid #1d1e21 !important; color: #b9bcc2 !important;
-  border-radius: 6px !important; padding: 12px !important; font-size: 13px !important; font-weight: 700 !important;
+  border-radius: 6px !important; padding: 9px !important; font-size: 12px !important; font-weight: 700 !important;
   transition: background-color .15s, border-color .15s, color .15s !important;
 }
 .btn-end-close:hover {
@@ -2666,17 +2834,17 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 
 /* ===== Acciones comunes del cuadro de fin (siempre visibles) ===== */
 .end-common-actions {
-  display: flex; gap: 8px; flex-wrap: wrap; width: 100%; margin-top: 12px;
+  display: flex; gap: 6px; flex-wrap: wrap; width: 100%; margin-top: 6px;
 }
 .end-common-btn {
-  flex: 1 1 160px; min-width: 140px;
-  display: inline-flex !important; align-items: center; justify-content: center; gap: 8px;
+  flex: 1 1 140px; min-width: 120px;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 6px;
   background: #101012 !important;
   border: 1px solid #1d1e21 !important;
   color: #e8e5df !important;
   border-radius: 6px !important;
-  font-size: 12px !important; font-weight: 700 !important;
-  padding: 10px 14px !important;
+  font-size: 11px !important; font-weight: 700 !important;
+  padding: 7px 10px !important;
   box-shadow: none !important;
 }
 .end-common-btn svg { flex: 0 0 auto; }
@@ -2884,6 +3052,46 @@ body.fullscreen #btn-fullscreen-game .fullscreen-exit { display: block !importan
 
 
 body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game { color: #9fe0ba !important; border-color: rgba(159,224,186,.6) !important; }
+
+/* ===== Tablet: botones fullscreen/full-board más grandes para táctil ===== */
+@media (pointer: coarse) and (min-width: 561px) {
+  .fullscreen-toggle {
+    min-height: 52px;
+    min-width: 52px;
+    padding: 10px 14px;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .fullscreen-toggle .fullscreen-enter,
+  .fullscreen-toggle .fullscreen-exit {
+    width: 20px;
+    height: 20px;
+  }
+  .fullscreen-toggle .fullscreen-label {
+    display: inline;
+  }
+  .full-board-exit {
+    width: 56px;
+    height: 56px;
+    top: 18px;
+    right: 18px;
+    border-radius: 12px;
+  }
+  .full-board-exit svg {
+    width: 22px;
+    height: 22px;
+  }
+  /* Botones de acciones de juego en tablet */
+  .game-actions .btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .game-actions .btn .btn-label {
+    display: inline;
+  }
+}
 /* ===== Pantalla dedicada: Actualización ===== */
 #screen-update.active { overflow-y: auto !important; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; padding: 22px 22px 34px; }
 .update-shell { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
@@ -3727,7 +3935,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .update-console-level.error { background: #ff1744; color: #ffffff; }
 .update-console-level.debug { background: #263238; color: #69f0ae; }
 .update-console-level.download { background: #00e676; color: #000000; }
-.update-console-level.install { background: #2fd36f; color: #000000; font-weight: 800; }
+.update-console-level.install { background: #00ca02; color: #000000; font-weight: 800; }
 .update-console-msg { color: #d9ffe2; }
 .update-console-line.level-error .update-console-msg { color: #ff8a80; font-weight: 700; }
 
@@ -4063,7 +4271,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 /* ===== Estilos de reloj: relleno de fondo ===== */
 .clock.clock-fill.active {
-  background: var(--clock-active-fill, #2fd36f);
+  background: var(--clock-active-fill, #00ca02);
   color: #000000;
 }
 .clock.clock-fill.warn {
@@ -4098,7 +4306,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   min-width: 70px; min-height: 44px; padding: 6px 10px; border-radius: 6px;
   font-family: var(--font-mono); font-size: 14px; font-weight: 800;
 }
-.clock-style-option .clock-preview.active { color: #000000; background: #2fd36f; }
+.clock-style-option .clock-preview.active { color: #000000; background: #00ca02; }
 .clock-style-option .clock-preview.warn { color: #000000; background: #f59e0b; }
 .clock-style-option span.clock-label { font-size: 11px; color: var(--muted); }
 .clock-style-option.selected .clock-label { color: var(--accent-strong); font-weight: 700; }
@@ -4407,33 +4615,33 @@ html.low-power .board-frame { box-shadow: none !important; }
 
 /* ===== Menu expansible de analisis del modal de fin de partida ===== */
 .end-analysis-menu {
-  margin: 10px 0; border: 1px solid var(--line); border-radius: 10px;
+  margin: 6px 0; border: 1px solid var(--line); border-radius: 8px;
   background: var(--panel-2); text-align: left; width: 100%;
 }
 .end-analysis-menu summary {
-  cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: 13px;
-  color: var(--text); list-style: none; display: flex; align-items: center; gap: 8px;
+  cursor: pointer; padding: 7px 10px; font-weight: 700; font-size: 12px;
+  color: var(--text); list-style: none; display: flex; align-items: center; gap: 6px;
 }
 .end-analysis-menu summary::-webkit-details-marker { display: none; }
 .end-analysis-menu summary::before { content: '\25B8'; color: var(--muted); transition: transform .15s; }
 .end-analysis-menu[open] summary::before { transform: rotate(90deg); }
-.end-analysis-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; }
+.end-analysis-body { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 8px 8px; }
 .end-analysis-btn {
-  display: flex; align-items: center; gap: 8px; padding: 9px 10px;
-  border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-3);
-  color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+  border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-3);
+  color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; text-align: left;
 }
 .end-analysis-btn:hover { border-color: #cfa64f; color: #e3c071; }
-.end-analysis-btn .ea-ico { font-size: 13px; flex: 0 0 auto; }
+.end-analysis-btn .ea-ico { font-size: 12px; flex: 0 0 auto; }
 /* Fila partida en dos: menú de análisis + reproducir PGN a la derecha */
-.end-analysis-row { display: flex; gap: 8px; align-items: stretch; margin: 10px 0; }
+.end-analysis-row { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; }
 .end-analysis-row .end-analysis-menu { flex: 1 1 55%; margin: 0; min-width: 0; }
 .end-analysis-replay {
   flex: 1 1 45%; min-width: 0;
-  display: flex; align-items: center; justify-content: center; gap: 7px;
-  border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel-2);
-  color: var(--ok-strong); font-size: 12.5px; font-weight: 700; cursor: pointer;
-  font-family: var(--font-body); padding: 0 10px;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel-2);
+  color: var(--ok-strong); font-size: 11px; font-weight: 700; cursor: pointer;
+  font-family: var(--font-body); padding: 0 8px;
 }
 .end-analysis-replay:hover { border-color: var(--ok); background: var(--panel-3); }
 .end-analysis-replay:disabled { opacity: .45; cursor: not-allowed; }
@@ -4662,7 +4870,7 @@ html.low-power .board-frame { box-shadow: none !important; }
 .full-board-exit { background: #101012; }
 .panel-expand-fab { background: #14161b; }
 .settings-signature-inline { background: #000000; }
-.settings-signature-inline .sig-s4moth { color: #2fd36f; }
+.settings-signature-inline .sig-s4moth { color: #00ca02; }
 
 /* --- Historial: fondo negro puro --- */
 .move-list { background: #000000 !important; }
@@ -4678,9 +4886,14 @@ html.low-power .board-frame { box-shadow: none !important; }
   box-shadow: none;
 }
 
-/* --- Home: ultra negro con marco blanco (ring interior: no cambia el tamaño) --- */
+/* --- Home: negro con gradiente suave y marco blanco (ring interior:
+       no cambia el tamaño). El gradiente se funde con el fondo que
+       rodea al marco, sin perder el ultra-negro de la pantalla. --- */
 #screen-home.active {
-  background: #000000 !important;
+  background:
+    radial-gradient(640px 360px at 50% -15%, rgba(111,174,143,.14), transparent 62%),
+    radial-gradient(520px 420px at 88% 112%, rgba(79,125,190,.08), transparent 60%),
+    linear-gradient(180deg, #131518 0%, #070809 52%, #000000 100%) !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.55);
 }
@@ -4811,11 +5024,11 @@ html.low-power .board-frame { box-shadow: none !important; }
 }
 .conn-mode.connected {
   background: #0e1a12 !important;
-  border-color: #2fd36f !important;
+  border-color: #00ca02 !important;
 }
 .conn-mode.connected .conn-mode-name { color: #9fe0ba !important; }
 .conn-mode.connected .conn-mode-sub { color: #7ee2a8 !important; }
-.conn-mode.connected svg { color: #2fd36f !important; }
+.conn-mode.connected svg { color: #00ca02 !important; }
 
 /* Fila del estado de conexión del panel de transmisión */
 .broadcast-status-row { display: flex; justify-content: flex-end; gap: 10px; }
@@ -4831,7 +5044,7 @@ html.low-power .board-frame { box-shadow: none !important; }
   transition: background 0.3s ease;
 }
 .broadcast-focus-server.server-running .focus-dot {
-  background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,0.5);
+  background: #00ca02; box-shadow: 0 0 8px rgba(0,202,2,0.5);
 }
 
 .broadcast-focus-client {
@@ -4844,7 +5057,7 @@ html.low-power .board-frame { box-shadow: none !important; }
   transition: background 0.3s ease;
 }
 .broadcast-focus-client.client-connected .focus-dot {
-  background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,0.5);
+  background: #00ca02; box-shadow: 0 0 8px rgba(0,202,2,0.5);
 }
 
 /* ===== Botones del hero: fondo transparente (al final para ganar sobre .home-act !important) ===== */
@@ -4868,8 +5081,8 @@ html.low-power .board-frame { box-shadow: none !important; }
   transition: background .2s, border-color .2s, color .2s;
 }
 .conn-focus .focus-dot { width: 8px; height: 8px; border-radius: 50%; background: #5a5a5a; transition: background .2s, box-shadow .2s; }
-.conn-focus.on { color: #9fe0ba; border-color: rgba(47,211,111,.5); background: rgba(47,211,111,.08); }
-.conn-focus.on .focus-dot { background: #2fd36f; box-shadow: 0 0 8px rgba(47,211,111,.55); }
+.conn-focus.on { color: #9fe0ba; border-color: rgba(0,202,2,.5); background: rgba(0,202,2,.08); }
+.conn-focus.on .focus-dot { background: #00ca02; box-shadow: 0 0 8px rgba(0,202,2,.55); }
 
 /* ===== Marca B-CHESS en Ajustes ===== */
 .settings-brand-card {
@@ -4895,7 +5108,7 @@ html.low-power .board-frame { box-shadow: none !important; }
 .clock.active,
 .player-bar .clock.active,
 .player-bar#card-them .clock.active {
-  background: #2fd36f !important; color: #062012 !important; border-color: #1e9e50 !important;
+  background: #00ca02 !important; color: #062012 !important; border-color: #00a303 !important;
 }
 .clock.warn,
 .clock.lowtime,
@@ -4917,8 +5130,8 @@ html.low-power .board-frame { box-shadow: none !important; }
 .broadcast-focus-server.server-running,
 .broadcast-focus-client.client-connected {
   color: #9fe0ba !important;
-  border-color: rgba(47,211,111,.5) !important;
-  background: rgba(47,211,111,.08) !important;
+  border-color: rgba(0,202,2,.5) !important;
+  background: rgba(0,202,2,.08) !important;
 }
 
 /* ===== El rail respeta la title bar de Electron y no tapa las ventanas ===== */
@@ -4946,28 +5159,30 @@ body:has(.screen.active) #side-rail { top: 0 !important; }
 .end-save-switch-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 10px 0 14px; }
 .end-save-switch-row.hidden { display: none !important; }
 .end-save-switch-label { font-size: 12px; font-weight: 700; color: #9aa0ab; transition: color .2s; }
-.end-save-switch-label.save.on { color: #2fd36f; }
+.end-save-switch-label.save.on { color: #00ca02; }
 .end-save-switch-label.nosave.on { color: #e8e5df; }
 .save-decision-toggle { flex: 0 0 auto; }
-.save-decision-toggle.on { background: #2fd36f !important; border-color: #2fd36f !important; }
+.save-decision-toggle.on { background: #00ca02 !important; border-color: #00ca02 !important; }
 .save-decision-toggle.on::after { background: #062012 !important; }
 
-/* ===== Cuadrito de version en la barra superior ===== */
+/* ===== Cuadrito de versión (pantalla de Perfil) ===== */
 .version-chip {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 8px;
   padding: 4px 6px 4px 10px; font-size: 11px; color: var(--muted);
   font-family: var(--font-mono);
 }
+.profile-version-row { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+.profile-version-row .version-chip { background: rgba(0, 0, 0, .45); }
 .version-chip-text { font-weight: 700; color: var(--text); }
-.version-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: #2fd36f; }
+.version-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: #00ca02; }
 .version-chip-dot.hidden { display: none; }
 .version-chip-btn {
   border: 1px solid var(--line-2); background: #16171a; color: var(--text);
   border-radius: 6px; padding: 3px 8px; font-size: 10px; font-weight: 700; cursor: pointer;
 }
 .version-chip-btn:hover { border-color: var(--ok); color: var(--ok-strong); }
-.version-chip.update-available { border-color: #2fd36f; }
+.version-chip.update-available { border-color: #00ca02; }
 
 /* ===== Progreso de descarga siempre por encima de todo ===== */
 .update-progress-wrap.fixed-top {
@@ -4986,8 +5201,8 @@ body[data-desktop] .update-progress-wrap.fixed-top { top: 48px !important; }
 }
 .rail-broadcast-dot.rail-antenna[data-state="connected"],
 .rail-broadcast-dot.rail-antenna[data-state="broadcasting"] {
-  background: #2fd36f !important;
-  box-shadow: 0 0 10px rgba(47,211,111,.7) !important;
+  background: #00ca02 !important;
+  box-shadow: 0 0 10px rgba(0,202,2,.7) !important;
 }
 
 /* ===== Jugador: avatar más grande cuando tiene foto ===== */
@@ -5116,7 +5331,7 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 #screen-multimedia.media-screen {
   background:
     radial-gradient(700px 380px at 85% -10%, rgba(207,166,79,.14), transparent 60%),
-    radial-gradient(640px 420px at 8% 110%, rgba(47,211,111,.12), transparent 60%),
+    radial-gradient(640px 420px at 8% 110%, rgba(0,202,2,.12), transparent 60%),
     linear-gradient(180deg, #0b0d0c 0%, #070807 55%, #050505 100%);
   /* El fondo llega hasta los bordes de la ventana (rompe el padding de #screens) */
   margin: -16px -18px -24px -24px;
@@ -5151,7 +5366,7 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   padding: 10px 12px; border-radius: 18px; margin-bottom: 10px;
   background:
-    linear-gradient(135deg, rgba(207,166,79,.10), rgba(47,211,111,.07) 45%, rgba(0,0,0,.35)),
+    linear-gradient(135deg, rgba(207,166,79,.10), rgba(0,202,2,.07) 45%, rgba(0,0,0,.35)),
     #0d100e;
   border: 1px solid rgba(207,166,79,.35);
   box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
@@ -5197,8 +5412,19 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
   width: 44px; height: 44px; border-radius: 50%; cursor: pointer; flex: 0 0 auto;
   background: #2c4638; color: #dce8de; border: 1px solid #4a6b57;
   font-size: 16px; font-weight: 900; box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  /* Icono centrado en el círculo (sin tocar el tema del reproductor) */
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 0;
 }
+.media-play-btn svg { flex: 0 0 auto; display: block; margin-left: 2px; }
 .media-play-btn:hover { background: #35543f; }
+.media-skip-btn {
+  width: 34px; height: 34px; border-radius: 50%; cursor: pointer; flex: 0 0 auto;
+  background: transparent; color: var(--muted); border: 1px solid var(--line-2);
+  font-size: 13px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.media-skip-btn:hover { color: var(--text); border-color: var(--media-accent, var(--accent)); background: rgba(255,255,255,.05); }
+.media-skip-btn:disabled { opacity: .4; cursor: default; }
 .media-volume-label { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: #9aa79c; }
 .media-volume { width: 110px; }
 
@@ -5208,7 +5434,7 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 6px; }
 .media-station {
   display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer;
-  padding: 7px 8px; border-radius: 10px; color: var(--text); font-family: var(--font-body);
+  min-height: 58px; padding: 7px 8px; border-radius: 10px; color: var(--text); font-family: var(--font-body);
   background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(0,0,0,.25)), #12140f;
   border: 1px solid rgba(255,255,255,.12);
 }
@@ -5231,11 +5457,11 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-station.active.is-sounding .media-station-disc { animation: media-spin 3.2s linear infinite; }
 @keyframes media-spin { to { transform: rotate(360deg); } }
 .media-station-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-.media-station-name { font-weight: 800; font-size: 11px; overflow-wrap: anywhere; }
-.media-station-genre { font-size: 10px; color: #9aa79c; }
-.media-station-eq { display: none; gap: 3px; align-items: flex-end; height: 18px; flex: 0 0 auto; }
+.media-station-name { font-weight: 800; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.media-station-genre { font-size: 10px; color: #9aa79c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media-station-eq { display: flex; visibility: hidden; gap: 3px; align-items: flex-end; height: 18px; flex: 0 0 auto; }
 .media-station-eq i { width: 4px; height: 5px; border-radius: 2px; background: #7fb08c; }
-.media-station.active .media-station-eq { display: flex; }
+.media-station.active .media-station-eq { visibility: visible; }
 .media-station.active.is-sounding .media-station-eq i { animation: media-eq-bounce .8s ease-in-out infinite; }
 .media-station.active.is-sounding .media-station-eq i:nth-child(2) { animation-delay: .15s; }
 .media-station.active.is-sounding .media-station-eq i:nth-child(3) { animation-delay: .3s; }
@@ -5415,15 +5641,15 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 #tourney-add-participant input { flex: 1 1 220px; }
 
 /* ===== Modal de fin: opciones secundarias agrupadas (sin scroll) ===== */
-.end-more-menu { width: 100%; margin-top: 8px; }
+.end-more-menu { width: 100%; margin-top: 4px; }
 .end-more-menu > summary {
   cursor: pointer; list-style: none; text-align: center; user-select: none;
-  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-2);
-  background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 12px;
+  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 11px;
 }
 .end-more-menu > summary::-webkit-details-marker { display: none; }
 .end-more-menu > summary:hover { color: var(--text); border-color: var(--ok); }
-.end-more-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.end-more-body { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 
 /* ===== About: datos técnicos estilo terminal ===== */
 .about-terminal {
@@ -5469,7 +5695,7 @@ body:not(.fullscreen):not(.full-board) .game-chat-widget { display: none !import
 .game-chat-header {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 14px; cursor: grab; touch-action: none; user-select: none;
-  background: linear-gradient(135deg, rgba(207,166,79,.16), rgba(47,211,111,.10));
+  background: linear-gradient(135deg, rgba(207,166,79,.16), rgba(0,202,2,.10));
   border-bottom: 1px solid rgba(255,255,255,.10);
 }
 .game-chat-header:active { cursor: grabbing; }
@@ -5478,12 +5704,12 @@ body:not(.fullscreen):not(.full-board) .game-chat-widget { display: none !import
 .game-chat-msg { display: flex; flex-direction: column; gap: 1px; max-width: 88%; align-self: flex-start; }
 .game-chat-msg.mine { align-self: flex-end; text-align: right; }
 .game-chat-from { font-size: 10px; font-weight: 800; letter-spacing: .4px; color: #cfa64f; }
-.game-chat-msg.mine .game-chat-from { color: #2fd36f; }
+.game-chat-msg.mine .game-chat-from { color: #00ca02; }
 .game-chat-text {
   background: #171a17; border: 1px solid rgba(255,255,255,.10); color: #eef2ee;
   padding: 8px 11px; border-radius: 12px 12px 12px 4px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; text-align: left;
 }
-.game-chat-msg.mine .game-chat-text { background: #102116; border-color: rgba(47,211,111,.5); border-radius: 12px 12px 4px 12px; }
+.game-chat-msg.mine .game-chat-text { background: #102116; border-color: rgba(0,202,2,.5); border-radius: 12px 12px 4px 12px; }
 .game-chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid rgba(255,255,255,.10); }
 .game-chat-form .text-input { flex: 1; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .game-chat-fab.chat-pulse { animation: none !important; } }
@@ -5642,3 +5868,846 @@ body.fullscreen.full-board .player-bar .player-role { display: none; }
   background: #26282d;
   margin: 4px 8px;
 }
+
+/* B-Chess Skills: terminal con botones + biblioteca local */
+.skills-terminal {
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 8px;
+  background: #050506;
+  margin: 10px 0 12px;
+  overflow: hidden;
+}
+.skills-terminal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .65);
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 11px;
+}
+.skills-terminal-output {
+  min-height: 96px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 10px;
+  color: #c9f7d0;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.skills-terminal-line { margin: 0 0 4px; }
+.skills-terminal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .035);
+}
+.skills-terminal-actions .btn { flex: 1 1 auto; }
+.skills-library-list { margin-top: 8px; }
+.skills-library-row { align-items: center; }
+.skills-library-desc { margin-top: 3px; line-height: 1.4; }
+.card-engine-mode { margin-bottom: 12px; }
+
+/* Torneo: opciones visibles en vez de selector desplegable */
+.tourney-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.tourney-choice-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .035);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tourney-choice-grid button:hover { border-color: rgba(255, 255, 255, .28); }
+.tourney-choice-grid button.selected {
+  border-color: var(--accent, #8bd17c);
+  background: rgba(139, 209, 124, .12);
+}
+.tourney-choice-grid button .muted { font-size: 11px; line-height: 1.35; }
+.tourney-time-grid { grid-template-columns: repeat(4, minmax(96px, 1fr)); }
+
+/* Skin Winamp inspirado: estilo real sin cambiar medidas ni estructura */
+#screen-multimedia.winamp.media-screen {
+  background:
+    linear-gradient(180deg, rgba(92,92,92,.10), transparent 90px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #151515 0%, #080808 52%, #030303 100%);
+}
+#screen-multimedia.winamp .media-head-eyebrow { color: #b9ff68; border-color: rgba(185,255,104,.38); }
+#screen-multimedia.winamp .media-title { color: #d6d6d6; font-family: var(--font-mono); text-transform: uppercase; }
+#screen-multimedia.winamp .media-sub { color: #9f9f9f; }
+#screen-multimedia.winamp .media-tabs { gap: 4px; }
+#screen-multimedia.winamp .media-tab {
+  border-radius: 3px; border-color: #4a4a4a; background: linear-gradient(#303030,#121212); color: #c8c8c8;
+  box-shadow: inset 1px 1px rgba(255,255,255,.08), inset -1px -1px rgba(0,0,0,.65);
+}
+#screen-multimedia.winamp .media-tab.selected {
+  border-color: #5f5f5f !important;
+  background: linear-gradient(#24361b,#0c1208) !important;
+  color: #b9ff68 !important;
+  box-shadow: inset 1px 1px rgba(0,0,0,.55), inset -1px -1px rgba(255,255,255,.08) !important;
+}
+#screen-multimedia.winamp .media-player-card {
+  border-radius: 4px; border-color: #666;
+  background: linear-gradient(#3b3b3b,#111 34%,#080808 68%,#1a1a1a 100%);
+  box-shadow: inset 1px 1px rgba(255,255,255,.16), inset -1px -1px rgba(0,0,0,.75), 0 8px 18px rgba(0,0,0,.42);
+}
+#screen-multimedia.winamp .media-cover { border-radius: 3px; border-color: #555; background-color: #050505; }
+#screen-multimedia.winamp .media-now-eyebrow { color: #9c9c9c; }
+#screen-multimedia.winamp .media-now-title,
+#screen-multimedia.winamp .media-now-sub,
+#screen-multimedia.winamp .media-progress-meta {
+  color: #b9ff68; font-family: var(--font-mono); text-shadow: 0 0 4px rgba(185,255,104,.28);
+}
+#screen-multimedia.winamp .media-now-title { color: #d7ff8f; }
+#screen-multimedia.winamp .media-progress-panel,
+#screen-multimedia.winamp .media-station { background-color: #050505; border-color: #4f4f4f; }
+#screen-multimedia.winamp .media-progress-panel { border-radius: 3px; background-image: none; }
+#screen-multimedia.winamp .media-station { border-radius: 3px; background-image: linear-gradient(#121212,#070707); }
+#screen-multimedia.winamp .media-station:hover { border-color: #8c8c8c; }
+#screen-multimedia.winamp .media-station.active { border-color: #6c6c6c; background: linear-gradient(#1e2a17,#071007); box-shadow: inset 1px 1px rgba(0,0,0,.65); }
+#screen-multimedia.winamp .media-station-name { color: #d5d5d5; }
+#screen-multimedia.winamp .media-station-genre { color: #9a9a9a; }
+#screen-multimedia.winamp .media-station-disc { border-radius: 50%; border-color: #555; }
+#screen-multimedia.winamp .media-station-eq i,
+#screen-multimedia.winamp .media-station.active.is-sounding .media-station-eq i { background: #b9ff68; }
+#screen-multimedia.winamp .media-play-btn,
+#screen-multimedia.winamp .media-skip-btn { border-color: #555; background: linear-gradient(#303030,#101010); color: #d5d5d5; }
+#screen-multimedia.winamp .media-play-btn { background: linear-gradient(#2c4638,#10150f); }
+
+/* ===== Tablets web: mismo tablero responsive, sin squeezear ni desbordar ===== */
+@media (min-width: 561px) and (max-width: 980px) {
+  body:has(#screen-game.active) .game-wrap,
+  .game-wrap {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+  }
+  .game-main {
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+    min-width: 0;
+  }
+  .board-column {
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+    min-width: 0;
+  }
+  .board-frame {
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+  }
+}
+
+/* Tablet portrait: el panel va debajo; no le quita ancho al tablero. */
+@media (min-width: 561px) and (max-width: 980px) and (orientation: portrait) {
+  body:has(#screen-game.active) .game-wrap,
+  .game-wrap {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) minmax(180px, 32vh);
+    gap: 8px;
+  }
+  .game-panel {
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    max-height: min(32vh, 320px);
+    margin: 0;
+  }
+}
+
+/* Tablet landscape: panel lateral compacto; el tablero ocupa todo lo restante. */
+@media (min-width: 561px) and (max-width: 1180px) and (orientation: landscape) {
+  body:has(#screen-game.active) .game-wrap,
+  .game-wrap {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 10px;
+  }
+  .game-panel { width: 100%; min-width: 0; max-width: none; flex: none; max-height: 100%; }
+}
+
+/* Pantallas táctiles: objetivos grandes sin cambiar la mecánica del tablero. */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn-small { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+  .icon-small { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .icon-small svg { width: 18px; height: 18px; }
+  .rail-btn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; }
+  .media-mini-btn { width: 38px; height: 38px; }
+  .media-tab { min-height: 44px; }
+  .tourney-choice-grid button { min-height: 52px; }
+  .square { -webkit-tap-highlight-color: transparent; }
+}
+
+/* Multimedia: iconos comunes, cover, vista compacta, diagnóstico Devs */
+.media-play-btn svg { width: 18px; height: 18px; display: block; }
+.media-skip-btn svg { width: 18px; height: 18px; display: block; }
+.media-mini-btn svg { width: 14px; height: 14px; display: block; }
+#screen-multimedia.winamp .media-play-btn svg,
+#screen-multimedia.winamp .media-skip-btn svg { width: 17px; height: 17px; }
+.media-view-toggle {
+  display: inline-flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  width: 92px;
+  flex: 0 0 92px;
+}
+.media-view-btn {
+  min-height: 25px;
+  padding: 3px 7px !important;
+  border-radius: 5px !important;
+  font-size: 10px !important;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+#screen-multimedia.winamp .media-cover {
+  width: 112px !important;
+  height: 112px !important;
+  flex: 0 0 112px !important;
+  flex-basis: 112px !important;
+}
+#screen-multimedia.winamp .media-cover-initial,
+.media-cover-initial { font-size: 46px; }
+.media-diagnostic-panel {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  border: 1px solid rgba(185, 255, 104, .24);
+  border-radius: 6px;
+  background: #030503;
+  overflow: hidden;
+}
+.media-diagnostic-panel.hidden { display: none !important; }
+.media-diagnostic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  color: #b9ff68;
+  font-size: 11px;
+}
+.media-diagnostic-actions { display: flex; gap: 5px; }
+.media-diagnostic-log {
+  max-height: 240px;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 7px 9px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.45;
+  color: #c9f7d0;
+}
+.media-diagnostic-line { display: grid; grid-template-columns: 72px 48px minmax(0,1fr); gap: 6px; margin: 0 0 4px; }
+.media-diagnostic-time { color: rgba(255,255,255,.45); }
+.media-diagnostic-level { color: #b9ff68; font-weight: 800; }
+.media-diagnostic-warn .media-diagnostic-level { color: #ffd36a; }
+.media-diagnostic-error .media-diagnostic-level { color: #ff8585; }
+.media-diagnostic-error .media-diagnostic-msg { color: #ffb4b4; }
+.media-diagnostic-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 760px) {
+  #screen-multimedia.media-screen .media-shell {
+    transform: translateX(clamp(8px, 1.5vw, 24px));
+    max-width: calc(100% - clamp(8px, 1.5vw, 24px));
+  }
+}
+@media (max-width: 560px) {
+  .media-view-toggle { width: 84px; flex-basis: 84px; }
+  #screen-multimedia.winamp .media-cover { width: 96px !important; height: 96px !important; flex-basis: 96px !important; }
+  .media-diagnostic-line { grid-template-columns: 62px 44px minmax(0,1fr); }
+}
+
+/* ===== Correcciones globales (sin flotantes inventados) ===== */
+
+/* 1) Rail: el estado activo NO es verde. El verde queda SOLO en los
+      puntitos indicadores (.rail-antenna, .rail-live-dot, .conn-dot). */
+.side-rail .rail-btn.active,
+.side-rail .rail-btn[data-active="true"],
+.rail-btn.active {
+  background: rgba(255,255,255,.07);
+  color: var(--text);
+  border-color: rgba(255,255,255,.16);
+  box-shadow: none;
+}
+.rail-btn.active:hover { background: rgba(255,255,255,.11); }
+
+/* 2) Banner superior de B-CHESS a TODO el ancho de la app (sin cortarse):
+      el fondo llega borde a borde; dentro, el logo y el perfil quedan
+      alineados con el marco de contenido (84px izquierda / 18px derecha).
+      El rail va por encima en la esquina para que su primer botón siga
+      siendo pulsable. */
+#top-bar {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 84px;
+  padding-right: 18px;
+}
+body[data-desktop] #top-bar { padding-right: 152px; }
+body[data-desktop].full-board #top-bar { padding-right: 18px; }
+/* El aire superior del marco de Inicio se define al final del archivo
+   (mismo espacio que a los demás lados); aquí ya no se anula. */
+.side-rail { z-index: 110; }
+@media (max-width: 560px) {
+  #top-bar { padding-left: 68px; padding-right: 8px; padding-top: 6px; padding-bottom: 6px; }
+  body[data-desktop] #top-bar { padding-right: 120px; }
+}
+
+/* 3) Banner global de pantalla (setup y cabeceras): contenido, no flotante */
+#screen-setup .setup-hero {
+  border: 1px solid rgba(255,255,255,.14);
+  border-bottom: 1px solid rgba(255,255,255,.14);
+  border-radius: 14px;
+  background:
+    radial-gradient(560px 160px at 12% 0%, rgba(111,174,143,.16), transparent 60%),
+    radial-gradient(480px 180px at 88% 0%, rgba(79,125,190,.14), transparent 60%),
+    linear-gradient(180deg, #14171c 0%, #0b0d10 100%);
+  padding: 14px 16px;
+  margin: 0 0 12px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.35);
+}
+#screen-setup .setup-engine-image {
+  width: 58px; height: 58px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: #05070a;
+  padding: 4px;
+}
+#screen-broadcast .screen-title,
+#screen-setup .setup-hero .screen-title { letter-spacing: .2px; }
+
+/* 4) Torneos: skin propia (gradientes azul/verde/rojo/blanco, sin neón) */
+#screen-tournament .tournament-header {
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  background:
+    radial-gradient(520px 170px at 10% 0%, rgba(79,125,190,.20), transparent 60%),
+    radial-gradient(520px 170px at 90% 100%, rgba(179,60,60,.16), transparent 60%),
+    linear-gradient(120deg, #101623 0%, #0b1410 55%, #160f14 100%);
+}
+#screen-tournament .tourney-choice-grid button.selected {
+  border-color: rgba(159,224,186,.65);
+  background: linear-gradient(180deg, rgba(79,125,190,.22), rgba(111,174,143,.16));
+}
+#screen-tournament .tourney-choice-grid button:hover { border-color: rgba(255,255,255,.34); }
+.tourney-custom-clock {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  margin-top: 10px; padding: 10px 12px;
+  border: 1px dashed rgba(255,255,255,.22); border-radius: 10px;
+  background: rgba(255,255,255,.03); font-size: 12px;
+}
+.tourney-custom-clock.hidden { display: none !important; }
+.tourney-custom-clock .text-input { width: 86px; margin-left: 6px; }
+.opp-trophies { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.opp-trophy-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px 4px 6px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.03);
+  color: var(--muted); font-size: 11px; font-weight: 700;
+}
+.opp-trophy-chip .opp-trophy-ico svg { width: 16px; height: 16px; display: block; }
+.opp-trophy-chip.earned { color: var(--trophy-color, #c9b458); border-color: color-mix(in srgb, var(--trophy-color, #c9b458) 55%, transparent); background: color-mix(in srgb, var(--trophy-color, #c9b458) 10%, transparent); }
+.opp-trophy-chip.locked { opacity: .45; }
+.tourney-time-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+
+/* 5) Perfil: quitar la llave dorada suelta (pseudo del avatar) */
+#screen-profile .profile-card .profile-avatar::after { content: none !important; display: none !important; }
+
+/* 6) Scrollbar global delgada y casi transparente */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.14) transparent;
+}
+*::-webkit-scrollbar { width: 4px; height: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.24); }
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* 7) Mini-reproductor: nueva máscara (barra oscura, iconos Lucide) */
+.media-mini-bar.media-mask {
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(26,28,34,.97), rgba(10,11,14,.97));
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 10px 26px rgba(0,0,0,.5);
+  padding: 4px 6px;
+  gap: 2px;
+}
+.media-mini-bar.media-mask .media-mini-btn { width: 34px; height: 34px; border-radius: 8px; }
+.media-mini-bar.media-mask .media-mini-btn svg { width: 18px; height: 18px; }
+.media-mini-bar.media-mask .media-mini-main { border-radius: 8px; }
+.media-mini-bar.media-mask .media-mini-drag { padding: 6px; border-radius: 8px; }
+.media-mini-bar.media-mask .media-mini-title { max-width: 150px; }
+@media (max-width: 560px) {
+  .media-mini-bar.media-mask .media-mini-title { max-width: 84px; }
+  .media-mini-bar.media-mask .media-mini-volume { width: 42px; }
+}
+
+/* ===== Instalación inicial: Base + Complementos (profesional, 2 opciones) ===== */
+.install-overlay {
+  position: fixed; inset: 0; z-index: 99999;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; overflow-y: auto;
+  background:
+    radial-gradient(700px 380px at 15% 0%, rgba(79,125,190,.16), transparent 60%),
+    radial-gradient(700px 380px at 85% 100%, rgba(111,174,143,.14), transparent 60%),
+    rgba(0,0,0,.88);
+  font-family: var(--font-body);
+}
+.install-card {
+  width: 100%; max-width: 640px;
+  background: linear-gradient(180deg, #14171c 0%, #0a0c0f 100%);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,.16);
+  border-top: 3px solid #3f6b57;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.6);
+}
+.install-head { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+.install-logo { width: 44px; height: 44px; border-radius: 10px; flex: 0 0 auto; }
+.install-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #9fe0ba; margin-bottom: 4px; }
+.install-head-text h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.2; }
+.install-head-text p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.install-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.install-option {
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  text-align: left; cursor: pointer; font-family: var(--font-body);
+  padding: 16px; border-radius: 12px; min-height: 168px;
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  border: 1px solid rgba(255,255,255,.16);
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.install-option:hover, .install-option:focus-visible { border-color: rgba(159,224,186,.55); background: linear-gradient(180deg, rgba(111,174,143,.10), rgba(255,255,255,.02)); transform: translateY(-1px); outline: none; }
+.install-option-badge { align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #dce8de; background: #2c4638; border: 1px solid #4a6b57; border-radius: 999px; padding: 3px 9px; }
+.install-option-badge-base { background: transparent; color: var(--muted); border: 1px solid rgba(255,255,255,.22); }
+.install-option-title { font-size: 16px; font-weight: 800; }
+.install-option-desc { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.install-option-list { font-size: 11px; line-height: 1.5; color: rgba(255,255,255,.55); }
+.install-option-cta { margin-top: auto; text-align: center; font-size: 13px; font-weight: 800; padding: 10px 12px; border-radius: 9px; background: #2c4638; border: 1px solid #4a6b57; color: #dce8de; }
+.install-option-cta-ghost { background: transparent; border-color: rgba(255,255,255,.22); color: var(--text); }
+.install-option:hover .install-option-cta { background: #35543f; }
+.install-foot { margin: 14px 0 0; text-align: center; color: rgba(255,255,255,.5); font-size: 11.5px; line-height: 1.55; }
+@media (max-width: 560px) {
+  .install-options { grid-template-columns: 1fr; }
+  .install-option { min-height: 0; }
+  .install-card { padding: 18px; }
+}
+
+/* ===== Pantalla completa + Tablero completo: tablero SIEMPRE centrado =====
+   Los relojes quedan como flotantes a la izquierda; el tablero ocupa el
+   centro real de la pantalla (en EXE, web y tablet por igual). */
+body.fullscreen.full-board .game-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0 auto;
+}
+body.fullscreen.full-board .board-column {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0 auto;
+}
+body.fullscreen.full-board .player-bar#card-them,
+body.fullscreen.full-board .player-bar#card-us {
+  position: absolute;
+  left: 14px;
+  width: 124px;
+  min-width: 124px;
+  z-index: 20;
+}
+body.fullscreen.full-board .player-bar#card-them { top: 14px; grid-column: auto; grid-row: auto; }
+body.fullscreen.full-board .player-bar#card-us { bottom: 14px; top: auto; grid-column: auto; grid-row: auto; }
+body.fullscreen.full-board .board-frame { margin: 0 auto; }
+
+/* ===== Selecciones globales: máscara clásica de consola, sin neón =====
+   Bisel mate (luz arriba / sombra abajo), bordes sobrios y transición
+   fluida. Sin brillos ni glows de ningún color. */
+.seg button,
+.clock-chip,
+.tourney-choice-grid button,
+.setup-color-row button,
+.theme-btn,
+.piece-btn {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .08s ease;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -2px 0 rgba(0,0,0,.35);
+}
+.seg button.selected,
+.clock-chip.selected,
+.tourney-choice-grid button.selected,
+.setup-color-row button.selected,
+.theme-btn.selected,
+.piece-btn.selected {
+  background: #23262d !important;
+  border-color: #7a7f8c !important;
+  color: var(--text) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06) !important;
+}
+.seg button:active,
+.clock-chip:active,
+.tourney-choice-grid button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.45);
+}
+.home-act {
+  border-radius: 10px;
+  border: 1px solid #3a3d44;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -3px 0 rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.35);
+  transition: background-color .15s ease, border-color .15s ease, transform .08s ease, box-shadow .15s ease;
+}
+.home-act:hover { transform: translateY(-1px); border-color: #565b66; }
+.home-act:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0,0,0,.5); }
+
+/* ===== Editar perfil: solo el icono blanco, sin marco ni cuadro ===== */
+#btn-edit-profile {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 6px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  color: #ffffff !important;
+}
+#btn-edit-profile:hover { background: transparent !important; color: #ffffff !important; border: none !important; }
+#btn-edit-profile svg,
+#btn-edit-profile svg path { color: #ffffff !important; stroke: #ffffff !important; fill: none !important; }
+
+/* ===== Mini-reproductor: arrastre táctil sin soltar al instante ===== */
+.media-mini-bar,
+.media-mini-drag { touch-action: none; }
+.media-mini-drag { -webkit-user-drag: none; }
+
+/* ===== Partida: acciones iguales, sin salirse del cuadro ===== */
+.game-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.game-actions .btn {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 38px;
+  min-height: 38px;
+  padding: 6px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.game-actions .btn svg { flex: 0 0 auto; }
+.game-actions .btn .btn-label { overflow: hidden; text-overflow: ellipsis; }
+.game-actions .btn.hidden { display: none !important; }
+@media (pointer: coarse) and (min-width: 561px) {
+  .game-actions .btn { height: 48px; min-height: 48px; font-size: 13px; }
+}
+
+/* Botón contextual de partida: icono + texto visible, se entiende solo */
+.back-config-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 9px;
+  white-space: nowrap;
+}
+.back-config-btn.hidden { display: none !important; }
+.back-config-label { display: inline; font-size: 11px; font-weight: 700; }
+
+/* ===== Acciones de partida: dos filas, palabras completas ===== */
+.game-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.game-actions .btn { font-size: 12.5px; }
+
+/* ===== Reloj activo: verde apagado y sobrio (sin brillo) ===== */
+.clock.active,
+.clock.clock-fill.active,
+.clock.clock-minimal.active,
+.clock.clock-panel.active {
+  background: #256b3f !important;
+  border-color: #256b3f !important;
+  color: #eafff1 !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+.clock.active::before { background: #eafff1; }
+.player-bar:has(.clock.active) { background: rgba(37,107,63,.08); }
+.player-bar:has(.clock.active) .player-name { color: var(--text); }
+
+/* ===== Marco de Inicio: nunca cortado por barras del navegador =====
+   El marco queda más chico y con el MISMO aire en los cuatro lados:
+   26px arriba (igual que a la derecha; antes tocaba el banner con
+   padding-top:0), 26px a la derecha y 34px abajo (+ safe-area).
+   El fondo que rodea al marco deja de ser negro plano: gradiente
+   oscuro suave para que el nuevo aire superior se funda con el resto. */
+body:has(#screen-home.active) #screens {
+  padding-top: 26px;
+  padding-right: 26px;
+  padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(900px 480px at 50% -12%, rgba(79,125,190,.10), transparent 62%),
+    radial-gradient(760px 520px at 50% 115%, rgba(111,174,143,.08), transparent 62%),
+    linear-gradient(180deg, #101214 0%, #070809 55%, #000000 100%);
+}
+#screen-home.active { scrollbar-gutter: auto; }
+
+/* ===== Tienda: minimalista, fondo plano (sin gradientes) ===== */
+#screen-store.active {
+  background: #101114 !important;
+  border-radius: 16px;
+}
+#screen-store .store-card { background: #17191e !important; }
+#screen-store .store-notice { background: rgba(255,255,255,.04); }
+
+/* ===== Tienda estilo Ubuntu Software (oscura, tarjetas y categorías) ===== */
+.store-search-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.store-search {
+  flex: 1 1 240px; min-width: 0;
+  background: #1d1f24; color: var(--text);
+  border: 1px solid rgba(255,255,255,.14); border-radius: 10px;
+  padding: 10px 14px; font-size: 13px; font-family: var(--font-body);
+}
+.store-search:focus { outline: none; border-color: #E95420; }
+.store-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.store-chip {
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.03);
+  color: var(--muted); border-radius: 999px; padding: 6px 13px;
+  font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--font-body);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.store-chip:hover { border-color: rgba(255,255,255,.34); color: var(--text); }
+.store-chip.selected { background: #E95420; border-color: #E95420; color: #fff; }
+.store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.store-card {
+  display: flex; flex-direction: column; gap: 8px;
+  border: 1px solid rgba(255,255,255,.11); border-radius: 12px;
+  background: #17191e;
+  padding: 14px;
+  box-shadow: none;
+}
+.store-card-top { display: flex; gap: 12px; align-items: flex-start; }
+.store-card-ico {
+  width: 46px; height: 46px; flex: 0 0 auto; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: #1f2229;
+  border: 1px solid rgba(255,255,255,.14); color: #e8e5df;
+}
+.store-card-ico svg { width: 24px; height: 24px; }
+.store-card-name { font-size: 14px; font-weight: 800; line-height: 1.25; }
+.store-card-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.store-card-desc { font-size: 12.5px; line-height: 1.55; color: var(--muted); flex: 1; }
+.store-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.store-install-btn {
+  background: #E95420; border: 1px solid #E95420; color: #fff;
+  border-radius: 8px; padding: 8px 16px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  font-family: var(--font-body); transition: background-color .15s ease, transform .08s ease;
+}
+.store-install-btn:hover { background: #d1481a; }
+.store-install-btn:active { transform: translateY(1px); }
+.store-install-btn:disabled { background: transparent; border-color: rgba(0,202,2,.5); color: #7dff9a; cursor: default; }
+
+/* ===== Trofeos: escudos clásicos (inspirados en la lámina del usuario) ===== */
+.trophy-emblem {
+  width: 56px; height: 56px; margin: 0 auto 8px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid rgba(255,255,255,.28);
+  box-shadow: inset 0 2px 6px rgba(255,255,255,.14), inset 0 -4px 8px rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.4);
+  position: relative;
+}
+.trophy-emblem .emb-glyph { font-size: 32px; line-height: 1; text-shadow: 0 2px 3px rgba(0,0,0,.55); }
+.trophy-emblem .emb-glyph-dual { font-size: 21px; line-height: 1; letter-spacing: -2px; text-shadow: 0 2px 3px rgba(0,0,0,.55); }
+/* Piezas reales de la app (cburnett) dentro del escudo */
+.emb-piece-img { width: 40px; height: 40px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+.trophy-emblem .emb-piece-img + .emb-piece-img { width: 34px; height: 34px; margin-left: -6px; }
+.trophy-card.locked .trophy-emblem { filter: grayscale(.75) brightness(.65); }
+.emb-pawn-checker { background: repeating-conic-gradient(#cfd3d8 0% 25%, #17181c 0% 50%) 50% / 15px 15px; color: #f2f2f2; border-color: #9aa0ab; }
+.emb-knight-green { background: radial-gradient(circle at 50% 35%, #2f7d4f, #123324 72%); color: #f4fff8; border-color: #c9a94e; }
+.emb-knight-shield { background: radial-gradient(circle at 50% 35%, #2b3446, #0b0e14 75%); color: #dfe6f2; border-color: #c9a94e; }
+.emb-cup { background: radial-gradient(circle at 50% 35%, #3a2f14, #141005 78%); color: #f3df9a; border-color: #c9a94e; }
+.emb-cup svg { width: 30px; height: 30px; }
+.emb-king-black { background: radial-gradient(circle at 50% 35%, #3d3d42, #070708 78%); color: #0a0a0a; border-color: #d4af37; text-shadow: 0 0 1px #e6cf9a, 0 2px 3px rgba(0,0,0,.6); }
+.emb-king-sun { background: repeating-conic-gradient(from 0deg, #d4af37 0deg 18deg, #241a05 18deg 36deg); color: #fff8e6; border-color: #f4e5a6; }
+.emb-king-blue { background: radial-gradient(circle at 50% 40%, #2b6fd4, #081a38 78%); color: #bfe0ff; border-color: #7ec8ff; }
+.emb-queen-autumn { background: radial-gradient(circle at 50% 38%, #a8481f, #2b0f08 78%); color: #fff3e2; border-color: #e89a5a; }
+.emb-dual-kings { background: repeating-conic-gradient(#e8e8e8 0% 25%, #14151a 0% 50%) 50% / 18px 18px; color: #fff; border-color: #d4af37; }
+.emb-dual-knights { background: radial-gradient(circle at 50% 38%, #7d1f16, #1c0505 78%); color: #ffe9e2; border-color: #c9a94e; }
+.emb-rook-red { background: repeating-conic-gradient(#8f1f1f 0% 25%, #171013 0% 50%) 50% / 15px 15px; color: #f2f2f2; border-color: #b9bec7; }
+.emb-queen-purple { background: radial-gradient(circle at 50% 38%, #6d28a8, #170527 78%); color: #f6ecff; border-color: #cbb3e8; }
+
+/* ===== Miembro fiel B-Chess (reconocimiento, no trofeo) ===== */
+.player-badge.faithful-mini {
+  font-size: 8px; letter-spacing: .6px; padding: 1px 5px; line-height: 1.5;
+  color: #7dff9a; border-color: rgba(0,202,2,.55); background: rgba(0,202,2,.09);
+}
+.profile-faithful-line { margin: 0 0 4px; min-height: 0; }
+#profile-bchess-badge.player-badge {
+  color: #7dff9a; border-color: #00ca02;
+  background: linear-gradient(135deg, rgba(0,202,2,.16), rgba(0,60,20,.18));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+#profile-bchess-badge.player-badge .bchess-badge-crest {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #062012; font-size: 12px; line-height: 1;
+  border-color: #00ca02; background: radial-gradient(circle at 50% 42%, #b6ffc4 0%, #00ca02 55%, #06661f 100%);
+  box-shadow: none;
+}
+#profile-bchess-badge.player-badge .bchess-badge-copy strong { color: #7dff9a; }
+#profile-bchess-badge.player-badge .bchess-badge-copy small { color: #9fe8b4; }
+
+/* ===== Rail visible siempre: el banner superior no lo tapa =====
+   Los botones empiezan DEBAJO de la franja superior (48px) y el rail
+   puede desplazar si la ventana es baja: ningún icono queda cortado.
+   Milimétrico: tamaño fijo 46x46, sin transforms ni saltos al pulsar,
+   activar o pasar el cursor (solo cambia fondo/borde, nunca el layout). */
+.side-rail {
+  padding-top: 58px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.side-rail::-webkit-scrollbar { width: 0; height: 0; }
+.side-rail .rail-btn,
+.rail-btn {
+  flex: 0 0 46px;
+  width: 46px; height: 46px; min-width: 46px; min-height: 46px; max-width: 46px; max-height: 46px;
+  box-sizing: border-box;
+  margin: 3px auto;
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  transform: none !important;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.side-rail .rail-btn svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
+.rail-btn:hover,
+.rail-btn:focus,
+.rail-btn:focus-visible,
+.rail-btn:active,
+.rail-btn.active,
+.rail-btn[data-active="true"] { transform: none !important; }
+body:has(#screen-game.active) .side-rail,
+body.fullscreen .side-rail { padding-top: 10px; }
+
+/* Puntito de partida activa (Tablero): verde ultra vivo, solo el punto */
+.rail-live-dot {
+  background: #00ff41 !important;
+  box-shadow: 0 0 7px rgba(0,255,65,.85), 0 0 0 1px rgba(0,40,14,.6) !important;
+}
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0,255,65,.55); }
+  70% { box-shadow: 0 0 0 6px rgba(0,255,65,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,255,65,0); }
+}
+
+/* Foto del perfil superior: más grande */
+.top-profile { padding: 3px 14px 3px 6px; }
+.top-avatar { width: 38px; height: 38px; font-size: 16px; }
+
+/* ===== Tienda B-Chess (minimalista, estilo Ubuntu Software) ===== */
+#screen-store.active { overflow-y: auto; }
+.store-shell { max-width: 860px; margin: 0 auto; padding: 6px 2px 18px; }
+.store-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.store-head .screen-title { margin: 0; font-size: 22px; }
+.store-featured-card {
+  display: flex; align-items: center; gap: 10px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 5px 6px 5px 14px;
+  background: #17191e; font-size: 12.5px; color: var(--muted);
+}
+.store-featured-on { padding-right: 14px; }
+.store-notices { display: grid; gap: 6px; margin-bottom: 12px; }
+.store-notice {
+  display: flex; align-items: baseline; gap: 8px;
+  border-left: 2px solid #6fae8f;
+  padding: 4px 10px; background: rgba(255,255,255,.03);
+  font-size: 12px; line-height: 1.5; color: var(--muted);
+}
+.store-notice strong { color: var(--text); font-size: 12px; white-space: nowrap; }
+.store-notice-tip { border-left-color: #c9a94e; }
+.store-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
+.store-section-head h3 { margin: 0; font-size: 15px; }
+.store-badge-installed { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #062012; background: #00ca02; border-radius: 999px; padding: 2px 8px; vertical-align: 2px; }
+.store-badge-off { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 2px 8px; vertical-align: 2px; }
+.store-card-desc {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Terminal propia de B-Chess al instalar (estilo consola Linux) */
+.store-terminal {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 32px)); z-index: 1400;
+  background: #0b0d10; border: 1px solid rgba(255,255,255,.2); border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.65), 0 0 0 9999px rgba(0,0,0,.5);
+  overflow: hidden;
+}
+.store-terminal[hidden] { display: none; }
+.store-term-head {
+  display: flex; align-items: center; gap: 10px;
+  background: #15181d; border-bottom: 1px solid rgba(255,255,255,.12);
+  padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.store-term-dots { display: inline-flex; gap: 6px; }
+.store-term-dots i { width: 10px; height: 10px; border-radius: 50%; background: #4a4f58; display: block; }
+.store-term-dots i:nth-child(1) { background: #b5524a; }
+.store-term-dots i:nth-child(2) { background: #b59a4e; }
+.store-term-dots i:nth-child(3) { background: #5f8f6e; }
+.store-term-title { flex: 1; text-align: center; }
+.store-term-close {
+  background: transparent; border: 1px solid rgba(255,255,255,.18); border-radius: 6px;
+  color: var(--text); width: 26px; height: 26px; line-height: 1; cursor: pointer; font-size: 15px;
+}
+.store-term-close:disabled { opacity: .35; cursor: default; }
+.store-term-out {
+  margin: 0; padding: 14px 16px; min-height: 150px; max-height: 46vh; overflow-y: auto;
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12.5px; line-height: 1.65; color: #c9d1d9; white-space: pre-wrap; word-break: break-word;
+}
+.store-term-line { display: inline; }
+.store-term-cmd { color: #ffffff; font-weight: 700; }
+.store-term-ok { color: #9fe0ba; }
+.store-term-err { color: #ff9a8a; }
+.store-term-foot { display: flex; justify-content: flex-end; padding: 0 12px 12px; }
+.store-term-foot .store-install-btn[hidden] { display: none; }

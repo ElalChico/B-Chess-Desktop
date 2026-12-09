@@ -5,7 +5,7 @@
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
  * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.3.3-2026-12-09-b';
+const VERSION = 'b-chess-desktop-v2.4.0-2026-12-09-a';
 const CORE = [
   './',
   './index.html',
@@ -15,10 +15,14 @@ const CORE = [
   './css/update_fix.css',
   './css/profile_home_fix.css',
   './css/ui_fixes.css',
+  './css/broadcast.css',
   './css/tournament.css',
   './css/settings_redesign.css',
   './js/app.js',
   './js/update.js',
+  './js/setup-mode.js',
+  './js/skills-library.js',
+  './js/modules.js',
   './js/inspector.js',
   './js/lan.js',
   './js/pieces.js',
@@ -103,9 +107,14 @@ self.addEventListener('fetch', function (event) {
     });
   }
 
+  // Red SIEMPRE revalidada (sin caché HTTP): al abrir la página o la PWA
+  // instalada se baja la versión actual; sin red, respaldo en caché.
+  // Esto evita el clásico "solo se actualiza con F5".
+  var net = fetch(req, { cache: 'no-cache' });
+
   if (isHtml || isJson) {
     event.respondWith(
-      fetch(req).then(function (res) {
+      net.then(function (res) {
         safelyCache(VERSION, req, res);
         return res;
       }).catch(function () {
@@ -115,10 +124,9 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Estáticos: network-first (las actualizaciones se aplican siempre;
-  // si no hay red, se sirve la copia en caché — app sigue funcionando offline)
+  // Estáticos: network-first revalidando; offline -> caché.
   event.respondWith(
-    fetch(req).then(function (res) {
+    net.then(function (res) {
       safelyCache(VERSION, req, res);
       return res;
     }).catch(function () {

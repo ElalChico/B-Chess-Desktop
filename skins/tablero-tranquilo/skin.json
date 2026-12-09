@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "tablero-tranquilo",
+  "name": "Tablero tranquilo",
+  "version": "1.0.0",
+  "type": "skin",
+  "author": "B-Chess",
+  "description": "Suaviza ligeramente los colores del tablero sin ocultar información.",
+  "css": ".board, .game-board, .chessboard { filter: saturate(0.88) contrast(0.96); }"
+}

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "letra-grande",
+  "name": "Letra grande",
+  "version": "1.0.0",
+  "type": "skin",
+  "author": "B-Chess",
+  "description": "Aumenta ligeramente la letra base sin tocar el tablero.",
+  "css": "html { font-size: 106% !important; }\n.text-info, .muted, .form-label, .settings-card-text { font-size: 13px !important; }\n.btn { font-size: 13px !important; }"
+}

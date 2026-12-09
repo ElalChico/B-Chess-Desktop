@@ -1,5 +1,5 @@
 /*
- * B-Chess Desktop · Modo LAN (Red local / PC↔PC y PC↔APK)
+ * B-Chess Desktop · Modo LAN (Red local / PC/PC y PC/APK)
  * Modo host (crea sala): servidor TCP en 0.0.0.0:5891 (LAN).
  * Modo guest: conexión TCP a IP:puerto del anfitrión.
  * Protocolo de líneas compatible con el APK (v:2 JSON por línea).

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "movimiento-reducido",
+  "name": "Movimiento reducido",
+  "version": "1.0.0",
+  "type": "feature",
+  "author": "B-Chess",
+  "description": "Reduce animaciones y transiciones para una interfaz más tranquila.",
+  "css": "*, *::before, *::after {\n  animation-duration: 0.001ms !important;\n  animation-iteration-count: 1 !important;\n  scroll-behavior: auto !important;\n  transition-duration: 0.001ms !important;\n}"
+}

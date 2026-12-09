@@ -1,11 +1,13 @@
 {
   "name": "B-Chess Desktop",
   "short_name": "B-Chess",
-  "description": "Ajedrez de escritorio real: Stockfish ~400-3190 Elo, online P2P compatible con el APK. Se actualiza solo desde GitHub Releases.",
+  "description": "Ajedrez de escritorio real: Stockfish ~400-3190 Elo, online P2P compatible con el APK. Se actualiza solo desde GitHub Releases. Compatible con tablet (PWA instalable).",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#0e0e10",
   "theme_color": "#0e0e10",
   "icons": [
@@ -20,6 +22,23 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "Jugar vs IA",
+      "short_name": "vs IA",
+      "description": "Nueva partida contra Stockfish",
+      "url": "./index.html?screen=setup",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Jugar en línea",
+      "short_name": "En línea",
+      "description": "Conectar con rival P2P/Bluetooth",
+      "url": "./index.html?screen=online",
+      "icons": [{ "src": "assets/img/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

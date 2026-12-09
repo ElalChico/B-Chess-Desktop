@@ -11,7 +11,12 @@
  *   GET https://lichess.org/api/cloud-eval?fen=...        → pvs[0].moves
  *   GET https://explorer.lichess.ovh/masters?fen=...      → aperturas de BBDD real
  *   GET https://tablebase.lichess.ovh/standard?fen=...    → tablebase (≤7 piezas)
+ *
+ * BASE + COMPLEMENTOS (sin "Lite": la base es la app completa):
+ *   ENGINE_MODE = 'full'  → base + complementos Lichess Cloud/Tablebase/Opening
+ *   ENGINE_MODE = 'lite'  → solo base (alias externo 'base'): Stockfish local, sin complementos
  */
+
 window.BCHESS_ENGINE = (function () {
   var LADDER = [
     { elo: 400,  label: 'Iniciación ≈400',    blunder: 0.85, eloOpt: null,  skill: 0,  depth: 3,  limit: false },
@@ -30,8 +35,7 @@ window.BCHESS_ENGINE = (function () {
   ];
 
   var DEBUG = (function () {
-    try { return /(?:\?|&)debug=1(?:&|$)/.test(window.location.search) || window.BCHESS_DEBUG === true; }
-    catch (e) { return false; }
+    try { return /(?:\?|&)debug=1(?:&|$)/.test(window.location.search) || window.BCHESS_DEBUG === true; } catch (e) { return false; }
   })();
 
   // Equipos modestos (Atom, 2 núcleos): menos hash y profundidad máxima acotada
@@ -41,6 +45,30 @@ window.BCHESS_ENGINE = (function () {
   var HASH_MB = LOW_POWER ? 24 : 64;
   var MAX_DEPTH = LOW_POWER ? 14 : 22;
   function log() { if (DEBUG) { try { console.log('[engine]', ...arguments); } catch (e) {} } }
+
+  // ---------- Base + Complementos (alias legacy: 'lite' = solo base) ----------
+  var ENGINE_MODE_STORAGE_KEY = 'bchess-engine-mode';
+  function normalizeEngineMode(mode) {
+    return (mode === 'lite' || mode === 'base') ? 'lite' : (mode === 'full' ? 'full' : '');
+  }
+  function readStoredEngineMode() {
+    try {
+      var saved = normalizeEngineMode(localStorage.getItem(ENGINE_MODE_STORAGE_KEY));
+      if (saved) return saved;
+    } catch (e) {}
+    return 'full';
+  }
+  var ENGINE_MODE = readStoredEngineMode(); // 'full' = con complementos | 'lite' = solo base
+  function setEngineMode(mode) {
+    var normalized = normalizeEngineMode(mode);
+    if (!normalized) { log('Modo de motor inválido: ' + mode); return false; }
+    ENGINE_MODE = normalized;
+    try { localStorage.setItem(ENGINE_MODE_STORAGE_KEY, normalized); } catch (e) {}
+    log('Complementos ' + (normalized === 'full' ? 'activados' : 'desactivados (solo base)') + ': ' + normalized);
+    return true;
+  }
+  function getEngineMode() { return ENGINE_MODE; }
+  // -------------------------------------------
 
   // ---------------- worker singleton con peticiones numeradas ----------------
   var worker = null;
@@ -73,11 +101,8 @@ window.BCHESS_ENGINE = (function () {
       if (rem < 3000) return Math.max(150, Math.floor(rem * 0.08));
       return Math.max(250, Math.min(base, Math.floor(rem / 20)));
     }
-    // En dificultades altas (8-10), dar tiempo suficiente para que depth sea real.
-    // 2.5s no basta para depth 22; escalar exponencialmente.
     if (difficulty >= 8) {
       var t = Math.round(base * Math.pow(2.2, difficulty - 7));
-      // En equipos modestos (Atom) 26 s por jugada se siente como un bloqueo
       return LOW_POWER ? Math.min(t, 8000) : t;
     }
     return base;
@@ -103,16 +128,14 @@ window.BCHESS_ENGINE = (function () {
 
   function handleLine(line) {
     if (line === 'uciok') {
-      try { worker.postMessage('isready'); }
-      catch (e) { killWorker(); bootResolvers.forEach(function (r) { r(false); }); bootResolvers = []; }
+      try { worker.postMessage('isready'); } catch (e) { killWorker(); bootResolvers.forEach(function (r) { r(false); }); bootResolvers = []; }
       return;
     }
     if (line === 'readyok') {
       if (bootTimer) { clearTimeout(bootTimer); bootTimer = null; }
       workerReady = true;
       workerBooting = false;
-      var rs = bootResolvers.slice();
-      bootResolvers = [];
+      var rs = bootResolvers.slice(); bootResolvers = [];
       rs.forEach(function (r) { r(true); });
       return;
     }
@@ -130,9 +153,6 @@ window.BCHESS_ENGINE = (function () {
     return new Promise(function (resolve) {
       bootResolvers.push(resolve);
       try {
-        // En Electron, usar la ruta absoluta del preload, en navegador usar ruta relativa
-        // El wrapper del motor acepta la URL del wasm como fragmento (#...).
-        // Así funciona también con file:// y dentro de app.asar.
         var wasmUrl = new URL('js/vendor/stockfish-19-lite-single.wasm', document.baseURI).href;
         var stockfishUrl = 'js/vendor/stockfish-19-lite-single.js#' + wasmUrl;
         var isElectron = !!(window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.isElectron);
@@ -142,8 +162,7 @@ window.BCHESS_ENGINE = (function () {
         }
         worker = new Worker(stockfishUrl);
         worker.onmessage = function (e) {
-          try { handleLine(String((e && e.data) || '')); }
-          catch (err) { log('onmessage error', err); finishCurrent(null, 'error'); }
+          try { handleLine(String((e && e.data) || '')); } catch (err) { log('onmessage error', err); finishCurrent(null, 'error'); }
         };
         worker.onerror = function (err) {
           log('worker error', err);
@@ -153,9 +172,6 @@ window.BCHESS_ENGINE = (function () {
           rs.forEach(function (r) { r(false); });
         };
         worker.postMessage('uci');
-        // Si el wasm no llega a cargar (file://, asar, CPU lenta), uciok/readyok
-        // nunca llega. Sin este timeout la promesa queda colgada para siempre y
-        // la IA aparece "pensando" indefinidamente.
         bootTimer = setTimeout(function () {
           log('boot timeout → fallback');
           killWorker();
@@ -185,10 +201,8 @@ window.BCHESS_ENGINE = (function () {
 
     return bootWorker().then(function (ok) {
       if (!ok || !workerReady) return null;
-      // Si llegó otra petición mientras arrancaba,此 respuesta ya no sirve
       var id = ++requestSeq;
       return new Promise(function (resolve) {
-        // Cancelar petición anterior (nunca dejar dos bestmove pendientes)
         finishCurrent(null, 'superseded');
         currentReq = {
           id: id,
@@ -197,7 +211,6 @@ window.BCHESS_ENGINE = (function () {
             log('engine timeout req', id);
             finishCurrent(null, 'timeout');
             try { if (worker) worker.postMessage('stop'); } catch (e) {}
-            // Reiniciar worker inmediatamente: nunca enviar 'go' a un worker condenado
             killWorker();
           }, Math.max(6000, thinkMs + 8000))
         };
@@ -212,9 +225,6 @@ window.BCHESS_ENGINE = (function () {
           if (opts && opts.timeOn && isFinite(opts.turnMs) && opts.turnMs < 3000) {
             worker.postMessage('go movetime ' + thinkMs);
           } else if (difficulty >= 8) {
-            // Niveles altos: solo movetime (sin límite depth).
-            // UCI_LimitStrength + UCI_Elo + Skill Level limitan la fuerza internamente.
-            // Stockfish usará todo el tiempo para buscar lo más profundo posible.
             if (LOW_POWER) worker.postMessage('go depth ' + Math.min(level.depth, MAX_DEPTH) + ' movetime ' + thinkMs);
             else worker.postMessage('go movetime ' + thinkMs);
           } else {
@@ -234,6 +244,17 @@ window.BCHESS_ENGINE = (function () {
   var EXPLORER = 'https://explorer.lichess.ovh';
   var TABLEBASE = 'https://tablebase.lichess.ovh/standard';
 
+  // Helper: devuelve null si el modo es 'lite'
+  function lichessOnly(fn) {
+    return function (fen, opts, timeoutMs) {
+      if (getEngineMode() === 'lite') {
+        log('Función Lichess bloqueada en modo lite');
+        return Promise.resolve(null);
+      }
+      return fn(fen, opts, timeoutMs);
+    };
+  }
+
   function fetchJson(url, opts, timeoutMs) {
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 8000);
@@ -250,7 +271,8 @@ window.BCHESS_ENGINE = (function () {
     });
   }
 
-  function cloudEval(fen, depth) {
+  // Cloud eval protegido por modo
+  var cloudEval = lichessOnly(function (fen, depth) {
     var url = LICHESS + '/cloud-eval?' + new URLSearchParams({ fen: fen, multiPv: '1' });
     return fetchJson(url, null, 8000).then(function (data) {
       if (!data || !data.pvs || !data.pvs.length) return null;
@@ -265,14 +287,14 @@ window.BCHESS_ENGINE = (function () {
         knodes: data.knodes
       };
     });
-  }
+  });
 
-  function cloudBestMove(fen) {
+  var cloudBestMove = lichessOnly(function (fen) {
     return cloudEval(fen).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
-  }
+  });
 
   // Aperturas: SOLO bases de datos reales (nada de nombres inventados)
-  function lichessOpening(fen) {
+  var lichessOpening = lichessOnly(function (fen) {
     var url = EXPLORER + '/masters?' + new URLSearchParams({ fen: fen, topGames: '3' });
     return fetchJson(url, null, 8000).then(function (data) {
       if (!data) return null;
@@ -285,7 +307,7 @@ window.BCHESS_ENGINE = (function () {
         total: (data.white || 0) + (data.draws || 0) + (data.black || 0)
       };
     });
-  }
+  });
 
   function pieceCount(fen) {
     var p = String(fen).split(' ')[0] || '';
@@ -294,12 +316,13 @@ window.BCHESS_ENGINE = (function () {
     return n;
   }
 
-  function lichessTablebase(fen) {
+  // Tablebase protegida por modo
+  var lichessTablebase = lichessOnly(function (fen) {
     // La tablebase solo aplica a finales de hasta 7 piezas: no molestar a la API
     if (pieceCount(fen) > 7) return Promise.resolve(null);
     var url = TABLEBASE + '?' + new URLSearchParams({ fen: fen });
     return fetchJson(url, null, 8000);
-  }
+  });
 
   function analyzePosition(fen, opts) {
     opts = opts || {};
@@ -316,12 +339,20 @@ window.BCHESS_ENGINE = (function () {
       });
     }
 
-    // auto / local: pedir local en paralelo con los datos de la API
     // En equipos débiles (Atom): la búsqueda local va acotada (dificultad <= 5)
-    // para no sobrecargar la CPU; las APIs solo son red, se mantienen.
+    // para no sobrecargar la CPU. Las APIs externas solo se piden si el usuario
+    // pidió explicitamente auto/cloud; local NO consume Stockfish local + Lichess.
     var localOpts = LOW_POWER
       ? Object.assign({}, opts, { difficulty: Math.min(difficultyClamped(opts), 5) })
       : opts;
+    if (source === 'local') {
+      return localBestMove(fen, localOpts).then(function (m) {
+        out.local = m; out.bestmove = m; out.source = 'local';
+        return out;
+      });
+    }
+
+    // auto: pedir local en paralelo con los datos de la API
     var localP = localBestMove(fen, localOpts);
     var apiP = Promise.allSettled([cloudEval(fen), lichessOpening(fen), lichessTablebase(fen)]);
     return Promise.all([localP, apiP]).then(function (res) {
@@ -377,14 +408,19 @@ window.BCHESS_ENGINE = (function () {
 
   function ladder() { return LADDER.slice(); }
 
+  // Exposición pública ampliada
   return {
     findBestMove: findBestMove,
     stop: stop,
     quit: quit,
     ladder: ladder,
+    // Funciones Lichess (bloqueadas en modo lite)
     lichessEval: cloudEval,
     lichessOpening: lichessOpening,
     lichessTablebase: lichessTablebase,
-    analyzePosition: analyzePosition
+    analyzePosition: analyzePosition,
+    // Control de modo
+    setEngineMode: setEngineMode,
+    getEngineMode: getEngineMode
   };
 })();

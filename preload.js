@@ -84,9 +84,20 @@ desktopApi.getVendorPath = function () {
 
 contextBridge.exposeInMainWorld('BCHESS_DESKTOP', desktopApi);
 
-// Indicar que estamos en Electron para aplicar estilos de body
+// Indicar que estamos en Electron para aplicar estilos de body.
+// El preload se ejecuta ANTES de que exista <body>, así que no podemos
+// escribir en document.body aquí: lo hacemos en DOMContentLoaded (o de
+// inmediato si el body ya existe). Sin esto, los botones de ventana de
+// Electron (minimizar/maximizar/cerrar) se montan encima del perfil.
 if (typeof document !== 'undefined') {
-  document.body.setAttribute('data-desktop', 'true');
+  var markDesktop = function () {
+    try { if (document.body) document.body.setAttribute('data-desktop', 'true'); } catch (e) {}
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', markDesktop);
+  } else {
+    markDesktop();
+  }
 }
 
 // Bridge del relay de transmision B3 (canal separado del juego).

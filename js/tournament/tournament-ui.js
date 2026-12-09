@@ -410,7 +410,7 @@ window.BCHESS_TOURNAMENT_UI = (function () {
           (p.photo === '' ? '<span class="tourney-photo-placeholder">' + escapeHtml((p.name || 'J').charAt(0)) + '</span>' : '')}
         <span class="tourney-name">${escapeHtml(p.name || 'Jugador ' + (i+1))}</span>
         ${p.rating ? '<span class="tourney-rating">' + p.rating + '</span>' : ''}
-        <span class="tourney-color" data-color="${p.color || 'w'}">${p.color === 'w' ? '♕' : '♛'}</span>
+        <span class="tourney-color" data-color="${p.color || 'w'}">${p.color === 'w' ? 'W' : 'B'}</span>
         <button class="btn btn-ghost btn-small remove-player" data-index="${i}" title="Quitar">×</button>
       </div>
     `).join('');
@@ -608,13 +608,13 @@ window.BCHESS_TOURNAMENT_UI = (function () {
             </div>
             <div class="spec-board-mini" style="transform: rotate(${spectatorRotation[g.gameId] || 0}deg);">
               <div class="spec-player spec-white">
-                ${w ? '<img src="' + (w.photo || '') + '" alt="" class="spec-avatar">' : '♕'}
+                ${w ? '<img src="' + (w.photo || '') + '" alt="" class="spec-avatar">' : 'W'}
                 <span>${w ? escapeHtml(w.name) : 'BYE'}</span>
                 ${w ? '<span class="spec-rating">' + w.rating + '</span>' : ''}
               </div>
               <div class="spec-vs">vs</div>
               <div class="spec-player spec-black">
-                ${g.black ? '<img src="' + (b.photo || '') + '" alt="" class="spec-avatar">' : '♛'}
+                ${g.black ? '<img src="' + (b.photo || '') + '" alt="" class="spec-avatar">' : 'B'}
                 <span>${b ? escapeHtml(b.name) : 'BYE'}</span>
                 ${b ? '<span class="spec-rating">' + b.rating + '</span>' : ''}
               </div>

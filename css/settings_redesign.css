@@ -19,12 +19,17 @@
 
 #screen-settings .screen-title {
   flex: 0 0 auto;
-  margin: 0 0 18px;
-  padding: 0 0 14px;
-  border-bottom: 1px solid var(--settings-border);
-  font-size: 22px;
-  color: #efede8;
+  /* Título discreto, pegado a la esquina (antes ocupaba media pantalla) */
+  margin: -6px 0 10px -10px;
+  padding: 0;
+  border-bottom: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--settings-muted);
 }
+#screen-settings .screen-title::after { display: none; }
 
 #screen-settings .settings-tabs {
   display: flex;
@@ -306,13 +311,13 @@
 
 #screen-settings .settings-controls .seg button.selected,
 #screen-settings .settings-controls .clock-style-option.selected {
-  border-color: #2fd36f;
+  border-color: #00ca02;
   background: #101012;
-  color: #2fd36f;
-  box-shadow: 0 0 0 1px #2fd36f, inset 0 1px 0 rgba(47,211,111,.08);
+  color: #00ca02;
+  box-shadow: 0 0 0 1px #00ca02, inset 0 1px 0 rgba(0,202,2,.08);
 }
 #screen-settings .settings-controls .clock-style-option.selected .clock-preview::before { 
-  background: #2fd36f; 
+  background: #00ca02;
 }
 #screen-settings .settings-controls .seg button:not(.selected) {
   background: #000000;
@@ -417,7 +422,7 @@
   min-width: 0;
   min-height: 36px;
   padding: 4px 4px 4px 22px;
-  border: 1px solid #2fd36f;
+  border: 1px solid #00ca02;
   border-radius: 6px;
   color: #7ee2a8;
   background: #0e1a12;
@@ -433,36 +438,36 @@
   transform: translateY(-50%);
   width: 8px; height: 8px;
   border-radius: 50%;
-  background: #2fd36f;
+  background: #00ca02;
 }
 /* Relleno: bloque sólido verde con letras negras */
-#screen-settings .clock-style-option .clock-sample-fill { color: #062012; background: #2fd36f; border-color: #1e9e50; }
+#screen-settings .clock-style-option .clock-sample-fill { color: #062012; background: #00ca02; border-color: #00a303; }
 #screen-settings .clock-style-option .clock-sample-fill::before { background: #062012; }
 /* Minimal: sin caja, solo la línea inferior */
-#screen-settings .clock-style-option .clock-sample-minimal { color: #7ee2a8; background: transparent; border: 1px solid transparent; border-bottom: 3px solid #2fd36f; border-radius: 0; }
-#screen-settings .clock-style-option .clock-sample-minimal::before { background: #2fd36f; }
+#screen-settings .clock-style-option .clock-sample-minimal { color: #7ee2a8; background: transparent; border: 1px solid transparent; border-bottom: 3px solid #00ca02; border-radius: 0; }
+#screen-settings .clock-style-option .clock-sample-minimal::before { background: #00ca02; }
 /* Panel: marco cuadrado grueso sobre bloque oscuro */
-#screen-settings .clock-style-option .clock-sample-panel { color: #7ee2a8; background: #141518; border: 2px solid #2fd36f; border-radius: 3px; }
-#screen-settings .clock-style-option .clock-sample-panel::before { background: #2fd36f; }
+#screen-settings .clock-style-option .clock-sample-panel { color: #7ee2a8; background: #141518; border: 2px solid #00ca02; border-radius: 3px; }
+#screen-settings .clock-style-option .clock-sample-panel::before { background: #00ca02; }
 #screen-settings .clock-style-option .clock-label { color: #cfa64f; font-size: 11px; font-weight: 700; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif, var(--font-mono); letter-spacing: 0.5px; }
 #screen-settings .clock-style-option .text-info { width: 100%; min-width: 0; margin: 0; color: #666; font-size: 9px; line-height: 1.3; overflow-wrap: anywhere; }
 
 /* Los 4 estilos comparten el esquema verde pero con FORMA distinta cada uno */
 .clock { box-shadow: none !important; border-radius: 5px !important; color: #a5a59f; border: 1px solid #44443f; background: #101012; }
 /* Clásico (borde): fondo oscuro, borde verde */
-.clock.active { color: #7ee2a8; background: #0e1a12; border-color: #2fd36f; }
+.clock.active { color: #7ee2a8; background: #0e1a12; border-color: #00ca02; }
 .clock.warn, .clock.lowtime { color: #d08d82; border-color: #9e6057; }
 /* Relleno: bloque verde sólido con letras negras */
 .clock.clock-fill { background: #101012; }
-.clock.clock-fill.active { background: #2fd36f; color: #062012; border-color: #1e9e50; }
+.clock.clock-fill.active { background: #00ca02; color: #062012; border-color: #00a303; }
 .clock.clock-fill.warn, .clock.clock-fill.critical { background: #8d5149; color: #f4e8e5; border-color: #8d5149; }
 /* Minimal: solo una línea inferior */
 .clock.clock-minimal { border: 1px solid transparent; border-bottom: 2px solid #55554f; border-radius: 0 !important; background: transparent; }
-.clock.clock-minimal.active { background: transparent; color: #7ee2a8; border-color: transparent; border-bottom: 3px solid #2fd36f; }
+.clock.clock-minimal.active { background: transparent; color: #7ee2a8; border-color: transparent; border-bottom: 3px solid #00ca02; }
 .clock.clock-minimal.warn, .clock.clock-minimal.lowtime { color: #d08d82; border-bottom-color: #b96559; background: transparent; }
 /* Panel: bloque oscuro con marco cuadrado */
 .clock.clock-panel { border: 2px solid #44433e; border-radius: 3px !important; background: #141518; }
-.clock.clock-panel.active { background: #10251a; color: #7ee2a8; border-color: #2fd36f; }
+.clock.clock-panel.active { background: #10251a; color: #7ee2a8; border-color: #00ca02; }
 .clock.clock-panel.warn, .clock.clock-panel.lowtime { color: #d08d82; border-color: #875047; background: #241512; }
 
 #screen-profile.active.stats-only { padding-top: 24px; }
@@ -472,21 +477,6 @@
 #screen-profile .profile-card .profile-avatar svg path {
   stroke: none !important;
   fill: currentColor !important;
-}
-#screen-profile .profile-card .profile-avatar::after {
-  content: '\1F5E1'; /* llave wrench */
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  font-size: 10px;
-  color: #ffd700;
-  background: #141815;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 #screen-profile .profile-card .profile-avatar.has-photo {
   border-radius: 50% !important;
@@ -538,6 +528,24 @@
 #screen-settings .settings-card.card-security #history-password-change { margin-top: 8px !important; }
 #screen-settings .settings-card.card-security .form-block input { padding: 7px 9px; font-size: 12px; }
 #screen-settings .settings-card.card-security .btn { padding: 6px 11px; font-size: 11px; }
+
+/* ===== Módulos (Ajustes → Devs) ===== */
+#screen-settings .settings-card.card-modules { grid-column: 1 / -1; }
+#screen-settings .settings-card.card-modules .settings-card-title { color: #9fe0ba; }
+.modules-list { display: flex; flex-direction: column; gap: 6px; }
+.modules-empty { margin: 0; font-size: 12px; color: var(--settings-muted); }
+.module-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border: 1px solid var(--settings-border); border-radius: 6px;
+  background: rgba(0, 0, 0, .25);
+}
+.module-row.is-off { opacity: .55; }
+.module-name { font-size: 12px; font-weight: 700; color: #e8e5df; }
+.module-version { font-weight: 400; color: var(--settings-muted); font-size: 10px; }
+.module-meta { font-size: 10px; color: var(--settings-muted); text-transform: uppercase; letter-spacing: .6px; }
+.module-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.modules-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.modules-status { margin: 8px 0 0; font-size: 11px; color: #9fe0ba; min-height: 14px; }
 #screen-settings .settings-card.card-update .settings-card-title,
 #screen-settings .settings-card.card-release .settings-card-title { color: #d6bd8b; }
 #screen-settings .settings-card.card-about {

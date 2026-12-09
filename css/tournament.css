@@ -314,15 +314,15 @@
 .tourney-participants-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .tourney-participants-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .tourney-mode-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; }
-.tourney-mode-toggle input { accent-color: #2fd36f; }
+.tourney-mode-toggle input { accent-color: #00ca02; }
 
 .tourney-synced-players { margin-top: 12px; padding: 14px; border-radius: 12px; background: #0d100e; border: 1px solid #2a2c31; }
 .tourney-synced-players h4 { margin: 0 0 10px; font-size: 14px; }
 .synced-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .synced-player { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; background: #171a17; border: 1px solid #33382f; transition: border-color .15s, background .15s; }
 .synced-player:hover { border-color: #8a7a52; background: #1d211b; }
-.synced-player.added { opacity: .6; border-color: #2fd36f; }
-.synced-player input { accent-color: #2fd36f; }
+.synced-player.added { opacity: .6; border-color: #00ca02; }
+.synced-player input { accent-color: #00ca02; }
 .synced-player .avatar-ph { width: 28px; height: 28px; border-radius: 50%; background: #2c4638; color: #dce8de; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
 .synced-player img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .synced-name { font-weight: 700; font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -338,8 +338,8 @@
 
 /* Llave arrastrable */
 .tourney-bracket.manual-drag .tpv-player { cursor: grab; }
-.tourney-bracket.manual-drag .drop-target { background: rgba(47,211,111,.15); border: 2px dashed #2fd36f; border-radius: 8px; min-height: 36px; }
-.tourney-bracket.manual-drag .drop-target.drag-over { background: rgba(47,211,111,.35); border-color: #2fd36f; }
+.tourney-bracket.manual-drag .drop-target { background: rgba(0,202,2,.15); border: 2px dashed #00ca02; border-radius: 8px; min-height: 36px; }
+.tourney-bracket.manual-drag .drop-target.drag-over { background: rgba(0,202,2,.35); border-color: #00ca02; }
 .tourney-bracket.manual-drag .tpv-player.dragging { opacity: .4; }
 
 /* Sincronizados */
@@ -398,7 +398,7 @@
   padding: 3px 8px;
   border-radius: 999px;
 }
-.spec-status.connected { background: #102116; color: #6fe0ae; border: 1px solid #2fd36f; }
+.spec-status.connected { background: #102116; color: #6fe0ae; border: 1px solid #00ca02; }
 .spec-status.disconnected { background: #2e1714; color: #ff8a7a; border: 1px solid #ff3b3b; }
 
 /* Grid de tableros */
@@ -423,10 +423,10 @@
   box-shadow: 0 8px 24px rgba(0,0,0,.45);
 }
 .spec-board-card.active {
-  border-color: #2fd36f;
-  box-shadow: 0 0 0 1px #2fd36f, 0 10px 24px rgba(0,0,0,.45);
+  border-color: #00ca02;
+  box-shadow: 0 0 0 1px #00ca02, 0 10px 24px rgba(0,0,0,.45);
 }
-.spec-board-card.active .spec-board-status { color: #2fd36f; }
+.spec-board-card.active .spec-board-status { color: #00ca02; }
 .spec-board-header {
   display: flex;
   align-items: center;
@@ -452,7 +452,7 @@
   color: #8b958c;
 }
 .spec-board-status.live {
-  color: #2fd36f;
+  color: #00ca02;
   animation: spec-pulse 1.5s ease-in-out infinite;
 }
 @keyframes spec-pulse {
@@ -585,7 +585,7 @@
   transition: background .15s;
 }
 .spec-list-row:hover { background: var(--panel-3); }
-.spec-list-row.active { background: #102116; border-left: 3px solid #2fd36f; }
+.spec-list-row.active { background: #102116; border-left: 3px solid #00ca02; }
 .spec-list-row button { padding: 4px 10px; font-size: 11px; }
 
 /* Detalle tablero */
@@ -642,14 +642,14 @@
   cursor: grab;
 }
 .tourney-bracket.manual-drag .drop-target {
-  background: rgba(47,211,111,.15);
-  border: 2px dashed #2fd36f;
+  background: rgba(0,202,2,.15);
+  border: 2px dashed #00ca02;
   border-radius: 8px;
   min-height: 36px;
 }
 .tourney-bracket.manual-drag .drop-target.drag-over {
-  background: rgba(47,211,111,.35);
-  border-color: #2fd36f;
+  background: rgba(0,202,2,.35);
+  border-color: #00ca02;
 }
 .tourney-bracket.manual-drag .tpv-player.dragging {
   opacity: .4;

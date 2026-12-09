@@ -70,18 +70,19 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
-    minWidth: 900,
-    minHeight: 640,
+    // Se puede achicar hasta que solo queda el tablero y los relojes
+    minWidth: 520,
+    minHeight: 460,
     icon: path.join(__dirname, 'icono.ico'),
-    backgroundColor: '#0e0e10',
+    backgroundColor: '#000000',
     title: 'B-Chess Desktop',
     autoHideMenuBar: true,
     show: false,
     // Barra de título del mismo color del tema, con botones verdes (Windows)
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#0e0e10',
-      symbolColor: '#2fd36f',
+      color: '#000000',
+      symbolColor: '#00ca02',
       height: 41
     },
     webPreferences: {
@@ -95,7 +96,7 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', function () {
     if (mainWindow) {
-      try { mainWindow.setBackgroundColor('#0e0e10'); } catch (e) {}
+      try { mainWindow.setBackgroundColor('#000000'); } catch (e) {}
       mainWindow.show();
     }
   });
@@ -520,8 +521,8 @@ ipcMain.handle('set-window-buttons-hidden', async (event, hidden) => {
       // Oculta la barra de título nativa; usaremos la nostra (#top-bar) para controles
       mainWindow.setTitleBarStyle('hidden', {
         titleBarOverlay: {
-          color: '#0e0e10',
-          symbolColor: '#2fd36f',
+          color: '#000000',
+          symbolColor: '#00ca02',
           height: 41
         }
       });

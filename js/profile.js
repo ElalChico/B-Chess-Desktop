@@ -43,12 +43,19 @@ window.BCHESS_PROFILE = (function () {
       }
     } catch (e) {}
     var handle = cleanHandle(name) || 'jugador';
-    return {
+    var profile = {
       name: nameFromHandle(handle),
       handle: handle || 'jugador',
       bio: '',
       avatar: null
     };
+    // Generar avatar profesional en primera ejecución si no hay avatar
+    if (!profile.avatar) {
+      try {
+        profile.avatar = generateProfessionalAvatar(profile.name, 256);
+      } catch (e) {}
+    }
+    return profile;
   }
 
   function getProfile() {
@@ -233,6 +240,99 @@ window.BCHESS_PROFILE = (function () {
     catch (e) { return false; }
   }
 
+  // Generador de avatares profesionales (geométricos, sin emojis)
+  var AVATAR_PALETTES = [
+    { bg: '#1e3a5f', fg: '#8fd3f4', accent: '#ffd600' }, // azul oceano
+    { bg: '#2d1b4e', fg: '#d8a8ff', accent: '#ff6b9d' }, // púrpura real
+    { bg: '#1a3c2e', fg: '#7effb5', accent: '#ffcc00' }, // esmeralda
+    { bg: '#4a1a2e', fg: '#ff8fa3', accent: '#ffe066' }, // granate
+    { bg: '#2c3e1a', fg: '#b8e57a', accent: '#ff9944' }, // oliva
+    { bg: '#3d2a0e', fg: '#ffcc80', accent: '#80d8ff' }, // ámbar
+    { bg: '#0d1b2a', fg: '#90caf9', accent: '#ffab91' }, // medianoche
+    { bg: '#311b92', fg: '#b39ddb', accent: '#ff8a65' }, // índigo
+  ];
+
+  function generateProfessionalAvatar(name, size) {
+    size = size || 128;
+    var canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    var ctx = canvas.getContext('2d');
+    var palette = AVATAR_PALETTES[Math.floor(Math.random() * AVATAR_PALETTES.length)];
+    var initial = avatarInitial(name);
+
+    // Fondo con gradiente radial sutil
+    var grad = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size);
+    grad.addColorStop(0, palette.bg);
+    grad.addColorStop(1, shadeColor(palette.bg, -20));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Patrones geométricos sutiles
+    ctx.strokeStyle = hexToRgba(palette.fg, 0.08);
+    ctx.lineWidth = 1;
+    var step = size / 8;
+    for (var i = 0; i <= 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * step, 0);
+      ctx.lineTo(i * step, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i * step);
+      ctx.lineTo(size, i * step);
+      ctx.stroke();
+    }
+
+    // Círculos decorativos
+    ctx.fillStyle = hexToRgba(palette.accent, 0.15);
+    for (var c = 0; c < 3; c++) {
+      var x = Math.random() * size * 0.8 + size * 0.1;
+      var y = Math.random() * size * 0.8 + size * 0.1;
+      var r = Math.random() * (size * 0.15) + size * 0.05;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Inicial centrada con estilo profesional
+    ctx.font = 'bold ' + Math.floor(size * 0.45) + 'px "Inter", "Segoe UI", system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Sombra sutil
+    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+    ctx.shadowBlur = size * 0.04;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = size * 0.02;
+    ctx.fillStyle = palette.fg;
+    ctx.fillText(initial, size/2, size/2);
+    ctx.shadowColor = 'transparent';
+
+    // Anillo exterior sutil
+    ctx.strokeStyle = hexToRgba(palette.accent, 0.4);
+    ctx.lineWidth = size * 0.015;
+    ctx.beginPath();
+    ctx.arc(size/2, size/2, size/2 - size*0.01, 0, Math.PI * 2);
+    ctx.stroke();
+
+    return canvas.toDataURL('image/png');
+  }
+
+  function shadeColor(color, percent) {
+    var num = parseInt(color.replace('#', ''), 16);
+    var amt = Math.round(2.55 * percent);
+    var R = (num >> 16) + amt;
+    var G = (num >> 8 & 0x00FF) + amt;
+    var B = (num & 0x0000FF) + amt;
+    return '#' + (0x1000000 + (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 + (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 + (B < 255 ? (B < 1 ? 0 : B) : 255)).toString(16).slice(1);
+  }
+
+  function hexToRgba(hex, alpha) {
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
   function avatarInitial(name) {
     return (name || 'J').trim().charAt(0).toUpperCase() || 'J';
   }
@@ -321,7 +421,51 @@ window.BCHESS_PROFILE = (function () {
           }
         });
       } catch (e) {}
-    } catch (e) {}
+      return true;
+    } catch (e) {
+      try { console.warn('[profile] saveGame falló:', e); } catch (e2) {}
+      return false;
+    }
+  }
+
+  // Actualiza una partida ya guardada (por ejemplo, para añadirle el comentario
+  // después de haberla guardado automáticamente al terminar).
+  function updateGame(gameId, changes) {
+    if (!gameId || !changes) return false;
+    try {
+      var games = getGames();
+      var changed = false;
+      games = games.map(function (g) {
+        if (!g || g.id !== gameId) return g;
+        changed = true;
+        var merged = {};
+        Object.keys(g).forEach(function (k) { merged[k] = g[k]; });
+        Object.keys(changes).forEach(function (k) { merged[k] = changes[k]; });
+        return merged;
+      });
+      if (!changed) return false;
+      saveGames(games);
+      return true;
+    } catch (e) {
+      try { console.warn('[profile] updateGame falló:', e); } catch (e2) {}
+      return false;
+    }
+  }
+
+  // Quita una partida del historial (usado cuando el jugador decide "No guardar"
+  // después de que se guardara automáticamente).
+  function removeGame(gameId) {
+    if (!gameId) return false;
+    try {
+      var games = getGames();
+      var rest = games.filter(function (g) { return g && g.id !== gameId; });
+      if (rest.length === games.length) return false;
+      saveGames(rest);
+      return true;
+    } catch (e) {
+      try { console.warn('[profile] removeGame falló:', e); } catch (e2) {}
+      return false;
+    }
   }
 
   function applyFavorite(gameId, favorite, note) {
@@ -546,7 +690,7 @@ window.BCHESS_PROFILE = (function () {
       var row = document.createElement('span');
       row.className = 'lrow-main';
       row.innerHTML =
-        '<span class="lrow-side" title="' + (myColor === 'w' ? 'Jugaste con blancas' : 'Jugaste con negras') + '">' + (myColor === 'w' ? '♔' : '♚') + '</span>' +
+        '<span class="lrow-side" title="' + (myColor === 'w' ? 'Jugaste con blancas' : 'Jugaste con negras') + '">' + (myColor === 'w' ? 'B' : 'N') + '</span>' +
         '<span class="lrow-line">' +
           nameSpan(record.white || 'Blancas', 'w') +
           '<span class="lrow-vs">vs</span>' +
@@ -580,7 +724,7 @@ window.BCHESS_PROFILE = (function () {
           '<span class="game-card-opp game-card-opp-winner">' + (winnerColor === 'w' ? '<span class="winner-name">' + whiteName + '</span>' : whiteName) + ' vs <span class="game-card-opp-loser">' + (winnerColor === 'b' ? '<span class="loser-name">' + blackName + '</span>' : blackName) + '</span>' :
           '<span class="game-card-opp">vs ' + escapeHtml(opponentName(record, profile)) + '</span>'
         ) +
-        (record.annotation ? '<span class="game-card-annotation" title="' + escapeHtml(record.annotation) + '">💬</span>' : '') +
+        (record.annotation ? '<span class="game-card-annotation" title="' + escapeHtml(record.annotation) + '">Nota</span>' : '') +
         '<span class="game-card-date">' + escapeHtml(formatDate(record.date)) + '</span>';
       footer.appendChild(fav);
 
@@ -683,22 +827,25 @@ window.BCHESS_PROFILE = (function () {
 // Los trofeos se otorgan automáticamente al cumplir su condición al finalizar cada partida.
 var TROPHIES_KEY = 'bchess-v2-trophies';
 // Catálogo EDITABLE: icon (svg key), color (hex del acento), tier (rareza)
+// Emblemas inspirados en la lámina de escudos clásicos del usuario:
+// solo se usan los que tienen sentido para cada mérito (el resto conserva
+// su icono de línea). 'faithful' YA NO es un trofeo: es el reconocimiento
+// de Miembro fiel al completar TODOS los trofeos (ver isFaithfulMember).
 var TROPHY_CATALOG = [
-  { id: 'first_game', name: 'Primera partida', desc: 'Juega tu primera partida', icon: 'pawn', color: '#c9b458', tier: 'Común' },
-  { id: 'first_win', name: 'Primera victoria', desc: 'Gana una partida', icon: 'medal', color: '#b08d57', tier: 'Común' },
-  { id: 'winner10', name: 'Racha de 10', desc: 'Gana 10 partidas', icon: 'flame', color: '#c96a3f', tier: 'Raro' },
-  { id: 'winner50', name: 'Veteran@x50', desc: 'Gana 50 partidas', icon: 'shield', color: '#7d9fc4', tier: 'Épico' },
-  { id: 'checkmate1', name: 'Mate', desc: 'Gana por jaque mate', icon: 'crown', color: '#d4af37', tier: 'Raro' },
-  { id: 'checkmate10', name: 'Señor del mate', desc: 'Gana 10 por jaque mate', icon: 'crown', color: '#e6cf9a', tier: 'Legendario' },
-  { id: 'speed_blitz', name: 'Relámpago', desc: 'Gana una blitz (5+0 o menos)', icon: 'bolt', color: '#d8c26a', tier: 'Raro' },
-  { id: 'classical_win', name: 'Paciencia', desc: 'Gana una clásica (30+0)', icon: 'hourglass', color: '#9db38a', tier: 'Raro' },
-  { id: 'online_first', name: 'En línea', desc: 'Juega tu primera partida online', icon: 'globe', color: '#6fae8f', tier: 'Común' },
-  { id: 'online_win10', name: 'Conquistador online', desc: 'Gana 10 partidas en línea', icon: 'swords', color: '#8ab4a8', tier: 'Épico' },
-  { id: 'tourney_create', name: 'Anfitrión', desc: 'Crea tu primer torneo', icon: 'trophy', color: '#c9b458', tier: 'Raro' },
-  { id: 'tourney_win', name: 'Campeón de torneo', desc: 'Gana un torneo', icon: 'trophy', color: '#e6cf9a', tier: 'Legendario' },
+  { id: 'first_game', name: 'Primera partida', desc: 'Juega tu primera partida', icon: 'pawn', color: '#c9b458', tier: 'Común', emblem: 'bp', emblemCls: 'emb-pawn-checker' },
+  { id: 'first_win', name: 'Primera victoria', desc: 'Gana una partida', icon: 'medal', color: '#b08d57', tier: 'Común', emblem: 'wn', emblemCls: 'emb-knight-green' },
+  { id: 'winner10', name: 'Racha de 10', desc: 'Gana 10 partidas', icon: 'flame', color: '#c96a3f', tier: 'Raro', emblem: 'bn', emblemCls: 'emb-knight-shield' },
+  { id: 'winner50', name: 'Veteran@x50', desc: 'Gana 50 partidas', icon: 'trophy', color: '#e6cf9a', tier: 'Épico', emblemCls: 'emb-cup' },
+  { id: 'checkmate1', name: 'Mate', desc: 'Gana por jaque mate', icon: 'crown', color: '#d4af37', tier: 'Raro', emblem: 'bk', emblemCls: 'emb-king-black' },
+  { id: 'checkmate10', name: 'Señor del mate', desc: 'Gana 10 por jaque mate', icon: 'crown', color: '#e6cf9a', tier: 'Legendario', emblem: 'wk', emblemCls: 'emb-king-sun' },
+  { id: 'speed_blitz', name: 'Relámpago', desc: 'Gana una blitz (5+0 o menos)', icon: 'bolt', color: '#7ec8ff', tier: 'Raro', emblem: 'bk', emblemCls: 'emb-king-blue' },
+  { id: 'classical_win', name: 'Paciencia', desc: 'Gana una clásica (30+0)', icon: 'hourglass', color: '#e89a5a', tier: 'Raro', emblem: 'wq', emblemCls: 'emb-queen-autumn' },
+  { id: 'online_first', name: 'En línea', desc: 'Juega tu primera partida online', icon: 'globe', color: '#8ab4a8', tier: 'Común', emblem: 'bk+wk', emblemCls: 'emb-dual-kings' },
+  { id: 'online_win10', name: 'Conquistador online', desc: 'Gana 10 partidas en línea', icon: 'swords', color: '#ff9a8a', tier: 'Épico', emblem: 'bn+wn', emblemCls: 'emb-dual-knights' },
+  { id: 'tourney_create', name: 'Anfitrión', desc: 'Crea tu primer torneo', icon: 'trophy', color: '#ff8a7a', tier: 'Raro', emblem: 'br', emblemCls: 'emb-rook-red' },
+  { id: 'tourney_win', name: 'Campeón de torneo', desc: 'Gana un torneo', icon: 'trophy', color: '#e6cf9a', tier: 'Legendario', emblem: 'wq', emblemCls: 'emb-queen-purple' },
   { id: 'perfect_game', name: 'Sin errores', desc: 'Gana sin perder material', icon: 'target', color: '#b39ddb', tier: 'Épico' },
   { id: 'marathon', name: 'Maratonista', desc: 'Juega 100 partidas', icon: 'medal', color: '#c9b458', tier: 'Épico' },
-  { id: 'faithful', name: 'Constante', desc: 'Juega en 60 días distintos', icon: 'star', color: '#7fb08c', tier: 'Legendario' },
   { id: 'cinema', name: 'Director', desc: 'Reproduce un PGN completo', icon: 'film', color: '#d98a80', tier: 'Común' }
 ];
 
@@ -719,6 +866,44 @@ var TROPHY_CATALOG = [
       film: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4" stroke="currentColor" stroke-width="1.5"/>'
     };
     return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">' + (paths[kind] || paths.star) + '</svg>';
+  }
+
+  // Escudo de trofeo: la pieza REAL de la app (cburnett, como en el tablero)
+  // sobre fondo con motivo (damero, sol, otoño, púrpura...), inspirado en
+  // la lámina del usuario. t.emblem = código de pieza ('bk','wq'...) o
+  // dos códigos con '+' para emblemas dobles.
+  function trophyEmblemHtml(t) {
+    if (!t.emblemCls) return '<div class="trophy-icon">' + trophyIcon(t.icon) + '</div>';
+    var inner;
+    if (t.emblemCls === 'emb-cup') {
+      inner = trophyIcon('trophy');
+    } else {
+      var codes = String(t.emblem || '').split('+').filter(Boolean);
+      inner = codes.map(function (code) {
+        return '<img class="emb-piece-img" src="assets/pieces/lichess/cburnett/' + escapeHtml(code) + '.svg" alt="" loading="lazy">';
+      }).join('');
+    }
+    return '<div class="trophy-emblem ' + escapeHtml(t.emblemCls) + '" aria-hidden="true">' + inner + '</div>';
+  }
+
+  // Miembro fiel de B-Chess: RECONOCIMIENTO (no trofeo). Se gana al
+  // completar TODOS los trofeos del catálogo vigente. Se muestra ultra
+  // pequeño junto a la foto/nombre en partida y en verde en la biografía
+  // del perfil. La antigua regla 100 partidas/60 días queda como historial.
+  function isFaithfulMember() {
+    var earned = getEarnedTrophyIds();
+    return TROPHY_CATALOG.length > 0 && TROPHY_CATALOG.every(function (t) { return !!earned[t.id]; });
+  }
+  function faithfulSeenKey() { return 'bchess-v2-faithful-seen'; }
+  function maybeNotifyFaithful() {
+    try {
+      if (!isFaithfulMember()) return;
+      if (localStorage.getItem(faithfulSeenKey()) === '1') return;
+      localStorage.setItem(faithfulSeenKey(), '1');
+      if (window.showToast) window.showToast('Distintivo desbloqueado: Miembro fiel de B-Chess');
+      // Refrescar el distintivo ultra-pequeño en las barras de partida.
+      try { window.dispatchEvent(new CustomEvent('bchess:faithful-unlocked')); } catch (e) {}
+    } catch (e) {}
   }
 
   // ================= Sistema de trofeos REAL =================
@@ -867,7 +1052,7 @@ var TROPHY_CATALOG = [
       var got = !!earned[t.id];
       if (got) earnedCount++;
       return '<div class="trophy-card' + (got ? ' earned' : ' locked') + '" style="--trophy-color:' + escapeHtml(t.color || '#c9b458') + '" title="' + escapeHtml(t.desc) + '">' +
-        '<div class="trophy-icon">' + trophyIcon(t.icon) + '</div>' +
+        trophyEmblemHtml(t) +
         '<div class="trophy-name">' + escapeHtml(t.name) + '</div>' +
         '<div class="trophy-desc">' + escapeHtml(t.desc) + '</div>' +
         '<div class="trophy-tier">' + escapeHtml(t.tier || '') + '</div>' +
@@ -877,18 +1062,20 @@ var TROPHY_CATALOG = [
     var countEl = document.getElementById('trophies-count');
     if (countEl) countEl.textContent = earnedCount + ' de ' + TROPHY_CATALOG.length + ' ganados';
     renderBchessMemberBadge(getGames());
+    maybeNotifyFaithful();
   }
 
   function renderBchessMemberBadge(games) {
     var badge = document.getElementById('profile-bchess-badge');
     if (!badge) return;
-    var activeMember = isBchessMember(games || getGames());
+    // Reconocimiento Miembro fiel: al completar TODOS los trofeos.
+    var activeMember = isFaithfulMember();
     badge.classList.toggle('hidden', !activeMember);
     badge.setAttribute('aria-hidden', activeMember ? 'false' : 'true');
-    badge.setAttribute('aria-label', activeMember ? 'Insignia B-CHESS: Miembro activo' : 'Insignia B-CHESS bloqueada');
+    badge.setAttribute('aria-label', activeMember ? 'Distintivo B-CHESS: Miembro fiel' : 'Distintivo B-CHESS bloqueado');
     badge.setAttribute('title', activeMember
-      ? 'Miembro activo de B-Chess: 100+ partidas en 60+ días distintos'
-      : 'Requiere 100+ partidas en 60+ días distintos');
+      ? 'Miembro fiel de B-Chess: todos los trofeos completados'
+      : 'Completa todos los trofeos para ganar el distintivo de Miembro fiel');
     badge.setAttribute('data-member', activeMember ? 'true' : 'false');
   }
 
@@ -1122,7 +1309,7 @@ var TROPHY_CATALOG = [
       el.setAttribute('role', 'status');
       el.innerHTML =
         '<div class="calibration-toast-inner">' +
-          '<div class="calibration-toast-icon">🏆</div>' +
+          '<div class="calibration-toast-icon" aria-hidden="true">ELO</div>' +
           '<div class="calibration-toast-body">' +
             '<strong>¡Calibración completada!</strong>' +
             '<span>Hemos asignado tu <b>ELO B-Chess</b>: <strong>' + rating + '</strong>.</span>' +
@@ -1202,7 +1389,7 @@ var TROPHY_CATALOG = [
         var mm = String(record.pgn).match(/\{([^%}][^}]*)\}\s*$/);
         if (mm) ann = mm[1].trim();
       }
-      note.textContent = ann ? '💬 ' + ann : '';
+      note.textContent = ann ? 'Comentario: ' + ann : '';
       note.classList.toggle('hidden', !ann);
     }
     var modal = document.getElementById('saved-game-modal');
@@ -1474,6 +1661,21 @@ var TROPHY_CATALOG = [
     if (btnDetail) btnDetail.classList.toggle('hidden', isStockfishName(display));
   }
 
+  // Trofeos visibles para quien visita este perfil (datos compartidos por red)
+  function renderRemoteTrophies(elId, trophyIds) {
+    var box = document.getElementById(elId);
+    if (!box) return;
+    var earned = {};
+    (Array.isArray(trophyIds) ? trophyIds : []).forEach(function (id) { earned[String(id)] = true; });
+    var html = TROPHY_CATALOG.map(function (t) {
+      var got = !!earned[t.id];
+      return '<span class="opp-trophy-chip' + (got ? ' earned' : ' locked') + '" title="' + escapeHtml(t.name + ' — ' + t.desc) + '" style="--trophy-color:' + escapeHtml(t.color || '#c9b458') + '">' +
+        '<span class="opp-trophy-ico" aria-hidden="true">' + trophyIcon(t.icon) + '</span>' +
+        '<span>' + escapeHtml(t.name) + '</span></span>';
+    }).join('');
+    box.innerHTML = html || '<p class="muted">Sin trofeos compartidos.</p>';
+  }
+
   // ================= Perfil del rival (datos recibidos por red) =================
   function openOpponentProfileRemote(remote) {
     remote = remote || {};
@@ -1481,8 +1683,11 @@ var TROPHY_CATALOG = [
     var photo = remote.photo || null;
     // Determinar si el oponente es motor
     var subtitle = /^stockfish$/i.test(display) ? 'Motor de ajedrez' : (remote.handle ? ('@' + remote.handle) : 'Rival en línea');
+    if (remote.member === true) subtitle += ' · Miembro fiel B-Chess';
     var games = Array.isArray(remote.games) ? remote.games : [];
     fillOpponentModals(display, photo, subtitle, games);
+    renderRemoteTrophies('opp-trophies', remote.trophies);
+    renderRemoteTrophies('opp-detail-trophies', remote.trophies);
     var modal = document.getElementById('opponent-profile-modal');
     if (modal) modal.classList.add('show');
     wireOpponentDetailButton();
@@ -1510,6 +1715,8 @@ var TROPHY_CATALOG = [
     var photo = isEngine ? stockfishAvatarUrl() : null;
     var subtitle = isEngine ? 'Motor de ajedrez' : 'Rival en línea';
     fillOpponentModals(display, photo, subtitle, hisGames);
+    renderRemoteTrophies('opp-trophies', []);
+    renderRemoteTrophies('opp-detail-trophies', []);
     var modal = document.getElementById('opponent-profile-modal');
     if (modal) modal.classList.add('show');
     wireOpponentDetailButton();
@@ -2118,7 +2325,7 @@ var TROPHY_CATALOG = [
         newInput.value = '';
         confirmInput.value = '';
         if (recoveryP) {
-          recoveryP.textContent = '⚠️ Frase de recuperación (guárdala en lugar seguro, solo se muestra una vez):\n' + phrase;
+          recoveryP.textContent = 'Aviso: Frase de recuperación (guárdala en lugar seguro, solo se muestra una vez):\n' + phrase;
           recoveryP.classList.remove('hidden');
         }
         updateUI();
@@ -2167,6 +2374,8 @@ var TROPHY_CATALOG = [
     renderAvatar: renderAvatar,
     getGames: getGames,
     saveGame: saveGame,
+    updateGame: updateGame,
+    removeGame: removeGame,
     myResultFrom: myResultFrom,
     computeStats: computeStats,
     refreshProfile: refreshProfile,
@@ -2184,8 +2393,11 @@ var TROPHY_CATALOG = [
     // Trofeos reales + insignia B-CHESS
     checkTrophies: checkTrophies,
     renderTrophies: renderTrophies,
+    getEarnedTrophyIds: getEarnedTrophyIds,
+    trophyCatalog: function () { return TROPHY_CATALOG.slice(); },
     renderBchessMemberBadge: renderBchessMemberBadge,
     isBchessMember: isBchessMember,
+    isFaithfulMember: isFaithfulMember,
     // ELO local
     getLocalPlayerId: getLocalPlayerId,
     ensureLocalRatingPlayer: ensureLocalRatingPlayer,

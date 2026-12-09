@@ -2,30 +2,68 @@
 
 [![Versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 
-**B-Chess Desktop v2.3.3** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
+**B-Chess Desktop v2.4.0** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
 
 Versión web (GitHub Pages): https://elalchico.github.io/B-Chess-Desktop/
 
 ---
 
-## Descarga directa
+## Formatos: cuál es cuál (resumen)
 
-| Botón | Enlace | Descripción |
-|-------|--------|-------------|
-| **Directo estable** | [B-Chess-Desktop-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) | Instalador siempre apuntando a la última versión; el nombre nunca cambia. |
-| **Directo versionado** | [B-Chess-Desktop-2.3.3-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.3.3/B-Chess-Desktop-2.3.3-Setup.exe) | Instalador de la versión v2.3.3 exacta. |
-| **Release (página)** | [releases/latest](https://github.com/ElalChico/B-Chess-Desktop/releases/latest) | Página de la release con todos los archivos. |
-| **Release concreta** | [releases/tag/v2.3.3](https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v2.3.3) | Página de la versión v2.3.3. |
+B-Chess existe en **cuatro formatos**. No son lo mismo: la **web y la web para tablet son demos** (no tienen todo lo del `.exe` completo).
+
+| Formato | Dónde | Qué es |
+|---------|-------|--------|
+| **`.EXE` completo** | Windows (este repo) | La versión **completa**: IA Stockfish, P2P, LAN, torneos, Tienda/skins, multimedia, relay local de transmisión y actualizaciones automáticas. Al instalar eliges **Base** o **Base + complementos**. |
+| **APK real** | Android (repo [`ElalChico/B-Chess`](https://github.com/ElalChico/B-Chess)) | La app **nativa de Android**, hecha para móvil: Bluetooth presencial, P2P a distancia, Stockfish, torneos, perfil e historial. Es *la* APK de verdad; se actualiza sola desde sus releases. |
+| **Web** | Navegador (PC, tablet o móvil) | **Demo** en el navegador: misma interfaz y juego (IA, P2P, torneos, perfil), pero sin instalar nada y sin las funciones de PC (sin LAN de escritorio ni relay local). Tus datos quedan en el navegador. |
+| **Web para tablet (demo)** | Tablet Android, como PWA instalada o APK empaquetada de esta web | La **demo web adaptada a tablet**: pantalla completa sin barra del navegador, tablero ajustado en vertical/horizontal, táctil/premove natural y Tienda. **No es la APK real** (sin Bluetooth nativo) ni el `.exe` (sin LAN/relay de PC): es la web, pensada para probar en tablet. |
+
+> **En una frase:** para jugar en serio en PC → **`.EXE` completo** · en Android → **APK real** · para probar en el navegador o en tablet sin instalar el programa → **web / web-tablet (demo)**. Las tres hablan el mismo protocolo P2P y comparten PGN, historial y ELO.
+
+### Comparación rápida
+
+|  | **.EXE completo** | **APK real (Android)** | **Web (demo)** | **Web tablet (demo)** |
+|---|---|---|---|---|
+| Plataforma | Windows | Android | Cualquier navegador | Tablet Android |
+| Bluetooth presencial | — | ✅ | — | — |
+| P2P en línea | ✅ | ✅ | ✅ | ✅ |
+| LAN entre PCs | ✅ | — | — | — |
+| IA Stockfish | ✅ | ✅ | ✅ | ✅ |
+| Torneos | ✅ | ✅ | ✅ | ✅ |
+| Tienda / skins | ✅ | — | ✅ | ✅ |
+| Relay de transmisión local | ✅ | — | — | — |
+| Se instala como app | ✅ programa | ✅ APK | Solo pestaña | ✅ PWA / APK demo |
+| Actualización | Automática | Automática | Al abrir la página | Al abrir la app |
+
+---
+
+## Descargas
+
+Hay dos canales y **los dos se conservan**: publicar una versión nueva nunca borra la estable.
+
+| Canal | Qué recibes | Enlace |
+|-------|-------------|--------|
+| **Estable** (recomendada) | La versión probada y marcada como estable. Se queda publicada aunque salga una nueva. Hoy: **v2.3.3**. | [Instalador estable](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.3.3/B-Chess-Desktop-Setup.exe) · [Página](https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v2.3.3) |
+| **Nueva versión** | La más reciente publicada (puede traer novedades todavía sin pulir). | [releases/latest](https://github.com/ElalChico/B-Chess-Desktop/releases/latest) |
+| **Instalador de nombre fijo** | Siempre el de la última publicación; el nombre del archivo nunca cambia. | [B-Chess-Desktop-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) |
+| **Instalador versionado exacto** | El de una versión concreta, sin ambigüedad. | [B-Chess-Desktop-2.4.0-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.4.0/B-Chess-Desktop-2.4.0-Setup.exe) |
+| **Web (demo)** | La demo en el navegador, sin instalar. | [https://elalchico.github.io/B-Chess-Desktop/](https://elalchico.github.io/B-Chess-Desktop/) |
+| **Web para tablet (demo)** | La misma web instalada como app en la tablet (PWA): sin barra del navegador y actualizada al abrir. | [Abrir en tablet e instalar](https://elalchico.github.io/B-Chess-Desktop/) |
+| **APK real (Android)** | La app nativa de Android (otro repo). | [B-Chess-latest.apk](https://github.com/ElalChico/B-Chess/releases/latest/download/B-Chess-latest.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
+
+> **Hoy: v2.4.0 es la última versión y v2.3.3 se conserva como estable.**
+> `releases/latest` muestra siempre la más reciente; la estable queda en su enlace de arriba.
 
 <p>
   <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe"><img alt="Descargar B-Chess Desktop" src="https://img.shields.io/badge/Descargar-B--Chess%20Desktop-blue?style=for-the-badge"></a>
 </p>
 
-### Assets de la release v2.3.3
+### Assets de la release v2.4.0
 
-1. `B-Chess-Desktop-2.3.3-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
+1. `B-Chess-Desktop-2.4.0-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
 2. `B-Chess-Desktop-Setup.exe` — alias de nombre fijo, idéntico byte a byte; es el que usan los botones permanentes.
-3. `B-Chess-Desktop-2.3.3-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
+3. `B-Chess-Desktop-2.4.0-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
 4. `latest.yml` — manifiesto de actualización automática (versión, sha512, tamaño, URL del instalador).
 
 Requisitos: Windows 10/11 x64.
@@ -49,8 +87,8 @@ Requisitos: Windows 10/11 x64.
 
 ### Perfil
 - Estadísticas, ELO B-Chess (Glicko-2), historial con PGN y anotaciones, importación/exportación, favoritos, gráficas.
-- **Trofeos reales**: 16 trofeos con rareza; se evalúan contra estadísticas y partidas reales (`localStorage.bchess-v2-trophies`); no hay simulación. Se comprueban al terminar cada partida. Ejemplos: primera partida, primera victoria, 10/50 victorias, mate, 10 mates, blitz, clásica, online, torneo, sin errores, maratón, constante, director.
-- Insignia B-CHESS: 100+ partidas + 60+ días distintos.
+- **Trofeos reales**: 15 trofeos con rareza (algunos con escudo clásico); se evalúan contra estadísticas y partidas reales (`localStorage.bchess-v2-trophies`), sin simulación. Completarlos todos desbloquea el **distintivo Miembro fiel de B-Chess** (reconocimiento, no trofeo): ultra-pequeño junto al nombre en partida y en verde en la biografía del perfil.
+- **Tienda B-Chess**: ventana propia con skins/extensiones oficiales (`.bmod.json`), instalados y complementos del motor; cada paquete vive en su carpeta (`skins/<id>/`, `extensions/<id>/`).
 - Carpetas por género en la playlist musical; progreso, portada, auto-skip, minirreproductor arrastrable, radio en vivo (solo emisoras activas), mix por género.
 
 ### Multimedia
@@ -67,7 +105,7 @@ Requisitos: Windows 10/11 x64.
 
 ![Inicio de B-Chess](docs/screenshots/01-inicio.png)
 
-Pantalla de bienvenida, acceso rápido a **Jugar vs IA** (Stockfish) y **Jugar en línea** (P2P), chips informativos, estado de conexión y versión instalada.
+Bienvenida con acceso rápido a **Jugar vs IA** (Stockfish) y **Jugar en línea** (P2P). Marco con el mismo aire en los cuatro lados y fondo negro con gradiente suave.
 
 ### 2. Configurar partida vs IA
 
@@ -79,13 +117,13 @@ Color, reloj, dificultad (niveles 1–10), velocidad de la IA; modo progresivo; 
 
 ![Perfil del jugador](docs/screenshots/03-perfil.png)
 
-@handle, ELO B-Chess, insignia B-CHESS, trofeos reales con rareza, contador "X de Y ganados", importación, favoritos, gráficas (resumen, flujo, aperturas, progreso, color).
+Perfil con ELO, estadísticas, **trofeos reales con las piezas del tablero** y el distintivo **Miembro fiel de B-Chess** al completarlos todos. Partidas, favoritos y gráficas.
 
 ### 4. Ajustes
 
 ![Ajustes generales](docs/screenshots/04-ajustes.png)
 
-Fondo negro puro (`#000000`); vista previa en vivo; temas y piezas; sonido; premove; coordenadas; estilo de reloj; movimientos legales; indicación de jaque; deshacer; autoguardado PGN; privacidad P2P; pestaña Devs (update, diagnóstico, mantenimiento, seguridad, notas de versión).
+Vista previa en vivo del tablero; temas y conjuntos de piezas; sonido; premove; coordenadas; estilo de reloj; movimientos legales; indicación de jaque; deshacer; autoguardado PGN; privacidad P2P; pestaña Devs (update, diagnóstico, mantenimiento, seguridad, notas de versión).
 
 ### 5. Historial
 
@@ -104,6 +142,16 @@ P2P con código de 6 caracteres; transmisión; sala multi-tablero; conexión LAN
 ![Partida](docs/screenshots/07-partida.png)
 
 Tablero con relojes, movimientos, panel de análisis, chat, menú contextual.
+
+### 8. Tienda B-Chess
+
+![Tienda](docs/screenshots/08-tienda.png)
+
+Minimalista, estilo app de tienda de Linux: buscador, categorías y cuadros con **Instalar**. Sin gradientes ni textos largos.
+
+![Terminal de instalación](docs/screenshots/09-tienda-terminal.png)
+
+Al instalar, la **terminal propia de B-Chess** simula un gestor de paquetes Linux: comando `bchess install …`, verificación e instalación línea a línea. La misma terminal sirve para activar los complementos del motor.
 
 ---
 
@@ -172,11 +220,36 @@ Sincronizar siempre en el mismo cambio:
 - `js/update.js` -> `CURRENT_VERSION`
 - `service-worker.js` -> `VERSION`
 
-Versión actual: **2.3.3** (tag `v2.3.3`).
+Versión actual: **2.4.0** (tag `v2.4.0`). La v2.3.3 queda como estable.
 
 ### Web (GitHub Pages)
 
-Página servida desde `main`. Versión actual desplegada: **v2.3.3**. URL: https://elalchico.github.io/B-Chess-Desktop/
+Página servida desde `main`. Versión actual desplegada: **v2.4.0**. URL: https://elalchico.github.io/B-Chess-Desktop/
+
+### Tablet (web demo instalada)
+
+La **web para tablet** es una **demo**: la misma web adaptada e instalable como app (PWA en Android/Chrome o APK empaquetada de esta web). Es distinta de la **APK real** de Android (app nativa del repo `ElalChico/B-Chess`, con Bluetooth) y del **`.EXE` completo** de PC.
+
+- **Instalación**: En la tablet abre la web → Chrome sugiere instalarla («Instalar aplicación»); una vez instalada se abre a pantalla completa, sin barra de direcciones.
+- **Actualización**: Al **abrir** la app se baja la versión actual (service worker sin caché); no se actualiza "al bajar" la página como una web normal.
+- **Tablero**: Ajustado en vertical y horizontal; en horizontal ocupa el ancho útil y en pantalla completa + tablero completo queda **centrado**.
+- **Táctil**: Arrastrar piezas con el dedo (también en tablets menos sensibles), premove, casillas y botones grandes (≥48px), sin zoom accidental al tocar.
+- **Qué incluye (demo)**: IA (Stockfish), P2P, torneos, trofeos, ELO, historial, multimedia y Tienda.
+- **Qué NO incluye**: Bluetooth nativo (eso es la APK real), LAN/relay local de PC y el instalador del `.exe` (eso es la versión completa de Windows).
+- **Compatible**: Mismo protocolo P2P (WebRTC/Firebase), mismo PGN/historial/ELO que el `.EXE` y la APK real. Partidas cruzadas Desktop ↔ Tablet ↔ APK Android.
+
+> **Nota**: En una pestaña normal de Chrome (sin instalar) la barra del navegador permanece visible; instalada como app (PWA/APK demo) se abre a pantalla completa.
+
+### Compatibilidad B-Chess APK
+
+**Esta versión Desktop es totalmente compatible con B-Chess APK** (repo: `ElalChico/B-Chess`):
+
+- ✅ Partidas P2P cruzadas: Desktop ↔ Android ↔ Web
+- ✅ Mismo protocolo B3 (WebRTC + Firebase handshake)
+- ✅ Historial compartido (importar/exportar PGN/JSON entre plataformas)
+- ✅ ELO Glicko-2 unificado
+- ✅ Torneos Bluetooth (solo APK) y P2P (todas)
+- ✅ Multicast/Relay B3: Desktop actúa como relay, APK como espectador/emisor
 
 ---
 

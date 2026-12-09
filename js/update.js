@@ -12,10 +12,10 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.3.3'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.4.0'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
-  var CHECK_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
-  var RELEASES_API_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
+  var CHECK_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases/latest';
+  var RELEASES_API_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases?per_page=20';
   var ASSET_PREFIX = 'B-Chess-Desktop-';
   var ASSET_SUFFIX = '-Setup.exe';
 
@@ -37,7 +37,7 @@ window.BCHESS_UPDATE = (function () {
 
   // Notas de la versión v2.2.93 (editar en cada release)
   var RELEASE_NOTES = [
-    { type: 'feat', text: 'Transmisión en directo: panel 📡 para emitir la partida en curso (relay B3 en el puerto 5892, arranque automático) con insignia EN VIVO y contador de espectadores.' },
+    { type: 'feat', text: 'Transmisión en directo: panel para emitir la partida en curso (relay B3 en el puerto 5892, arranque automático) con insignia EN VIVO y contador de espectadores.' },
     { type: 'feat', text: 'Espectador: visor web incrustado con el tablero, los relojes y las jugadas de la partida remota en solo lectura.' },
     { type: 'feat', text: 'Espectador de ScreenCutRelay: botón "Tablero ScreenCutRelay" reconstruye el tablero a partir del PGN que ScreenCutRelay reconoce por OCR.' },
     { type: 'feat', text: 'Visor web: reconstruye el tablero reproduciendo la lista de jugadas SAN cuando el emisor no envía FEN.' },
@@ -185,13 +185,41 @@ window.BCHESS_UPDATE = (function () {
       location.hostname === '127.0.0.1';
     if (!isAllowed) return;
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('service-worker.js').then(function (reg) {
-      // Sin esto el navegador puede tardar hasta 24 h en comprobar si el
-      // service-worker.js cambio (limite de la comprobacion automatica).
-      // update() fuerza la comprobacion en cada visita, de modo que una
-      // version nueva del SW se instala y activa de inmediato.
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloadedForUpdate = false;
+    // Al activarse un SW nuevo, recargar UNA vez para estrenarlo ya.
+    // (Sin esto, la pestaña/PWA abierta sigue con el código viejo hasta F5.)
+    try {
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloadedForUpdate) return;
+        reloadedForUpdate = true;
+        try { sessionStorage.setItem('bchess-sw-reloaded', String(Date.now())); } catch (e) {}
+        location.reload();
+      });
+    } catch (e) {}
+    // updateViaCache:'none': el navegador NO sirve service-worker.js desde
+    // su caché HTTP (GitHub Pages cachea ~10 min y el chequeo automático
+    // puede tardar 24 h). Así, al abrir la página/PWA se baja el SW actual.
+    navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function (reg) {
+      if (reg && reg.waiting) {
+        try { reg.waiting.postMessage('skipWaiting'); } catch (e) {}
+      }
       if (reg && reg.update) {
         try { reg.update().catch(function () {}); } catch (e) {}
+      }
+      // Si entramos con un SW esperando (pestaña abierta de antes), activarlo.
+      if (reg) {
+        try {
+          reg.addEventListener('updatefound', function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', function () {
+              if (nw.state === 'installed' && reg.waiting) {
+                try { reg.waiting.postMessage('skipWaiting'); } catch (e) {}
+              }
+            });
+          });
+        } catch (e) {}
       }
     }).catch(function () {});
   }
@@ -286,7 +314,7 @@ window.BCHESS_UPDATE = (function () {
             // Buscar: B-Chess-Desktop-2.2.39-Setup.exe
             if (name.startsWith(ASSET_PREFIX) && name.endsWith(ASSET_SUFFIX)) {
               // Usar la API oficial de assets para evitar 302
-              assetUrl = 'https://api.github.com/repos/' + REPO + '/releases/assets/' + asset.id;
+              assetUrl = 'https://api.github.com' + '/repos/' + REPO + '/releases/assets/' + asset.id;
               assetSize = asset.size || 0;
               updateConsole('info', 'Asset encontrado: ' + name + ' (' + formatBytes(assetSize) + ')');
               break;
@@ -409,7 +437,7 @@ window.BCHESS_UPDATE = (function () {
     var latest = document.getElementById('update-latest-version');
     if (latest) latest.textContent = 'v' + ver;
     var link = document.getElementById('btn-update-release');
-    if (link && ver) link.href = 'https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v' + ver;
+    if (link && ver) link.href = 'https://github.com/' + REPO + '/releases/tag/v' + ver;
     var primary = document.getElementById('btn-update-primary');
     var isDesktop = deskBridge() && deskBridge().isElectron;
     if (primary) {

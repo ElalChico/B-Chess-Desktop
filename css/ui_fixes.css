@@ -136,9 +136,9 @@
   pointer-events: none;
 }
 .top-profile.compact .top-avatar {
-  width: 27px;
-  height: 27px;
-  font-size: 15px;
+  width: 38px;
+  height: 38px;
+  font-size: 16px;
   border-width: 1px;
   border-color: #2a2c31;
   border-radius: 50%;

@@ -59,7 +59,7 @@
 .about-alias {
   position: relative; display: inline-block; margin: 0 0 6px;
   font-family: var(--font-mono); font-size: 18px; font-weight: 700; letter-spacing: 1px;
-  color: #2fd36f;
+  color: #00ca02;
 }
 .about-role { font-size: 11px; color: #6d727d; text-transform: uppercase; letter-spacing: 1px; }
 
@@ -76,8 +76,8 @@
   letter-spacing: .3px;
 }
 .settings-signature-inline .sig-prompt { color: #6fae8f; }
-.settings-signature-inline .sig-s4moth { color: #2fd36f; font-weight: 700; }
-.settings-signature-inline .sig-cursor { color: #2fd36f; animation: sig-blink 1.1s steps(2, end) infinite; }
+.settings-signature-inline .sig-s4moth { color: #00ca02; font-weight: 700; }
+.settings-signature-inline .sig-cursor { color: #00ca02; animation: sig-blink 1.1s steps(2, end) infinite; }
 @keyframes sig-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .settings-signature-inline .sig-cursor { animation: none; }
