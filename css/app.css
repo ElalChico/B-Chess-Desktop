@@ -6732,7 +6732,7 @@ body.fullscreen .side-rail { padding-top: 58px; }
 .tablet-rotate-icon svg { width: 100%; height: 100%; display: block; }
 @keyframes tablet-rotate-hint {
   0%, 18% { transform: rotate(0deg); }
-  55%, 72% { transform: rotate(90deg); }
+  55%, 72% { transform: rotate(-90deg); }
   100% { transform: rotate(0deg); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -7032,6 +7032,40 @@ body:has(#screen-store.active) #top-bar {
 #screen-store .module-row {
   background: #141922; border: 1px solid rgba(255,255,255,.09);
   border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+}
+
+/* ===== Vertical (tablet): sin botones de abajo; fullscreen a borde completo =====
+   En vertical no existen los botones de acciones bajo el panel.
+   Con pantalla completa en vertical se oculta la barra de
+   herramientas y el tablero llega al borde. El modo combinado
+   (pantalla completa + tablero completo) es EXCLUSIVO horizontal. */
+@media (orientation: portrait) {
+  #btn-full-board { display: none !important; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #screen-game .game-actions { display: none !important; }
+  body.fullscreen .game-panel { display: none !important; }
+  body.fullscreen .game-wrap { grid-template-columns: minmax(0, 1fr) !important; }
+  body.fullscreen #btn-full-board { display: none !important; }
+}
+
+/* ===== Botón grande de empezar partida: consola antigua =====
+   Mate, bordes duros y sombra desplazada de los años 80/90.
+   Sin brillo ni neón; al pulsar, el botón se hunde físicamente. */
+#btn-start-ai {
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace !important;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  background: #1a1c20 !important; color: #e8e5df !important;
+  border: 2px solid #8a8f98 !important; border-radius: 6px !important;
+  box-shadow: 4px 4px 0 #000 !important;
+  transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease !important;
+}
+#btn-start-ai:hover {
+  background: #22242a !important;
+  transform: translate(1px, 1px); box-shadow: 3px 3px 0 #000 !important;
+}
+#btn-start-ai:active {
+  transform: translate(4px, 4px); box-shadow: 0 0 0 #000 !important;
 }
 
 /* ===== Marco superior universal + transición entre pestañas =====

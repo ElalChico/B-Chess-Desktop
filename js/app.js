@@ -635,6 +635,18 @@
     resizeRaf = requestAnimationFrame(function () { resizeRaf = 0; syncGameLayout(); });
   }
   function syncViewport() {
+    // El modo combinado (pantalla completa + tablero completo) es
+    // EXCLUSIVO de horizontal: si la pantalla pasa a vertical, se sale
+    // de tablero completo automáticamente (se mantiene pantalla completa).
+    try {
+      if (document.body.classList.contains('full-board') && window.matchMedia('(orientation: portrait)').matches) {
+        document.body.classList.remove('full-board');
+        var ebExit = document.getElementById('btn-exit-full-board');
+        if (ebExit) ebExit.classList.add('hidden');
+        if (typeof syncFullBoardBtn === 'function') syncFullBoardBtn();
+        if (S.hasBoard && S.game) renderBoard();
+      }
+    } catch (e) {}
     var vv = window.visualViewport || null;
     var h = vv ? vv.height : window.innerHeight;
     var w = vv ? vv.width : window.innerWidth;
@@ -5492,6 +5504,11 @@
       btnFullBoard.setAttribute('aria-disabled', isFs ? 'false' : 'true');
     };
     if (btnFullBoard) btnFullBoard.addEventListener('click', function () {
+      // El modo combinado es EXCLUSIVO de horizontal
+      if (window.matchMedia('(orientation: portrait)').matches) {
+        showToast('Tablero completo solo en horizontal: gira la tablet.');
+        return;
+      }
       // Solo permitir si ya está en pantalla completa
       if (!document.body.classList.contains('fullscreen')) {
         syncFullBoardBtn();
