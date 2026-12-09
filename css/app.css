@@ -6711,3 +6711,34 @@ body.fullscreen .side-rail { padding-top: 10px; }
 .store-term-err { color: #ff9a8a; }
 .store-term-foot { display: flex; justify-content: flex-end; padding: 0 12px 12px; }
 .store-term-foot .store-install-btn[hidden] { display: none; }
+
+/* ===== Tablet: horizontal obligatorio fuera de la partida =====
+   Aviso a pantalla completa cuando una tablet (táctil, pantalla
+   grande) está en vertical y NO está en el tablero. Dentro de la
+   partida (screen-game) el vertical está permitido y este aviso
+   nunca aparece. Sin gradientes: fondo plano oscuro. */
+.tablet-rotate-overlay {
+  position: fixed; inset: 0; z-index: 1500;
+  background: #0b0d10;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.tablet-rotate-overlay[hidden] { display: none !important; }
+.tablet-rotate-card { text-align: center; max-width: 440px; }
+.tablet-rotate-icon { color: #e8e5df; margin: 0 auto 14px; width: 76px; height: 76px; animation: tablet-rotate-hint 2.2s ease-in-out infinite; }
+.tablet-rotate-icon svg { width: 100%; height: 100%; display: block; }
+@keyframes tablet-rotate-hint {
+  0%, 18% { transform: rotate(0deg); }
+  55%, 72% { transform: rotate(90deg); }
+  100% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tablet-rotate-icon { animation: none; }
+}
+.tablet-rotate-card h2 { font-size: 24px; margin: 0 0 10px; color: #ffffff; }
+.tablet-rotate-card p { font-size: 14.5px; line-height: 1.6; color: var(--muted); margin: 0 0 18px; }
+.tablet-rotate-chip {
+  display: inline-block; font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(255,255,255,.22); background: #17191e; color: var(--text);
+  border-radius: 999px; padding: 7px 16px;
+}

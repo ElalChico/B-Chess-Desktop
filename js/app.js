@@ -9687,3 +9687,59 @@
   window.setScreen = setScreen;
   window.__setScreen = setScreen;
 })();
+
+// ===== Tablet: horizontal obligatorio fuera de la partida =====
+// Detección de tablet real: puntero grueso (táctil) + lado menor de
+// la pantalla >= 600px (un móvil y un portátil quedan fuera). En
+// vertical y fuera de screen-game se muestra el aviso a pantalla
+// completa ("gira a horizontal, sí o sí"). Dentro de la partida el
+// vertical está permitido: solo se avisa una vez por sesión.
+(function () {
+  var overlay = document.getElementById('tablet-rotate-overlay');
+  if (!overlay) return;
+  var warnedInGame = false;
+  function isTabletLike() {
+    var coarse = false;
+    try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+    var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+    var minSide = Math.min(window.screen.width || 0, window.screen.height || 0);
+    return !!(coarse && touch && minSide >= 600);
+  }
+  function isPortrait() {
+    try { if (window.matchMedia('(orientation: portrait)').matches) return true; } catch (e) {}
+    return window.innerHeight > window.innerWidth;
+  }
+  function activeScreenId() {
+    var el = document.querySelector('.screen.active');
+    return el ? el.id : '';
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 4500);
+  }
+  function check() {
+    try {
+      if (!isTabletLike() || !isPortrait()) { overlay.hidden = true; return; }
+      if (activeScreenId() === 'screen-game') {
+        overlay.hidden = true;
+        if (!warnedInGame) {
+          warnedInGame = true;
+          toast('Vertical permitido en la partida. Para el resto de pantallas, gira a horizontal.');
+        }
+        return;
+      }
+      overlay.hidden = false;
+    } catch (e) {
+      try { overlay.hidden = true; } catch (e2) {}
+    }
+  }
+  window.addEventListener('resize', check);
+  window.addEventListener('orientationchange', function () { setTimeout(check, 150); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
+  setInterval(check, 600);
+  window.BCHESS_TABLET_ROTATION = { check: check, isTabletLike: isTabletLike, isPortrait: isPortrait };
+  check();
+})();

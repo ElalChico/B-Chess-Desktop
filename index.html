@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261209m">
+  <link rel="stylesheet" href="css/app.css?v=20261209n">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
@@ -2008,6 +2008,17 @@
     <span class="toast-version"></span>
     <button class="toast-close" aria-label="Cerrar">×</button>
   </div>
+  <!-- Tablet: horizontal obligatorio fuera de la partida (control en js/app.js) -->
+  <div id="tablet-rotate-overlay" class="tablet-rotate-overlay" hidden role="alertdialog" aria-label="Se recomienda usar la tablet en horizontal">
+    <div class="tablet-rotate-card">
+      <div class="tablet-rotate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/><path d="M21 8a9 9 0 0 0-15-3.2L3 8"/><path d="M3 3v5h5"/></svg>
+      </div>
+      <h2>Gira la tablet a horizontal</h2>
+      <p>Se recomienda horizontal y es obligatorio en Inicio, Tienda, Perfil, Ajustes y el resto de ventanas. El vertical solo está permitido dentro de la partida.</p>
+      <span class="tablet-rotate-chip">Horizontal sí o sí · Vertical solo en el tablero</span>
+    </div>
+  </div>
   <div id="chart-expand-modal" class="modal chart-expand-modal" data-dev="chart-expand-modal">
     <div class="modal-content chart-expand-content">
       <div class="chart-expand-head">
@@ -2046,7 +2057,7 @@
   <script src="js/tournament/tournament-ui.js?v=20261209c"></script>
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
-  <script src="js/app.js?v=20261209i"></script>
+  <script src="js/app.js?v=20261209j"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──
