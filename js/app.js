@@ -455,6 +455,12 @@
   window.BCHESS_GO_BACK = goBack;
 
   function setScreen(name) {
+    var featForScreen = { store: 'tienda', multimedia: 'multimedia', broadcast: 'transmitir' }[name];
+    if (featForScreen && !featureEnabled(featForScreen)) {
+      var bf = builtinFeatureById(featForScreen);
+      showToast((bf ? bf.name : 'Función') + ' no está instalado' + (featForScreen === 'tienda' ? '. Reinstálala en Ajustes › Devs.' : '. Instálalo en la Tienda.'));
+      return;
+    }
     var prevScreen = S.currentScreen;
     if (!navigatingBack && prevScreen && prevScreen !== name) {
       if (name === 'home') screenHistory = [];
@@ -781,6 +787,7 @@
   function renderRail() {
     var rail = $('#side-rail');
     if (!rail) return;
+    try { applyBuiltinFeatures(); } catch (e) {}
     var config = getRailConfig();
     var html = '';
     config.forEach(function (id) {
@@ -4033,6 +4040,52 @@
         ? 'Solo base: la app completa sin complementos externos. Lichess Cloud, tablas y aperturas están desactivados; puedes descargarlos cuando quieras en la Biblioteca, sin borrar nada.'
         : 'Base + complementos: Lichess Cloud, tablas y aperturas activos desde la biblioteca integrada, además de toda la base.';
     }
+    // Lista de todo lo que trae Full (elegible): al seleccionar Full se
+    // muestra y cada elemento se puede marcar/desmarcar.
+    var addons = (window.BCHESS_ENGINE && window.BCHESS_ENGINE.getEngineAddons)
+      ? window.BCHESS_ENGINE.getEngineAddons()
+      : { cloud: true, tablebase: true, openings: true };
+    var list = $('#engine-complements-list');
+    if (list) {
+      list.classList.toggle('hidden', mode !== 'full');
+      if (!list.dataset.bound) {
+        list.dataset.bound = '1';
+        list.addEventListener('change', function (e) {
+          var t = e.target;
+          if (!t || !t.getAttribute) return;
+          var ak = t.getAttribute('data-addon');
+          if (ak && window.BCHESS_ENGINE && window.BCHESS_ENGINE.setEngineAddon) {
+            window.BCHESS_ENGINE.setEngineAddon(ak, t.checked);
+            renderEngineModeSelector();
+            try { scheduleAnalysis(); } catch (err) {}
+            return;
+          }
+          var fk = t.getAttribute('data-feature-check');
+          if (fk) setFeatureEnabled(fk, t.checked);
+        });
+      }
+    }
+    document.querySelectorAll('[data-addon]').forEach(function (cb) {
+      cb.checked = addons[cb.getAttribute('data-addon')] !== false;
+    });
+    document.querySelectorAll('[data-feature-check]').forEach(function (cb) {
+      cb.checked = featureEnabled(cb.getAttribute('data-feature-check'));
+    });
+    var sum = $('#engine-version-summary');
+    if (sum) {
+      if (mode === 'lite') {
+        sum.textContent = 'Versión instalada: BASE (solo la app base, sin complementos del motor).';
+      } else {
+        var missing = [];
+        if (!addons.cloud) missing.push('Lichess Cloud');
+        if (!addons.tablebase) missing.push('Tablebase');
+        if (!addons.openings) missing.push('Aperturas');
+        BUILTIN_FEATURES.forEach(function (f) { if (!featureEnabled(f.id)) missing.push(f.name); });
+        sum.textContent = missing.length
+          ? 'Versión instalada: FULL parcial — sin: ' + missing.join(', ') + '.'
+          : 'Versión instalada: FULL — todos los complementos instalados.';
+      }
+    }
   }
 
   function applyEngineMode(mode) {
@@ -4067,6 +4120,52 @@
     theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
     font: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>',
     pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'
+  };
+
+  // ===== Funciones integradas instalables =====
+  // Lo que antes venía fijo (Tienda, Multimedia, Transmitir, Chat) vive
+  // como paquete instalable: aparece en la Tienda con Instalar/Desinstalar
+  // y se puede reinstalar desde Ajustes › Devs (packages/*.bmod.json).
+  var BUILTIN_FEATURES_KEY = 'bchess-builtin-features';
+  var BUILTIN_FEATURES = [
+    { id: 'tienda', name: 'Tienda B-Chess', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'store', description: 'Catálogo oficial de skins y extensiones dentro de la app. Si la desinstalas, reinstálala desde Ajustes › Devs.' },
+    { id: 'multimedia', name: 'Multimedia', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'multimedia', description: 'Radio en vivo y playlist de música con minirreproductor.' },
+    { id: 'transmitir', name: 'Transmitir partida', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'broadcast', description: 'Emite tu partida en vivo y sigue transmisiones de otros.' },
+    { id: 'chat', name: 'Chat de partida', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: null, description: 'Chat durante la partida en pantalla completa + tablero completo. Elígelo tú.' }
+  ];
+  function builtinFeatureState() {
+    try { var o = JSON.parse(localStorage.getItem(BUILTIN_FEATURES_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }
+    catch (e) { return {}; }
+  }
+  function featureEnabled(id) { return builtinFeatureState()[id] !== false; }
+  function builtinFeatureById(id) {
+    for (var i = 0; i < BUILTIN_FEATURES.length; i++) if (BUILTIN_FEATURES[i].id === id) return BUILTIN_FEATURES[i];
+    return null;
+  }
+  function setFeatureEnabled(id, on) {
+    var f = builtinFeatureById(id);
+    if (!f) return false;
+    var st = builtinFeatureState();
+    st[id] = !!on;
+    try { localStorage.setItem(BUILTIN_FEATURES_KEY, JSON.stringify(st)); } catch (e) {}
+    applyBuiltinFeatures();
+    try { renderEngineModeSelector(); } catch (e) {}
+    showToast(f.name + (on ? ' instalado' : ' desinstalado'));
+    return true;
+  }
+  function applyBuiltinFeatures() {
+    ['tienda', 'multimedia', 'transmitir', 'chat'].forEach(function (id) {
+      document.body.classList.toggle('feat-off-' + id, !featureEnabled(id));
+    });
+    var box = $('#store-reinstall-box');
+    if (box) box.classList.toggle('hidden', featureEnabled('tienda'));
+    var f = BUILTIN_FEATURES.filter(function (x) { return x.screen === S.currentScreen; })[0];
+    if (f && !featureEnabled(f.id)) setScreen('home');
+  }
+  window.BCHESS_FEATURES = {
+    list: function () { return BUILTIN_FEATURES.slice(); },
+    enabled: featureEnabled,
+    set: setFeatureEnabled
   };
 
   // Terminal propia de B-Chess al instalar: simula un gestor de paquetes
@@ -4164,7 +4263,7 @@
     if (featured) {
       bindStoreTerminalButtons();
       if (currentEngineMode() === 'lite') {
-        featured.innerHTML = '<div class="store-featured-card"><span>Complementos del motor desactivados.</span><button type="button" class="btn btn-primary btn-small" data-store-activate-addons>Activar</button></div>';
+        featured.innerHTML = '<div class="store-featured-card"><span>Complementos del motor (Lichess) desactivados: nube, finales y aperturas.</span><button type="button" class="btn btn-primary btn-small" data-store-activate-addons>Activar</button></div>';
         var fb = featured.querySelector('[data-store-activate-addons]');
         if (fb) fb.addEventListener('click', function () { storeInstallAddons(true); });
       } else {
@@ -4216,19 +4315,25 @@
       searchInput.addEventListener('input', function () { renderStore._query = searchInput.value; renderStore(); });
     }
     if (availBox) {
-      var visible = library.filter(function (m) {
+      // Catálogo + funciones integradas instalables (Tienda, Multimedia,
+      // Transmitir, Chat): vienen instaladas por defecto y se pueden
+      // desinstalar/reinstalar desde aquí mismo.
+      var combined = library.concat(BUILTIN_FEATURES.map(function (f) {
+        return { id: f.id, name: f.name, description: f.description, type: 'feature', version: f.version, author: f.author, builtin: true };
+      }));
+      var visible = combined.filter(function (m) {
         var typeOk = storeFilter === 'all' || (m.type || 'feature') === storeFilter;
         var textOk = !storeQuery || ((m.name || '') + ' ' + (m.description || '') + ' ' + (m.id || '')).toLowerCase().indexOf(storeQuery) !== -1;
         return typeOk && textOk;
       });
-      if (!library.length) {
+      if (!combined.length) {
         availBox.innerHTML = '<p class="modules-empty">La tienda oficial aún no tiene paquetes nuevos.</p>';
       } else if (!visible.length) {
         availBox.innerHTML = '<p class="modules-empty">Nada coincide con tu búsqueda en esta categoría.</p>';
       } else {
         availBox.className = 'store-grid';
         availBox.innerHTML = visible.map(function (m) {
-          var isInstalled = !!installedIds[m.id];
+          var isInstalled = m.builtin ? featureEnabled(m.id) : !!installedIds[m.id];
           return '<article class="store-card" data-store-available="' + storeEsc(m.id) + '">' +
             '<div class="store-card-top"><div class="store-card-ico" aria-hidden="true">' + (STORE_TYPE_ICONS[m.type] || STORE_TYPE_ICON_BAG) + '</div>' +
             '<div><div class="store-card-name">' + storeEsc(m.name) + '</div>' +
@@ -4236,8 +4341,10 @@
             (m.description ? '<p class="store-card-desc">' + storeEsc(m.description) + '</p>' : '<p class="store-card-desc"></p>') +
             '<div class="store-card-foot">' + (isInstalled ? '<span class="store-badge-installed">Instalado</span>' : '<span class="muted" style="font-size:11px;">Oficial B-Chess</span>') +
             (isInstalled
-              ? '<button type="button" class="store-install-btn" disabled>Ya instalado</button>'
-              : '<button type="button" class="store-install-btn" data-store-install="' + storeEsc(m.id) + '">Instalar</button>') +
+              ? '<button type="button" class="store-install-btn store-remove-btn" data-' + (m.builtin ? 'feature-remove' : 'store-remove-card') + '="' + storeEsc(m.id) + '">Desinstalar</button>'
+              : (m.builtin
+                ? '<button type="button" class="store-install-btn" data-feature-install="' + storeEsc(m.id) + '">Instalar</button>'
+                : '<button type="button" class="store-install-btn" data-store-install="' + storeEsc(m.id) + '">Instalar</button>')) +
             '</div></article>';
         }).join('');
         availBox.querySelectorAll('[data-store-install]').forEach(function (b) {
@@ -4273,6 +4380,52 @@
             });
           });
         });
+        // Desinstalar paquete del catálogo desde su tarjeta (queda Instalado + Desinstalar)
+        availBox.querySelectorAll('[data-store-remove-card]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-store-remove-card');
+            if (mods) mods.uninstall(id);
+            renderStore();
+          });
+        });
+        // Funciones integradas: instalar/desinstalar con la terminal propia.
+        // La Tienda se desinstala con confirmación directa (al quitarla se sale a Inicio).
+        availBox.querySelectorAll('[data-feature-remove]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-feature-remove');
+            var f = builtinFeatureById(id);
+            if (!f) return;
+            if (id === 'tienda') {
+              if (window.confirm('¿Desinstalar la Tienda B-Chess? Podrás reinstalarla desde Ajustes › Devs (Cargar Tienda).')) {
+                setFeatureEnabled('tienda', false);
+              }
+              return;
+            }
+            runStoreTerminal({
+              command: 'bchess remove ' + id,
+              steps: [
+                { text: '[b-chess] retirando «' + f.name + '»…', ms: 420 },
+                { text: '[b-chess] liberando espacio y quitando su acceso…', ms: 460 },
+                { text: '[b-chess] listo: «' + f.name + '» desinstalado', cls: 'store-term-ok', run: function () { setFeatureEnabled(id, false); } }
+              ]
+            });
+          });
+        });
+        availBox.querySelectorAll('[data-feature-install]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-feature-install');
+            var f = builtinFeatureById(id);
+            if (!f) return;
+            runStoreTerminal({
+              command: 'bchess install ' + id,
+              steps: [
+                { text: '[b-chess] leyendo paquete ' + id + '-bchess.bmod.json…', ms: 400 },
+                { text: '[b-chess] instalando «' + f.name + '»…', ms: 460 },
+                { text: '[b-chess] listo: «' + f.name + '» instalado ✓', cls: 'store-term-ok', run: function () { setFeatureEnabled(id, true); } }
+              ]
+            });
+          });
+        });
       }
     }
 
@@ -4280,14 +4433,18 @@
     if (addonsBox) {
       var withAddons = currentEngineMode() === 'full';
       addonsBox.innerHTML =
-        '<div class="module-row"><div class="module-info">' +
-          '<div class="module-name">Complementos Lichess <span class="module-version">motor</span> ' + (withAddons ? '<span class="store-badge-installed">Activo</span>' : '<span class="store-badge-off">No instalado</span>') + '</div>' +
-          '<div class="module-meta">Lichess Cloud · Tablebase · Aperturas</div>' +
-        '</div><div class="module-actions">' +
-          (withAddons
-            ? '<button type="button" class="btn btn-small btn-danger" data-store-addons-off>Quitar complementos</button>'
-            : '<button type="button" class="btn btn-small btn-primary" data-store-addons-on>Descargar complementos</button>') +
-        '</div></div>';
+        '<div class="store-addon-card">' +
+          '<div class="store-addon-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></div>' +
+          '<div class="store-addon-info">' +
+            '<div class="store-addon-name">Complementos del motor (Lichess) ' + (withAddons ? '<span class="store-badge-installed">Activo</span>' : '<span class="store-badge-off">No instalado</span>') + '</div>' +
+            '<div class="store-addon-desc">Evaluación en la nube, finales perfectos y nombres de aperturas. Gratis y sin cuenta; se activan desde la biblioteca integrada de la app.</div>' +
+          '</div>' +
+          '<div class="module-actions">' +
+            (withAddons
+              ? '<button type="button" class="btn btn-small btn-danger" data-store-addons-off>Quitar complementos</button>'
+              : '<button type="button" class="btn btn-small btn-primary" data-store-addons-on>Descargar complementos</button>') +
+          '</div>' +
+        '</div>';
       var onBtn = addonsBox.querySelector('[data-store-addons-on]');
       var offBtn = addonsBox.querySelector('[data-store-addons-off]');
       if (onBtn) onBtn.addEventListener('click', function () { storeInstallAddons(true); });
@@ -5297,6 +5454,16 @@
     if (btnStoreBack) btnStoreBack.addEventListener('click', function () { setScreen('home'); });
     var btnOpenStore = document.getElementById('btn-open-store');
     if (btnOpenStore) btnOpenStore.addEventListener('click', function () { setScreen('store'); renderStore(); });
+    // Devs: recargar la Tienda si está desinstalada (archivo de GitHub o directa)
+    var btnLoadStore = document.getElementById('btn-load-store-pkg');
+    if (btnLoadStore) btnLoadStore.addEventListener('click', function () {
+      var fi = document.getElementById('module-install-file');
+      if (fi) fi.click();
+    });
+    var btnReinstallStore = document.getElementById('btn-reinstall-store');
+    if (btnReinstallStore) btnReinstallStore.addEventListener('click', function () {
+      setFeatureEnabled('tienda', true);
+    });
 
     $('#btn-lobby-back').addEventListener('click', function () { S.intentionalDisconnect = true; clearSavedGame(); BCHESS_NET.markIntentional && BCHESS_NET.markIntentional(); BCHESS_NET.cleanup(true); setConnectingState(false); setScreen('online'); });
 

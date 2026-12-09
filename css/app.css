@@ -7033,3 +7033,137 @@ body:has(#screen-store.active) #top-bar {
   background: #141922; border: 1px solid rgba(255,255,255,.09);
   border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
 }
+
+/* ===== Marco superior universal + transición entre pestañas =====
+   Todas las pantallas (excepto el tablero) empiezan su contenido a
+   la MISMA medida desde arriba: 26px. La transición entre pestañas
+   es una entrada suave única, para que el cambio se sienta natural. */
+:root { --screen-top-frame: 26px; }
+#screens { padding-top: var(--screen-top-frame); }
+body:has(#screen-game.active) #screens { padding-top: 16px; }
+#screen-settings.active { padding-top: 0 !important; }
+#screen-store .store-shell { padding-top: 0; }
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.screen.active { animation: screen-in .22s ease-out; }
+#screen-game.active { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .screen.active { animation: none; }
+}
+html.low-power .screen.active { animation: none; }
+
+/* ===== Inicio: logo más grande y botones estilo consola antigua =====
+   Retro de consola mate: bordes duros, sombra desplazada, fuente
+   monoespaciada en mayúsculas. Sin brillo ni neón. */
+.home-logo, .app-splash-logo { width: 168px; height: 168px; }
+@media (max-width: 560px) {
+  .home-logo, .app-splash-logo { width: 120px; height: 120px; }
+}
+#screen-home .home-hero-actions .home-act,
+#screen-home .home-hero-actions .home-act-bot,
+#screen-home .home-hero-actions .home-act-online {
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace !important;
+  text-transform: uppercase; letter-spacing: 1px;
+  background: #141519 !important; border: 2px solid #3a3d42 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #000 !important;
+  transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease, border-color .15s ease !important;
+}
+#screen-home .home-hero-actions .home-act:hover,
+#screen-home .home-hero-actions .home-act-bot:hover,
+#screen-home .home-hero-actions .home-act-online:hover {
+  background: #1b1d21 !important; border-color: #8a8f98 !important;
+  transform: translate(1px, 1px); box-shadow: 2px 2px 0 #000 !important;
+}
+#screen-home .home-hero-actions .home-act:active,
+#screen-home .home-hero-actions .home-act-bot:active,
+#screen-home .home-hero-actions .home-act-online:active {
+  transform: translate(3px, 3px); box-shadow: 0 0 0 #000 !important;
+}
+#screen-home .home-hero-actions .home-act-label,
+#screen-home .home-hero-actions .home-act-bot .home-act-label,
+#screen-home .home-hero-actions .home-act-online .home-act-label { color: #e8e5df !important; text-shadow: none !important; }
+#screen-home .home-hero-actions .home-act svg,
+#screen-home .home-hero-actions .home-act-bot svg,
+#screen-home .home-hero-actions .home-act-online svg { color: #c7d2e8 !important; }
+
+/* ===== Modal final: cuadro fijo, sin barra de desplazamiento visible ===== */
+.modal-content.end-modal {
+  overflow-y: auto !important;
+  scrollbar-width: none;
+  max-height: 94dvh;
+}
+.modal-content.end-modal::-webkit-scrollbar { display: none; }
+
+/* ===== Funciones integradas desinstaladas: fuera de la vista ===== */
+body.feat-off-tienda [data-rail="store"],
+body.feat-off-tienda #btn-open-store { display: none !important; }
+body.feat-off-multimedia [data-rail="multimedia"],
+body.feat-off-multimedia #btn-open-multimedia-from-devs { display: none !important; }
+body.feat-off-transmitir [data-rail="broadcast"],
+body.feat-off-transmitir #btn-setup-broadcast,
+body.feat-off-transmitir #btn-online-broadcast { display: none !important; }
+body.feat-off-chat #game-chat-widget { display: none !important; }
+
+/* ===== Ajustes: lista de complementos de Full y versión instalada ===== */
+.engine-complements-list {
+  margin-top: 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px;
+  padding: 12px 14px; background: #101318;
+}
+.engine-complements-list.hidden { display: none !important; }
+.engine-complements-title {
+  font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 6px;
+}
+.addon-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 8px 0; border-top: 1px solid rgba(255,255,255,.06);
+  font-size: 13px; line-height: 1.45; cursor: pointer;
+}
+.addon-row input { width: 18px; height: 18px; margin-top: 1px; flex: 0 0 auto; accent-color: #6fae8f; cursor: pointer; }
+.engine-version-summary { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: #c7d2e8; line-height: 1.5; }
+
+/* ===== Devs: recarga de la Tienda desinstalada ===== */
+.store-reinstall-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  border: 1px dashed rgba(201,169,78,.5); background: rgba(201,169,78,.08);
+  border-radius: 12px; padding: 14px 16px; margin-top: 14px;
+}
+.store-reinstall-box.hidden { display: none !important; }
+.store-reinstall-box strong { display: block; margin-bottom: 3px; }
+.store-reinstall-box span { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.store-reinstall-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+
+/* ===== Tienda: buscador como panel profesional y tarjeta del motor clara ===== */
+#screen-store .store-search-row {
+  border: 1px solid rgba(255,255,255,.09); border-radius: 16px;
+  background: linear-gradient(180deg, rgba(23,29,39,.94), rgba(16,20,27,.94));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 8px 20px rgba(0,0,0,.28);
+  padding: 12px;
+}
+#screen-store .store-remove-btn {
+  background: transparent !important;
+  border: 1px solid rgba(255,120,110,.45) !important;
+  color: #f0a49c !important; box-shadow: none !important;
+}
+#screen-store .store-remove-btn:hover { background: rgba(255,120,110,.10) !important; }
+.store-addon-card {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  background: linear-gradient(180deg, #171d27, #12161e);
+  border: 1px solid rgba(255,255,255,.09); border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 24px rgba(0,0,0,.28);
+}
+.store-addon-ico {
+  width: 54px; height: 54px; flex: 0 0 auto; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #223047, #141a24);
+  border: 1px solid rgba(255,255,255,.12); color: #c7d2e8;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+.store-addon-ico svg { width: 27px; height: 27px; }
+.store-addon-info { flex: 1; min-width: 220px; }
+.store-addon-name { font-weight: 800; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.store-addon-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 3px; }

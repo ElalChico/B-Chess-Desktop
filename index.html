@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261209s">
+  <link rel="stylesheet" href="css/app.css?v=20261209t">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
@@ -870,6 +870,17 @@
                     <button data-v="lite" type="button">Solo base</button>
                   </div>
                   <p id="engine-mode-info" class="text-info" style="margin-top:8px;font-size:12px;line-height:1.5;"></p>
+                  <div id="engine-complements-list" class="engine-complements-list hidden">
+                    <div class="engine-complements-title">Todo lo que trae Full — marca o desmarca lo que quieras</div>
+                    <label class="addon-row"><input type="checkbox" data-addon="cloud" checked> <span><strong>Lichess Cloud</strong> — evaluación en la nube del mejor movimiento</span></label>
+                    <label class="addon-row"><input type="checkbox" data-addon="tablebase" checked> <span><strong>Tablebase</strong> — finales perfectos de hasta 7 piezas</span></label>
+                    <label class="addon-row"><input type="checkbox" data-addon="openings" checked> <span><strong>Aperturas</strong> — nombres y estadísticas de apertura (ECO)</span></label>
+                    <label class="addon-row"><input type="checkbox" data-feature-check="tienda" checked> <span><strong>Tienda B-Chess</strong> — skins y extensiones oficiales</span></label>
+                    <label class="addon-row"><input type="checkbox" data-feature-check="multimedia" checked> <span><strong>Multimedia</strong> — radio y playlist de música</span></label>
+                    <label class="addon-row"><input type="checkbox" data-feature-check="transmitir" checked> <span><strong>Transmitir partida</strong> — emitir y seguir partidas en vivo</span></label>
+                    <label class="addon-row"><input type="checkbox" data-feature-check="chat" checked> <span><strong>Chat de partida</strong> — hablar durante la partida en pantalla completa</span></label>
+                  </div>
+                  <p id="engine-version-summary" class="engine-version-summary" role="status"></p>
                 </div>
 
                 <!-- ===== MÓDULOS / SKILLS (skins, fuentes, funciones extra) ===== -->
@@ -903,6 +914,17 @@
                     <input id="module-install-file" type="file" accept=".json,.bmod,application/json" class="hidden">
                   </div>
                   <p id="modules-status" class="modules-status" role="status"></p>
+
+                  <div id="store-reinstall-box" class="store-reinstall-box hidden">
+                    <div>
+                      <strong>Tienda desinstalada</strong>
+                      <span>Descarga <code>tienda-bchess.bmod.json</code> desde la carpeta <code>packages/</code> del repositorio en GitHub y cárgala aquí, o reinstálala directamente.</span>
+                    </div>
+                    <div class="store-reinstall-actions">
+                      <button id="btn-load-store-pkg" class="btn btn-small btn-primary" type="button">Cargar Tienda (.bmod.json)</button>
+                      <button id="btn-reinstall-store" class="btn btn-small btn-ghost" type="button">Reinstalar Tienda</button>
+                    </div>
+                  </div>
 
                   <h3 class="settings-card-title" style="margin-top:14px;">Biblioteca B-Chess</h3>
                   <div id="skills-library-list" class="modules-list skills-library-list"></div>
@@ -1634,8 +1656,6 @@
             </div>
             <div id="store-addons-list" class="modules-list" data-dev="store-addons-list"></div>
 
-            <button id="btn-store-back" class="btn btn-ghost btn-small" data-dev="btn-store-back" type="button">← Volver</button>
-
             <!-- Terminal propia de B-Chess: simula la instalación paquete a paquete -->
             <div id="store-terminal" class="store-terminal" hidden role="dialog" aria-label="Terminal de instalación de B-Chess">
               <div class="store-term-head">
@@ -2052,10 +2072,10 @@
   </div>
   <script src="js/firebase-config.js?v=20261209a"></script>
   <script src="js/skills-library.js?v=20261209b"></script>
-  <script src="js/modules.js?v=20261209c"></script>
+  <script src="js/modules.js?v=20261209d"></script>
   <script src="js/pieces.js?v=20261209a"></script>
   <script src="js/sounds.js?v=20261209a"></script>
-  <script src="js/engine.js?v=20261209c"></script>
+  <script src="js/engine.js?v=20261209d"></script>
   <script src="js/setup-mode.js?v=20261209d"></script>
   <script src="js/net.js?v=20261209a"></script>
   <script src="js/lan.js?v=20261209a"></script>
@@ -2076,7 +2096,7 @@
   <script src="js/tournament/tournament-ui.js?v=20261209c"></script>
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
-  <script src="js/app.js?v=20261209l"></script>
+  <script src="js/app.js?v=20261209m"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──

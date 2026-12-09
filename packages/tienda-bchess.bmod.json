@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "tienda-bchess",
+  "name": "Tienda B-Chess",
+  "version": "1.0.0",
+  "type": "feature",
+  "author": "B-Chess",
+  "description": "Reinstala la Tienda oficial dentro de la app (catálogo de skins y extensiones). Cárgalo desde Ajustes › Devs › Cargar Tienda.",
+  "minApp": "2.5.0",
+  "css": "/* Paquete oficial B-Chess: reactiva la Tienda integrada. */\n"
+}

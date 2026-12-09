@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "multimedia-bchess",
+  "name": "Multimedia",
+  "version": "1.0.0",
+  "type": "feature",
+  "author": "B-Chess",
+  "description": "Reinstala la pantalla Multimedia (radio en vivo y playlist) dentro de la app.",
+  "minApp": "2.5.0",
+  "css": "/* Paquete oficial B-Chess: reactiva Multimedia. */\n"
+}

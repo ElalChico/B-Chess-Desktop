@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "transmitir-bchess",
+  "name": "Transmitir partida",
+  "version": "1.0.0",
+  "type": "feature",
+  "author": "B-Chess",
+  "description": "Reinstala la transmisión de partidas en vivo dentro de la app.",
+  "minApp": "2.5.0",
+  "css": "/* Paquete oficial B-Chess: reactiva Transmitir partida. */\n"
+}

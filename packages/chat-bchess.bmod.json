@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "chat-bchess",
+  "name": "Chat de partida",
+  "version": "1.0.0",
+  "type": "feature",
+  "author": "B-Chess",
+  "description": "Reinstala el chat durante la partida (pantalla completa + tablero completo).",
+  "minApp": "2.5.0",
+  "css": "/* Paquete oficial B-Chess: reactiva el Chat de partida. */\n"
+}

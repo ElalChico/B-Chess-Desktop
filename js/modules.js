@@ -371,6 +371,15 @@ window.BCHESS_MODULES = (function () {
         reader.onload = function () {
           var res = installFromText(reader.result);
           setStatus(res.ok ? ('Módulo «' + res.module.name + '» instalado.' ) : (res.error || 'No se pudo instalar.'));
+          // Paquetes oficiales de funciones integradas (packages/ del repo):
+          // tienda-bchess, multimedia-bchess, transmitir-bchess, chat-bchess
+          // reactivan la función correspondiente de la app.
+          if (res.ok && res.module && /-bchess$/.test(String(res.module.id || '')) && window.BCHESS_FEATURES) {
+            var fid = String(res.module.id).replace(/-bchess$/, '');
+            if (window.BCHESS_FEATURES.set(fid, true) !== false) {
+              setStatus('Función «' + res.module.name + '» reinstalada en la app.');
+            }
+          }
         };
         reader.onerror = function () { setStatus('No se pudo leer el archivo.'); };
         reader.readAsText(f);

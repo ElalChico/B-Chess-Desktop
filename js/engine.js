@@ -68,6 +68,28 @@ window.BCHESS_ENGINE = (function () {
     return true;
   }
   function getEngineMode() { return ENGINE_MODE; }
+  // Complementos individuales dentro de Full (elegibles por el usuario):
+  // { cloud, tablebase, openings } — por defecto todos activos en Full.
+  var ENGINE_ADDONS_STORAGE_KEY = 'bchess-engine-addons';
+  function readEngineAddons() {
+    try {
+      var o = JSON.parse(localStorage.getItem(ENGINE_ADDONS_STORAGE_KEY) || '{}');
+      return {
+        cloud: o.cloud !== false,
+        tablebase: o.tablebase !== false,
+        openings: o.openings !== false
+      };
+    } catch (e) { return { cloud: true, tablebase: true, openings: true }; }
+  }
+  var ENGINE_ADDONS = readEngineAddons();
+  function addonEnabled(key) { return ENGINE_MODE !== 'lite' && ENGINE_ADDONS[key] !== false; }
+  function setEngineAddon(key, on) {
+    if (['cloud', 'tablebase', 'openings'].indexOf(key) === -1) return false;
+    ENGINE_ADDONS[key] = !!on;
+    try { localStorage.setItem(ENGINE_ADDONS_STORAGE_KEY, JSON.stringify(ENGINE_ADDONS)); } catch (e) {}
+    return true;
+  }
+  function getEngineAddons() { return Object.assign({}, ENGINE_ADDONS); }
   // -------------------------------------------
 
   // ---------------- worker singleton con peticiones numeradas ----------------
@@ -244,11 +266,12 @@ window.BCHESS_ENGINE = (function () {
   var EXPLORER = 'https://explorer.lichess.ovh';
   var TABLEBASE = 'https://tablebase.lichess.ovh/standard';
 
-  // Helper: devuelve null si el modo es 'lite'
-  function lichessOnly(fn) {
+  // Helper: devuelve null si el modo es 'lite' o si ese complemento
+  // concreto está desmarcado por el usuario dentro de Full.
+  function lichessOnly(fn, addonKey) {
     return function (fen, opts, timeoutMs) {
-      if (getEngineMode() === 'lite') {
-        log('Función Lichess bloqueada en modo lite');
+      if (getEngineMode() === 'lite' || (addonKey && !addonEnabled(addonKey))) {
+        log('Función Lichess bloqueada (modo lite o complemento desactivado)');
         return Promise.resolve(null);
       }
       return fn(fen, opts, timeoutMs);
@@ -287,7 +310,7 @@ window.BCHESS_ENGINE = (function () {
         knodes: data.knodes
       };
     });
-  });
+  }, 'cloud');
 
   var cloudBestMove = lichessOnly(function (fen) {
     return cloudEval(fen).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
@@ -307,7 +330,7 @@ window.BCHESS_ENGINE = (function () {
         total: (data.white || 0) + (data.draws || 0) + (data.black || 0)
       };
     });
-  });
+  }, 'openings');
 
   function pieceCount(fen) {
     var p = String(fen).split(' ')[0] || '';
@@ -322,7 +345,7 @@ window.BCHESS_ENGINE = (function () {
     if (pieceCount(fen) > 7) return Promise.resolve(null);
     var url = TABLEBASE + '?' + new URLSearchParams({ fen: fen });
     return fetchJson(url, null, 8000);
-  });
+  }, 'tablebase');
 
   function analyzePosition(fen, opts) {
     opts = opts || {};
@@ -421,6 +444,9 @@ window.BCHESS_ENGINE = (function () {
     analyzePosition: analyzePosition,
     // Control de modo
     setEngineMode: setEngineMode,
-    getEngineMode: getEngineMode
+    getEngineMode: getEngineMode,
+    setEngineAddon: setEngineAddon,
+    getEngineAddons: getEngineAddons,
+    addonEnabled: addonEnabled
   };
 })();
