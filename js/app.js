@@ -2388,14 +2388,16 @@
     var usText = usMs <= 0 ? '∞' : formatTime(usMs);
     var themText = themMs <= 0 ? '∞' : formatTime(themMs);
 
-    // Solo actualizar textContent si cambió el segundo
+    // Solo actualizar textContent si cambió el segundo. data-len marca
+    // la longitud del texto para que el CSS reduzca la fuente si los
+    // números son largos (100:00, 1000:00…) y el fondo nunca quede corto.
     if (usSec !== clockCache.lastSecondUs || clockCache.usText !== usText) {
-      if (usEl) usEl.textContent = usText;
+      if (usEl) { usEl.textContent = usText; usEl.setAttribute('data-len', String(usText.length)); }
       clockCache.usText = usText;
       clockCache.lastSecondUs = usSec;
     }
     if (themSec !== clockCache.lastSecondThem || clockCache.themText !== themText) {
-      if (themEl) themEl.textContent = themText;
+      if (themEl) { themEl.textContent = themText; themEl.setAttribute('data-len', String(themText.length)); }
       clockCache.themText = themText;
       clockCache.lastSecondThem = themSec;
     }

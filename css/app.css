@@ -2586,7 +2586,7 @@ body.fullscreen .side-rail { display: flex !important; }
 
 body.fullscreen #top-bar { display: none; }
 body.fullscreen #screens { padding: 0; margin-left: 60px; }
-body.fullscreen #screen-game.active { margin: 0 auto 0 60px; padding: 6px; height: 100%; }
+body.fullscreen #screen-game.active { margin: 0 auto; padding: 6px; height: 100%; }
 body.fullscreen .game-wrap { height: 100%; gap: 8px; }
 body.fullscreen .game-main { width: min(100%, calc(100dvh - 148px)); justify-content: center; }
 body.fullscreen .board-frame { /* hereda height:100% + aspect-ratio ? cuadrado perfecto */ }
@@ -6741,4 +6741,97 @@ body.fullscreen .side-rail { padding-top: 10px; }
   display: inline-block; font-size: 12px; font-weight: 700;
   border: 1px solid rgba(255,255,255,.22); background: #17191e; color: var(--text);
   border-radius: 999px; padding: 7px 16px;
+}
+
+/* ===== Partida: reloj que siempre cabe en su fondo =====
+   La fuente se reduce según la longitud del texto (data-len, puesto
+   por updateClockDisplay): 10:00 se ve grande; 100:00, 1000:00…
+   se encogen para que el fondo (verde/gris/rojo) nunca quede fuera
+   de los números. El ancho es por contenido, nunca forzado. */
+.clock { --clock-base: 24px; --clock-scale: 1; font-size: calc(var(--clock-base) * var(--clock-scale)); }
+.clock[data-len="5"] { --clock-scale: .95; }
+.clock[data-len="6"] { --clock-scale: .83; }
+.clock[data-len="7"] { --clock-scale: .73; }
+.clock[data-len="8"] { --clock-scale: .65; }
+.clock[data-len="9"] { --clock-scale: .57; }
+.clock[data-len="10"] { --clock-scale: .5; }
+.clock[data-len="11"] { --clock-scale: .45; }
+.clock[data-len="12"] { --clock-scale: .41; }
+.clock[data-len="13"], .clock[data-len="14"], .clock[data-len="15"] { --clock-scale: .36; }
+
+/* ===== "Tablero completo" SOLO aparece tras pulsar Pantalla completa =====
+   (instrucción global, todos los dispositivos). Sin pantalla
+   completa el botón ni se renderiza en las acciones. */
+#btn-full-board { display: none !important; }
+body.fullscreen #btn-full-board { display: inline-flex !important; }
+
+/* Los botones de pantalla completa / tablero completo ocupan toda la
+   fila del panel: su texto ya no se corta a la derecha. */
+.game-actions #btn-fullscreen-game,
+.game-actions #btn-full-board { grid-column: 1 / -1; }
+body.fullscreen #btn-full-board { grid-column: 1 / -1; }
+
+/* ===== Tablero completo: relojes flotantes que crecen con los números ===== */
+body.fullscreen.full-board .player-bar#card-them,
+body.fullscreen.full-board .player-bar#card-us {
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: min(250px, 36vw);
+}
+body.fullscreen.full-board .player-bar .clock-stack { width: auto; align-items: center; }
+body.fullscreen.full-board .player-bar .clock {
+  --clock-base: 34px;
+  font-size: calc(var(--clock-base) * var(--clock-scale)) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 10px 16px 10px 32px !important;
+  justify-self: center;
+}
+body.fullscreen.full-board .player-bar .player-name { max-width: 190px; }
+
+/* ===== Tablet horizontal (partida): nombres a la izquierda, tablero centrado =====
+   En landscape táctil la columna de nombres/relojes va a la izquierda
+   del tablero (como en tablero completo) y el tablero ocupa el centro
+   con el máximo tamaño que deja el alto. Vale para el modo normal y
+   para pantalla completa (sin tablero completo). En vertical los
+   nombres siguen arriba/abajo y el tablero queda centrado. */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #screen-game.active .game-main {
+    display: grid !important;
+    grid-template-columns: 176px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 10px;
+    width: 100% !important;
+    max-width: none;
+    margin: 0 auto;
+    height: 100%;
+  }
+  #screen-game.active #card-them { grid-column: 1; grid-row: 1; order: initial; }
+  #screen-game.active #card-us { grid-column: 1; grid-row: 2; order: initial; }
+  #screen-game.active .board-column {
+    grid-column: 2; grid-row: 1 / span 2;
+    order: initial; height: 100%; min-height: 0;
+    justify-content: center; align-items: center;
+  }
+  #screen-game.active .player-bar {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; width: 176px !important; max-width: 176px; min-width: 0;
+    height: auto; min-height: 0;
+    padding: 14px 10px; text-align: center;
+    box-sizing: border-box; overflow: hidden;
+    position: relative; z-index: 3;
+  }
+  #screen-game.active .player-bar .player-info { text-align: center; }
+  #screen-game.active .player-bar .player-name-line { justify-content: center; }
+  #screen-game.active .player-bar .avatar { width: 50px; height: 50px; }
+  #screen-game.active .player-bar .clock-stack { margin: 0; align-items: center; }
+  #screen-game.active .player-bar .clock {
+    --clock-base: 27px;
+    margin: 0; min-width: 0; width: auto;
+    padding: 8px 14px 8px 30px;
+  }
+  body.fullscreen #screen-game.active .game-main { width: 100% !important; margin: 0 auto; }
 }
