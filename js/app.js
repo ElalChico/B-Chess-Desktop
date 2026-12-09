@@ -416,14 +416,7 @@
         }
         break;
       case 'cancel-premove':
-        if (S.premoveQueue.length > 0 || S.selected !== null) {
-          S.premoveQueue = [];
-          S.selected = null;
-          S.legalTargets = [];
-          clearPremoveMarksDom();
-          renderBoard();
-          if (window.showToast) window.showToast('Premove cancelado');
-        }
+        cancelPremove(false);
         break;
       case 'flip-board':
         S.orientation = S.orientation === 'w' ? 'b' : 'w';
@@ -1702,7 +1695,7 @@
       box.classList.remove('saved', 'skipped', 'decided');
       box.classList.add('collapsed');
     }
-    if (addBtn) { addBtn.setAttribute('aria-expanded', 'false'); addBtn.removeAttribute('disabled'); }
+    if (addBtn) { addBtn.setAttribute('aria-expanded', 'false'); addBtn.removeAttribute('disabled'); addBtn.classList.toggle('hidden', !saveDefault); }
 
     // Aviso segun el modo: el ELO solo existe en partidas contra la IA
     if (warning && warningText) {
@@ -1807,7 +1800,7 @@
       }
       if (switchRow) switchRow.classList.remove('hidden');
       if (switchBtn) { switchBtn.classList.remove('on'); switchBtn.setAttribute('aria-checked', 'false'); }
-      if (addBtnDone) { addBtnDone.setAttribute('disabled', 'disabled'); addBtnDone.setAttribute('aria-expanded', 'false'); }
+      if (addBtnDone) { addBtnDone.setAttribute('disabled', 'disabled'); addBtnDone.setAttribute('aria-expanded', 'false'); addBtnDone.classList.add('hidden'); }
       return;
     }
 
@@ -1873,7 +1866,7 @@
       if (!S.pendingGameResult) return;
       if (box) box.classList.remove('collapsed', 'skipped', 'decided', 'saved');
       var addBtnOn = $('#btn-end-add-comment');
-      if (addBtnOn) { addBtnOn.removeAttribute('disabled'); addBtnOn.setAttribute('aria-expanded', 'true'); }
+      if (addBtnOn) { addBtnOn.removeAttribute('disabled'); addBtnOn.setAttribute('aria-expanded', 'true'); addBtnOn.classList.remove('hidden'); }
       var warnOn = $('#sgp-warning');
       if (warnOn && (S.mode === 'ai' || S.mode === 'online')) warnOn.classList.remove('hidden');
       if (textarea) { textarea.classList.remove('hidden'); textarea.removeAttribute('readonly'); textarea.focus(); }
@@ -2746,10 +2739,16 @@
         mateAlert.classList.remove('hidden');
         var isWin = winner === S.localColor;
         mateAlert.innerHTML = ''; // reiniciar
+        var loserColor = isWin ? (S.localColor === 'w' ? 'b' : 'w') : S.localColor;
+        var kingUrl = pieceUrl(loserColor, 'k');
+        var trophySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
         mateAlert.innerHTML =
           '<div class="mt-root">' +
-            '<div class="mt-scene"><span class="mt-ring' + (isWin ? ' win' : '') + '"></span><span class="mt-k' + (isWin ? ' win' : '') + '">N</span></div>' +
-            '<div class="mt-floor"></div>' +
+            '<div class="mt-left"><div class="mt-scene">' +
+              (isWin ? '<span class="mt-trophy">' + trophySvg + '</span>' : '') +
+              '<img class="mt-k' + (isWin ? ' win' : '') + '" src="' + kingUrl + '" alt="Rey ' + (isWin ? 'celebrando' : 'caído') + '">' +
+              '<span class="mt-ring' + (isWin ? ' win' : '') + '"></span>' +
+            '</div><div class="mt-floor"></div></div>' +
             '<div class="mt-t">' +
               '<b class="' + (isWin ? 'win' : '') + '">' + (isWin ? 'JAQUE MATE — VICTORIA' : 'JAQUE MATE — PARTIDA PERDIDA') + '</b>' +
               '<small>mate en la jugada ' + Math.ceil(S.game.history().length / 2) + ' · vs ' + oppName + '</small>' +
@@ -2770,6 +2769,23 @@
       $('#end-modal').classList.add('show');
     }, 700);
     updateStatusLine();
+  }
+
+  // «Más opciones» del modal final: ritmo de reloj (para la siguiente
+  // partida) y, solo vs IA, poder del motor. Se sincroniza con los
+  // mismos ajustes de la configuración de partida.
+  function syncEndMoreOptions() {
+    var isAI = S.mode === 'ai';
+    var powerRow = $('#end-power-row');
+    if (powerRow) powerRow.classList.toggle('hidden', !isAI);
+    var cur = isAI ? S.settings.clockAI : S.settings.clockOnline;
+    document.querySelectorAll('[data-end-time]').forEach(function (b) {
+      b.classList.toggle('selected', b.getAttribute('data-end-time') === cur);
+    });
+    var slider = $('#end-ai-power'), lbl = $('#end-power-label');
+    var d = Math.max(1, Math.min(10, parseInt(S.settings.difficulty, 10) || 5));
+    if (slider) slider.value = String(d);
+    if (lbl) lbl.textContent = '· Nivel ' + d + ' — ' + difficultyLabel(d);
   }
 
   function refreshEndModalForOnline() {
@@ -2837,6 +2853,7 @@
       nextBtn.classList.add('hidden');
       if (banner) banner.classList.add('hidden');
     }
+    syncEndMoreOptions();
   }
 
   function replayCurrentGame() {
@@ -4042,6 +4059,16 @@
 
   function storeEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  // Icono por tipo de paquete (estilo tienda de apps, trazo Lucide).
+  var STORE_TYPE_ICON_BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+  var STORE_TYPE_ICONS = {
+    skin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor"/><path d="M12 22a2.5 2.5 0 0 1 2.5-2.5H17a4.5 4.5 0 0 0 4.5-4.5c0-3.6-4.3-6-9.5-6S2.5 11.4 2.5 15c0 2.5 2 4.5 4.5 4.5h2A2.5 2.5 0 0 1 12 22z"/></svg>',
+    feature: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    font: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>',
+    pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'
+  };
+
   // Terminal propia de B-Chess al instalar: simula un gestor de paquetes
   // tipo Linux (comando, verificación, instalación) y ejecuta la acción
   // real a mitad de la secuencia. Al terminar se cierra sola y la
@@ -4203,7 +4230,7 @@
         availBox.innerHTML = visible.map(function (m) {
           var isInstalled = !!installedIds[m.id];
           return '<article class="store-card" data-store-available="' + storeEsc(m.id) + '">' +
-            '<div class="store-card-top"><div class="store-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>' +
+            '<div class="store-card-top"><div class="store-card-ico" aria-hidden="true">' + (STORE_TYPE_ICONS[m.type] || STORE_TYPE_ICON_BAG) + '</div>' +
             '<div><div class="store-card-name">' + storeEsc(m.name) + '</div>' +
             '<div class="store-card-meta">' + storeEsc(m.type || 'extensión') + ' · v' + storeEsc(m.version || '1.0.0') + (m.author ? ' · ' + storeEsc(m.author) : '') + '</div></div></div>' +
             (m.description ? '<p class="store-card-desc">' + storeEsc(m.description) + '</p>' : '<p class="store-card-desc"></p>') +
@@ -6114,9 +6141,27 @@
       var em = $('#end-modal');
       if (em) em.classList.remove('show');
     }
+    function exitAnalysisFocus(backToModal) {
+      document.body.classList.remove('analysis-focus');
+      var bar = $('#analysis-focus-bar');
+      if (bar) bar.classList.add('hidden');
+      var panel = $('#analysis-panel');
+      if (panel) panel.open = false;
+      if (backToModal) {
+        var em = $('#end-modal');
+        if (em) em.classList.add('show');
+      }
+    }
     function openAnalysisTab(tabId) {
       hideEndModal();
       setScreen('game');
+      document.body.classList.add('analysis-focus');
+      var bar = $('#analysis-focus-bar');
+      if (bar) {
+        bar.classList.remove('hidden');
+        var ft = $('#analysis-focus-title');
+        if (ft) ft.textContent = tabId === 'opening' ? 'Aperturas jugadas' : 'Evaluación y mejor jugada';
+      }
       var panel = $('#analysis-panel');
       if (panel) { panel.open = true; panel.scrollIntoView({ block: 'nearest' }); }
       var tab = document.querySelector('[data-analysis="' + tabId + '"]');
@@ -6151,6 +6196,46 @@
         } else if (window.showToast) window.showToast('PGN: ' + pgn.slice(0, 80));
       } catch (e) {}
     });
+
+    // Modo foco de análisis: volver al resultado o a configurar partida
+    var focusBackBtn = $('#btn-analysis-focus-back');
+    if (focusBackBtn && !focusBackBtn.dataset.bound) {
+      focusBackBtn.dataset.bound = '1';
+      focusBackBtn.addEventListener('click', function () { exitAnalysisFocus(true); });
+    }
+    var focusConfigBtn = $('#btn-analysis-focus-config');
+    if (focusConfigBtn && !focusConfigBtn.dataset.bound) {
+      focusConfigBtn.dataset.bound = '1';
+      focusConfigBtn.addEventListener('click', function () {
+        exitAnalysisFocus(false);
+        hideEndModal();
+        if (S.mode === 'online') setScreen('online'); else setScreen('setup');
+      });
+    }
+    // «Más opciones»: tiempo (siguiente partida) y poder de la IA
+    document.querySelectorAll('[data-end-time]').forEach(function (chip) {
+      if (chip.dataset.bound) return;
+      chip.dataset.bound = '1';
+      chip.addEventListener('click', function () {
+        var v = chip.getAttribute('data-end-time');
+        if (S.mode === 'ai') { S.settings.clockAI = v; syncClockSelect('ai', v); }
+        else { S.settings.clockOnline = v; syncClockSelect('online', v); }
+        saveSettings();
+        syncEndMoreOptions();
+        showToast('Tiempo para la siguiente partida: ' + chip.textContent.trim());
+      });
+    });
+    var endPower = $('#end-ai-power');
+    if (endPower && !endPower.dataset.bound) {
+      endPower.dataset.bound = '1';
+      endPower.addEventListener('input', function () {
+        S.settings.difficulty = parseInt(endPower.value, 10) || 5;
+        saveSettings();
+        var lbl = $('#end-power-label');
+        if (lbl) lbl.textContent = '· Nivel ' + S.settings.difficulty + ' — ' + difficultyLabel(S.settings.difficulty);
+        try { renderSetupDifficulty(); } catch (e) {}
+      });
+    }
 
     var btnSetupBroadcast = $('#btn-setup-broadcast');
     if (btnSetupBroadcast) btnSetupBroadcast.addEventListener('click', function () {
@@ -7089,9 +7174,12 @@
   }
   window.addEventListener('blur', function () {
     try {
+      var wasDragging = !!(drag && drag.active);
       if (drag && drag.ghost) { drag.ghost.remove(); drag.ghost = null; }
       drag.active = false;
       document.querySelectorAll('.square.drag-source').forEach(function (c) { c.classList.remove('drag-source'); });
+      clearDragTargetHighlight();
+      if (wasDragging) cancelPremove(true);
     } catch (e) {}
   });
   document.addEventListener('visibilitychange', function () {
@@ -7103,20 +7191,49 @@
     }
   });
 
-  // Cancelar premoves con clic fuera del tablero: la cola y TODAS sus marcas
-  // desaparecen y la posición vuelve a verse normal.
-  document.addEventListener('pointerdown', function (e) {
-    var inPremoveContext = S.premoveQueue.length > 0 || (!isLocalTurn() && S.selected !== null);
-    if (!inPremoveContext) return;
-    var board = $('#board');
-    if (board && board.contains(e.target)) return;
+  // Cancelación central de premoves: limpia cola, construcción,
+  // selección, marcas, indicador y cualquier arrastre colgado, y
+  // fuerza un repintado completo para que la posición real vuelva
+  // al instante (sin piezas montadas ni fantasmas).
+  function cancelPremove(silent) {
+    var had = S.premoveQueue.length > 0 || S.selected !== null;
+    try {
+      if (typeof drag !== 'undefined' && drag) {
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+        if (drag.ghost) { drag.ghost.remove(); drag.ghost = null; }
+        if (drag.sourceEl) { drag.sourceEl.classList.remove('drag-source'); drag.sourceEl = null; }
+        drag.active = false;
+        drag.pointerId = null;
+      }
+    } catch (e) {}
+    try { clearDragTargetHighlight(); } catch (e) {}
     S.premoveQueue = [];
     S.selected = null;
     S.legalTargets = [];
     clearPremoveMarksDom();
+    try {
+      renderCache.premoveSig = '__force_cancel__';
+      renderCache.fenKey = '__force_cancel__';
+    } catch (e) {}
     renderBoard();
-    if (window.showToast && S.settings.premove) window.showToast('Premove cancelado');
-  }, true);
+    if (had && !silent && S.settings.premove) showToast('Premove cancelado');
+    return had;
+  }
+
+  // Cancelar premoves al tocar fuera del tablero: primero en
+  // pointerdown (instantáneo) y, por si el WebView se lo traga, de
+  // respaldo en click. Idempotente: la segunda vez no hace nada.
+  function premoveOutsideHandler(e) {
+    var inPremoveContext = S.premoveQueue.length > 0 || (!isLocalTurn() && S.selected !== null);
+    if (!inPremoveContext) return;
+    var board = $('#board');
+    if (board && board.contains(e.target)) return;
+    cancelPremove(false);
+  }
+  window.addEventListener('pointerdown', premoveOutsideHandler, true);
+  document.addEventListener('click', premoveOutsideHandler, true);
 
   function renderBoard() {
     var board = $('#board');
@@ -7314,14 +7431,7 @@
       e.stopPropagation();
       
       // Si hay premoves, cancelarlos
-      if (S.premoveQueue.length > 0 || S.selected !== null) {
-        S.premoveQueue = [];
-        S.selected = null;
-        S.legalTargets = [];
-        clearPremoveMarksDom();
-        renderBoard();
-        if (window.showToast && S.settings.premove) window.showToast('Premove cancelado');
-      }
+      if (S.premoveQueue.length > 0 || S.selected !== null) cancelPremove(false);
       
       // Mostrar menú contextual de herramientas en el tablero
       showBoardContextMenu(e.clientX, e.clientY);
@@ -7331,14 +7441,7 @@
     var cell = e.target.closest ? e.target.closest('.square') : null;
     if (!cell) {
       // Clic fuera del tablero: cancelar TODA la cola de premove y sus marcas
-      if (S.premoveQueue.length > 0 || S.selected !== null) {
-        S.premoveQueue = [];
-        S.selected = null;
-        S.legalTargets = [];
-        clearPremoveMarksDom();
-        renderBoard();
-        if (window.showToast && S.settings.premove) window.showToast('Premove cancelado');
-      }
+      if (S.premoveQueue.length > 0 || S.selected !== null) cancelPremove(false);
       return;
     }
     var sq = parseInt(cell.dataset.square, 10);
@@ -7487,6 +7590,8 @@
     ghost.alt = '';
     ghost.style.width = (size * 0.92) + 'px';
     ghost.style.height = (size * 0.92) + 'px';
+    drag.ghostW = size * 0.92;
+    drag.ghostH = size * 0.92;
     // Usar position: fixed + transform para movimiento fluido sin layout
     document.body.appendChild(ghost);
     drag.ghost = ghost;
@@ -7505,12 +7610,61 @@
     drag.ghost.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)';
   }
 
+  function clearDragTargetHighlight() {
+    try {
+      document.querySelectorAll('.square.drag-target').forEach(function (c) { c.classList.remove('drag-target'); });
+    } catch (e) {}
+  }
+
+  // Destino por MAYORÍA DE SOLAPE: se elige la casilla que más parte de
+  // la pieza arrastrada cubre (no hace falta soltar justo en el centro).
+  // Con el puntero dentro del tablero manda la casilla con más solape;
+  // fuera del tablero solo se acepta si más de la mitad de la pieza
+  // sigue sobre una casilla del borde.
+  function dragTargetSquare(clientX, clientY, rect) {
+    if (!rect || rect.width <= 0) return null;
+    var size = rect.width / 8;
+    var gw = drag.ghostW || size * 0.92, gh = drag.ghostH || gw;
+    var gx1 = clientX - gw / 2, gy1 = clientY - gh / 2;
+    var gx2 = gx1 + gw, gy2 = gy1 + gh;
+    var px = clientX - rect.left, py = clientY - rect.top;
+    var inside = px >= 0 && py >= 0 && px <= rect.width && py <= rect.height;
+    var c1 = Math.max(0, Math.floor((gx1 - rect.left) / size));
+    var c2 = Math.min(7, Math.floor(((gx2 - 0.01) - rect.left) / size));
+    var r1 = Math.max(0, Math.floor((gy1 - rect.top) / size));
+    var r2 = Math.min(7, Math.floor(((gy2 - 0.01) - rect.top) / size));
+    var best = null, bestArea = 0;
+    for (var r = r1; r <= r2; r++) {
+      for (var c = c1; c <= c2; c++) {
+        var sx1 = rect.left + c * size, sy1 = rect.top + r * size;
+        var ix = Math.max(0, Math.min(gx2, sx1 + size) - Math.max(gx1, sx1));
+        var iy = Math.max(0, Math.min(gy2, sy1 + size) - Math.max(gy1, sy1));
+        var area = ix * iy;
+        if (area > bestArea) { bestArea = area; best = { row: r, col: c }; }
+      }
+    }
+    if (!best) return null;
+    if (!inside && bestArea < gw * gh * 0.5) return null;
+    return displayToSquare(best.row, best.col);
+  }
+
+  function updateDragTargetHighlight(clientX, clientY) {
+    var board = $('#board');
+    var rect = drag.boardRect || (board ? board.getBoundingClientRect() : null);
+    var sq = dragTargetSquare(clientX, clientY, rect);
+    clearDragTargetHighlight();
+    if (sq === null || sq === undefined || !board) return;
+    var cell = board.querySelector('.square[data-square="' + sq + '"]');
+    if (cell) cell.classList.add('drag-target');
+  }
+
   function onDragMove(e) {
     if (!drag.active) return;
     // Si ya no hay botón presionado (se perdió el pointerup), soltar la pieza.
     if (e.pointerType === 'mouse' && e.buttons === 0) { onDragEnd(e); return; }
     // Movimiento directo sin rAF coalescing = 0 latencia percibida
     moveGhost(e.clientX, e.clientY);
+    updateDragTargetHighlight(e.clientX, e.clientY);
     e.preventDefault(); // evita scroll/selección
   }
 
@@ -7525,22 +7679,20 @@
       } catch (err) {}
       drag.sourceEl.classList.remove('drag-source'); drag.sourceEl = null;
     }
+    clearDragTargetHighlight();
     if (!drag.active) return;
     drag.active = false;
     drag.pointerId = null;
-    if (e && e.type === 'pointercancel') { renderBoard(); return; }
+    if (e && e.type === 'pointercancel') { cancelPremove(true); return; }
 
     var board = $('#board');
-    var rect = drag.boardRect || (board ? board.getBoundingClientRect() : null);
+    // Rectángulo FRESCO al soltar: el cacheado al empezar puede haber
+    // quedado desfasado si el tablero se movió durante el gesto.
+    var rect = board ? board.getBoundingClientRect() : drag.boardRect;
     drag.boardRect = null;
     if (!board || !rect) { renderBoard(); return; }
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
-    if (x < 0 || y < 0 || x > rect.width || y > rect.height) { renderBoard(); return; }
-
-    var size = rect.width / 8;
-    var displayCol = Math.floor(x / size);
-    var displayRow = Math.floor(y / size);
-    var target = displayToSquare(displayRow, displayCol);
+    var target = dragTargetSquare(e.clientX, e.clientY, rect);
+    if (target === null || target === undefined) { renderBoard(); return; }
 
     // Modo explorar: soltar en una casilla legal mueve la pieza de la línea
     if (S.explore && S.explore.active) {

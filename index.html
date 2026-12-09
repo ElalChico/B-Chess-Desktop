@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261209p">
+  <link rel="stylesheet" href="css/app.css?v=20261209r">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
@@ -1034,6 +1034,11 @@
               </button>
             </div>
             <aside class="game-panel" id="game-panel" data-dev="game-panel">
+              <div id="analysis-focus-bar" class="analysis-focus-bar hidden" data-dev="analysis-focus-bar">
+                <button id="btn-analysis-focus-back" class="btn btn-small btn-primary" type="button" data-dev="btn-analysis-focus-back">← Volver al resultado</button>
+                <span id="analysis-focus-title" class="analysis-focus-title">Análisis</span>
+                <button id="btn-analysis-focus-config" class="btn btn-small btn-ghost" type="button" data-dev="btn-analysis-focus-config">Configurar partida</button>
+              </div>
               <div class="panel-header">
                 <h3 id="game-title" data-dev="game-title">Partida</h3>
                 <div class="panel-header-right">
@@ -1229,20 +1234,31 @@
                 <details class="end-more-menu" id="end-more-menu" data-dev="end-more-menu">
                   <summary>Más opciones</summary>
                   <div class="end-more-body">
-                <button class="end-option" id="btn-replay-pgn" data-dev="btn-replay-pgn">
-                  <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-                  <span class="end-option-text">
-                    <span class="end-option-title">Reproducir PGN</span>
-                    <span class="end-option-sub">Ver la partida completa</span>
-                  </span>
-                </button>
-                <button class="end-option" id="btn-back-room" data-dev="btn-back-room">
-                  <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  <span class="end-option-text">
-                    <span class="end-option-title" id="btn-back-room-title">Volver a la sala</span>
-                    <span class="end-option-sub" id="btn-back-room-sub">Continuar en el lobby del rival</span>
-                  </span>
-                </button>
+                    <div class="end-more-row">
+                      <span class="end-more-label">Tiempo para la siguiente partida</span>
+                      <div class="end-time-chips" id="end-time-chips" role="group" aria-label="Ritmo de reloj">
+                        <button type="button" data-end-time="0+0">Sin límite</button>
+                        <button type="button" data-end-time="60+0">1+0</button>
+                        <button type="button" data-end-time="120+2">2+1</button>
+                        <button type="button" data-end-time="180+2">3+2</button>
+                        <button type="button" data-end-time="300+0">5+0</button>
+                        <button type="button" data-end-time="600+0">10+0</button>
+                        <button type="button" data-end-time="900+10">15+10</button>
+                        <button type="button" data-end-time="1800+0">30+0</button>
+                      </div>
+                    </div>
+                    <div class="end-more-row" id="end-power-row">
+                      <span class="end-more-label">Poder de la IA <strong id="end-power-label"></strong></span>
+                      <input type="range" id="end-ai-power" min="1" max="10" step="1" value="5" aria-label="Poder de la IA">
+                      <div class="end-power-scale"><span>1 · Fácil</span><span>10 · Máxima</span></div>
+                    </div>
+                    <button class="end-option end-more-backroom" id="btn-back-room" data-dev="btn-back-room">
+                      <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <span class="end-option-text">
+                        <span class="end-option-title" id="btn-back-room-title">Volver a la sala</span>
+                        <span class="end-option-sub" id="btn-back-room-sub">Continuar en el lobby del rival</span>
+                      </span>
+                    </button>
                   </div>
                 </details>
               </div>
@@ -1581,7 +1597,10 @@
         <section id="screen-store" class="screen" data-dev="screen-store">
           <div class="store-shell">
             <header class="store-head">
-              <h2 class="screen-title" data-dev="store-title">Tienda</h2>
+              <div>
+                <h2 class="screen-title" data-dev="store-title">Tienda</h2>
+                <p class="store-subtitle">Skins, funciones y complementos oficiales para B-Chess</p>
+              </div>
               <div id="store-featured" class="store-featured" data-dev="store-featured"></div>
             </header>
 
@@ -2057,7 +2076,7 @@
   <script src="js/tournament/tournament-ui.js?v=20261209c"></script>
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
-  <script src="js/app.js?v=20261209k"></script>
+  <script src="js/app.js?v=20261209l"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──

@@ -6835,3 +6835,198 @@ body.fullscreen.full-board .player-bar .player-name { max-width: 190px; }
   }
   body.fullscreen #screen-game.active .game-main { width: 100% !important; margin: 0 auto; }
 }
+
+/* ===== Arrastre: casilla destino resaltada durante el gesto ===== */
+.square.drag-target { box-shadow: inset 0 0 0 3px rgba(232,229,223,.7); }
+
+/* ===== Tablet horizontal: barras de jugador a ras de columna (sin huecos) ===== */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #screen-game.active #card-them { align-self: start; }
+  #screen-game.active #card-us { align-self: end; }
+}
+
+/* ===== Modal final: gradiente por resultado (oscuro y sobrio) ===== */
+.modal-content.end-modal.outcome-win { background: linear-gradient(160deg, #122019 0%, #0b100d 52%, #070908 100%) !important; }
+.modal-content.end-modal.outcome-loss { background: linear-gradient(160deg, #211114 0%, #120b0d 52%, #090708 100%) !important; }
+.modal-content.end-modal.outcome-draw { background: linear-gradient(160deg, #1c1a13 0%, #11100c 52%, #080807 100%) !important; }
+.end-modal.outcome-win #end-title { color: #8fd0a0 !important; }
+.end-modal.outcome-loss #end-title { color: #f0927f !important; }
+.end-modal.outcome-draw #end-title { color: #c9a94e !important; }
+
+/* ===== Mate: animación a la izquierda, textos a la derecha =====
+   Perder: el rey real cae tumbado. Ganar: el rey celebra con trofeo. */
+.end-mate-alert { max-width: none; background: transparent; padding: 4px 2px 8px; }
+.end-mate-alert .mt-root { display: flex; align-items: center; gap: 18px; width: 100%; }
+.end-mate-alert .mt-left { flex: 0 0 132px; display: flex; flex-direction: column; align-items: center; }
+.end-mate-alert .mt-scene { width: 132px; height: 104px; }
+.end-mate-alert .mt-k { width: 78px; height: 78px; object-fit: contain; display: block; animation-name: mt-fall-img; }
+.end-mate-alert .mt-k.win { animation-name: mt-celebrate; }
+@keyframes mt-fall-img {
+  0% { transform: rotate(0); filter: none; }
+  10% { transform: rotate(-4deg); }
+  20% { transform: rotate(4deg); }
+  30% { transform: rotate(-3deg); }
+  46% { transform: rotate(76deg) translateX(7px); }
+  56% { transform: rotate(69deg) translateX(7px); }
+  68% { transform: rotate(78deg) translateX(7px); }
+  100% { transform: rotate(77deg) translateX(7px); filter: grayscale(.35) brightness(.85); }
+}
+@keyframes mt-celebrate {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-10px) rotate(-4deg); }
+  55% { transform: translateY(0) rotate(3deg); }
+  75% { transform: translateY(-6px) rotate(-2deg); }
+}
+.end-mate-alert .mt-trophy {
+  position: absolute; top: 0; right: 14px; width: 34px; height: 34px;
+  color: #c9a94e; z-index: 3;
+  animation: mt-trophy 1.6s ease-in-out 2;
+}
+.end-mate-alert .mt-trophy svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+@keyframes mt-trophy {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-7px) rotate(5deg); }
+}
+.end-mate-alert .mt-t { text-align: left; flex: 1; min-width: 0; }
+.end-mate-alert .mt-t b { text-align: left; }
+@media (prefers-reduced-motion: reduce) {
+  .end-mate-alert .mt-k.win { transform: none !important; }
+  .end-mate-alert .mt-trophy { animation: none !important; }
+}
+@media (max-width: 560px) {
+  .end-mate-alert .mt-root { gap: 12px; }
+  .end-mate-alert .mt-left { flex-basis: 104px; }
+  .end-mate-alert .mt-scene { width: 104px; height: 88px; }
+  .end-mate-alert .mt-k { width: 62px; height: 62px; }
+}
+
+/* ===== Análisis: menú compacto en el modal ===== */
+.end-analysis-body { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.end-analysis-btn { padding: 8px 10px !important; font-size: 12.5px !important; }
+
+/* ===== Análisis en foco (desde el modal final): solo tablero, historial y esa función ===== */
+.analysis-focus-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 10px; margin-bottom: 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: #14171c;
+}
+.analysis-focus-bar.hidden { display: none !important; }
+.analysis-focus-title { flex: 1; text-align: center; font-weight: 700; font-size: 13px; color: var(--text); }
+body.analysis-focus #side-rail.side-rail { display: none !important; width: 0 !important; min-width: 0 !important; max-width: 0 !important; }
+#btn-end-add-comment.hidden { display: none !important; }
+body.analysis-focus #screens { margin-left: 0 !important; }
+body.analysis-focus .media-mini-bar { display: none !important; }
+body.analysis-focus #screen-game .player-bar { display: none !important; }
+body.analysis-focus .game-panel > *:not(#analysis-focus-bar):not(.move-list):not(#analysis-panel) { display: none !important; }
+body.analysis-focus .analysis-tabs { display: none !important; }
+body.analysis-focus .analysis-body { max-height: 46dvh; overflow-y: auto; }
+
+/* ===== Más opciones del modal final: tiempo y poder de la IA ===== */
+.end-more-row { margin: 0 0 12px; }
+.end-more-label {
+  display: block; font-size: 11px; font-weight: 800; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+}
+.end-more-label strong { color: var(--text); text-transform: none; letter-spacing: 0; }
+.end-time-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.end-time-chips button {
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04);
+  color: var(--text); border-radius: 999px; padding: 7px 12px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: var(--font-body);
+}
+.end-time-chips button:hover { border-color: rgba(255,255,255,.35); }
+.end-time-chips button.selected { background: #2e4a3a; border-color: #5f8f6e; color: #dff3e4; }
+#end-ai-power { width: 100%; height: 28px; accent-color: #6fae8f; }
+.end-power-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 2px; }
+#end-power-row.hidden { display: none !important; }
+.end-more-backroom { margin-top: 2px; }
+
+/* ===== Tienda profesional futurista (sin neón ni brillos) =====
+   Fondo con gradiente azul pizarra, tarjetas sobrias con luz superior,
+   buscador fijo y barra superior fina y casi transparente en Tienda. */
+body:has(#screen-store.active) #top-bar {
+  padding-top: 4px !important; padding-bottom: 4px !important;
+  background: rgba(9,11,15,.58) !important;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255,255,255,.07) !important;
+}
+#screen-store.active {
+  background:
+    radial-gradient(900px 520px at 85% -10%, rgba(84,110,190,.20), transparent 60%),
+    radial-gradient(760px 560px at 0% 110%, rgba(52,96,110,.16), transparent 60%),
+    linear-gradient(160deg, #0d1219 0%, #10151d 52%, #0a0d12 100%) !important;
+}
+#screen-store .store-shell { max-width: 980px; padding-top: 14px; }
+#screen-store .store-head { align-items: flex-end; margin-bottom: 14px; }
+#screen-store .store-head .screen-title { font-size: 27px; letter-spacing: .2px; }
+.store-subtitle { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+#screen-store .store-featured-card {
+  border-radius: 14px; padding: 12px 16px;
+  background: linear-gradient(120deg, rgba(84,110,190,.18), rgba(255,255,255,.03));
+  border: 1px solid rgba(159,178,230,.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+#screen-store .store-notice {
+  background: rgba(99,124,196,.12); border-left-color: #7f96d9;
+  border-radius: 8px; padding: 7px 12px;
+}
+#screen-store .store-search-row {
+  position: sticky; top: 0; z-index: 6;
+  background: rgba(11,14,19,.88);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  padding: 10px 2px; margin: 0 0 6px;
+}
+#screen-store .store-search {
+  height: 44px; border-radius: 12px; background-color: #141922;
+  border: 1px solid rgba(255,255,255,.12);
+  padding-left: 40px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fb0c9' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg>");
+  background-repeat: no-repeat; background-position: 13px center; background-size: 16px;
+}
+#screen-store .store-search:focus { border-color: rgba(127,150,217,.75); outline: none; }
+#screen-store .store-chip {
+  height: 34px; border-radius: 999px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+}
+#screen-store .store-chip.selected {
+  background: linear-gradient(180deg, #5470c9, #425cae);
+  border-color: rgba(255,255,255,.22); color: #ffffff;
+}
+#screen-store .store-section-head h3 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px; color: #c7d2e8;
+}
+#screen-store .store-section-head::after {
+  content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.08); margin-left: 8px;
+}
+#screen-store .store-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+#screen-store .store-card {
+  background: linear-gradient(180deg, #171d27, #12161e) !important;
+  border: 1px solid rgba(255,255,255,.09); border-radius: 16px;
+  padding: 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 24px rgba(0,0,0,.32);
+  transition: transform .16s ease, border-color .16s ease;
+}
+#screen-store .store-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.18); }
+#screen-store .store-card-ico {
+  width: 54px; height: 54px; border-radius: 14px;
+  background: linear-gradient(145deg, #223047, #141a24);
+  border: 1px solid rgba(255,255,255,.12); color: #c7d2e8;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+#screen-store .store-card-ico svg { width: 27px; height: 27px; }
+#screen-store .store-install-btn {
+  background: linear-gradient(180deg, #5470c9, #425cae);
+  border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+}
+#screen-store .store-install-btn:hover { background: linear-gradient(180deg, #5d79d4, #4a67bb); }
+#screen-store .store-install-btn:disabled {
+  background: rgba(46,125,79,.16); border-color: rgba(111,174,143,.45); color: #9fd8b4;
+}
+#screen-store .store-badge-installed {
+  background: #1d3a2a; color: #8fd0a5; border: 1px solid rgba(111,174,143,.4);
+}
+#screen-store .module-row {
+  background: #141922; border: 1px solid rgba(255,255,255,.09);
+  border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+}
