@@ -6626,8 +6626,11 @@ body:has(#screen-home.active) #screens {
 .rail-btn:active,
 .rail-btn.active,
 .rail-btn[data-active="true"] { transform: none !important; }
+/* El rail NUNCA se mueve entre pantallas: mismo padding-top siempre
+   (en la partida la barra superior se oculta, pero los botones del
+   rail quedan exactamente donde están en el resto de pantallas). */
 body:has(#screen-game.active) .side-rail,
-body.fullscreen .side-rail { padding-top: 10px; }
+body.fullscreen .side-rail { padding-top: 58px; }
 
 /* Puntito de partida activa (Tablero): verde ultra vivo, solo el punto */
 .rail-live-dot {

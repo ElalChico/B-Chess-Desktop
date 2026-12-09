@@ -2,7 +2,7 @@
 
 [![Versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 
-**B-Chess Desktop v2.4.3** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
+**B-Chess Desktop v2.4.4** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
 
 Versión web (GitHub Pages): https://elalchico.github.io/B-Chess-Desktop/
 
@@ -47,23 +47,23 @@ Hay dos canales y **los dos se conservan**: publicar una versión nueva nunca bo
 | **Estable** (recomendada) | La versión probada y marcada como estable. Se queda publicada aunque salga una nueva. Hoy: **v2.3.3**. | [Instalador estable](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.3.3/B-Chess-Desktop-Setup.exe) · [Página](https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v2.3.3) |
 | **Nueva versión** | La más reciente publicada (puede traer novedades todavía sin pulir). | [releases/latest](https://github.com/ElalChico/B-Chess-Desktop/releases/latest) |
 | **Instalador de nombre fijo** | Siempre el de la última publicación; el nombre del archivo nunca cambia. | [B-Chess-Desktop-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) |
-| **Instalador versionado exacto** | El de una versión concreta, sin ambigüedad. | [B-Chess-Desktop-2.4.3-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.4.3/B-Chess-Desktop-2.4.3-Setup.exe) |
+| **Instalador versionado exacto** | El de una versión concreta, sin ambigüedad. | [B-Chess-Desktop-2.4.4-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.4.4/B-Chess-Desktop-2.4.4-Setup.exe) |
 | **Web (demo)** | La demo en el navegador, sin instalar. | [https://elalchico.github.io/B-Chess-Desktop/](https://elalchico.github.io/B-Chess-Desktop/) |
 | **Web para tablet (demo)** | La misma web instalada como app en la tablet (PWA): sin barra del navegador y actualizada al abrir. | [Abrir en tablet e instalar](https://elalchico.github.io/B-Chess-Desktop/) |
 | **APK real (Android)** | La app nativa de Android (otro repo). | [B-Chess-latest.apk](https://github.com/ElalChico/B-Chess/releases/latest/download/B-Chess-latest.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
 
-> **Hoy: v2.4.3 es la última versión y v2.3.3 se conserva como estable.**
+> **Hoy: v2.4.4 es la última versión y v2.3.3 se conserva como estable.**
 > `releases/latest` muestra siempre la más reciente; la estable queda en su enlace de arriba.
 
 <p>
   <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe"><img alt="Descargar B-Chess Desktop" src="https://img.shields.io/badge/Descargar-B--Chess%20Desktop-blue?style=for-the-badge"></a>
 </p>
 
-### Assets de la release v2.4.3
+### Assets de la release v2.4.4
 
-1. `B-Chess-Desktop-2.4.3-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
+1. `B-Chess-Desktop-2.4.4-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
 2. `B-Chess-Desktop-Setup.exe` — alias de nombre fijo, idéntico byte a byte; es el que usan los botones permanentes.
-3. `B-Chess-Desktop-2.4.3-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
+3. `B-Chess-Desktop-2.4.4-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
 4. `latest.yml` — manifiesto de actualización automática (versión, sha512, tamaño, URL del instalador).
 
 Requisitos: Windows 10/11 x64.
@@ -220,11 +220,11 @@ Sincronizar siempre en el mismo cambio:
 - `js/update.js` -> `CURRENT_VERSION`
 - `service-worker.js` -> `VERSION`
 
-Versión actual: **2.4.3** (tag `v2.4.3`). La v2.3.3 queda como estable.
+Versión actual: **2.4.4** (tag `v2.4.4`). La v2.3.3 queda como estable.
 
 ### Web (GitHub Pages)
 
-Página servida desde `main`. Versión actual desplegada: **v2.4.3**. URL: https://elalchico.github.io/B-Chess-Desktop/
+Página servida desde `main`. Versión actual desplegada: **v2.4.4**. URL: https://elalchico.github.io/B-Chess-Desktop/
 
 ### Tablet (web demo instalada)
 
