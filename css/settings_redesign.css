@@ -1134,9 +1134,24 @@
 
 #screen-setup .setup-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
+  /* start: cada tarjeta mide lo suyo; cambiar de motor no estira ni encoge
+     la tarjeta de dificultad (misma fila) ni desplaza el resto del grid */
+  align-items: start;
   gap: 10px;
 }
+/* Texto del motor con altura fija (3 líneas): el alto de la tarjeta no varía
+   al cambiar Stockfish local / Lichess Cloud / Automático */
+#screen-setup #engine-info-setup,
+#screen-setup #engine-info {
+  min-height: 54px; /* 3 líneas a 12px/1.5: el alto no cambia entre motores */
+}
+#screen-setup .setup-inline-speed {
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid var(--setup-border);
+  gap: 5px;
+}
+#screen-setup .setup-inline-speed-label { color: var(--setup-muted); font-size: 10px; letter-spacing: .6px; }
+#screen-setup .setup-inline-speed-label b { color: #edf0ec; }
 #screen-setup .setup-card {
   min-width: 0;
   padding: 11px 13px;

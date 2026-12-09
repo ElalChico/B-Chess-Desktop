@@ -50,7 +50,6 @@
         <button id="btn-media-mini-prev" class="media-mini-btn" type="button" title="Anterior" aria-label="Anterior">⏮</button>
         <button id="btn-media-mini-toggle" class="media-mini-btn media-mini-main" type="button" title="Reproducir / pausar" aria-label="Reproducir o pausar">▶</button>
         <button id="btn-media-mini-next" class="media-mini-btn" type="button" title="Siguiente" aria-label="Siguiente">⏭</button>
-        <button id="btn-media-mini-stop" class="media-mini-btn" type="button" title="Detener" aria-label="Detener">■</button>
         <label class="media-mini-vol-label" for="media-mini-volume">♪<input id="media-mini-volume" class="range media-mini-volume" type="range" min="0" max="100" value="80" aria-label="Volumen de la música"></label>
         <button id="btn-media-mini-close" class="media-mini-btn media-mini-close" type="button" title="Cerrar (detener)" aria-label="Cerrar reproductor">✕</button>
       </div>
@@ -169,7 +168,7 @@
                 </div>
               </div>
             </div>
-            <div class="setup-card" data-dev="setup-difficulty">
+            <div class="setup-card setup-card-compact" data-dev="setup-difficulty">
               <div class="setup-card-head">
                 <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="12" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/></svg></span>
                 <span class="setup-card-title">Dificultad <b id="difficulty-value">Normal</b></span>
@@ -177,6 +176,15 @@
               <input id="difficulty" class="range" type="range" min="1" max="10" value="5">
               <div class="setup-range-marks" aria-hidden="true"><span>1 · Fácil</span><span>10 · Máxima</span></div>
               <div class="text-ok" id="difficulty-streak" data-dev="difficulty-streak">Racha vs IA: 0/6 — gana 6 seguidas y sube un peldaño</div>
+              <div class="setup-inline-speed" data-dev="setup-speed">
+                <label class="setup-inline-speed-label" for="ai-speed">Velocidad respuesta <b id="ai-speed-value">Normal</b></label>
+                <select id="ai-speed" class="select" data-dev="ai-speed">
+                  <option value="instant">Instantánea — juega al momento</option>
+                  <option value="fast">Rápida — ~1 segundo</option>
+                  <option value="normal" selected>Normal — ~2 segundos</option>
+                  <option value="slow">Pensativa — ~4 segundos</option>
+                </select>
+              </div>
             </div>
             <div class="setup-card" data-dev="setup-engine">
               <div class="setup-card-head">
@@ -192,19 +200,7 @@
                 Stockfish lite incluido: fuerza real ≈400–2100 Elo según la dificultad. Lichess Cloud (gratis, sin cuenta): ≈3000+ Elo.
               </div>
             </div>
-            <div class="setup-card" data-dev="setup-speed">
-              <div class="setup-card-head">
-                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 17l4-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg></span>
-                <span class="setup-card-title">Velocidad de la IA <b id="ai-speed-value">Normal</b></span>
-              </div>
-              <select id="ai-speed" class="select" data-dev="ai-speed">
-                <option value="instant">Instantánea — juega al momento</option>
-                <option value="fast">Rápida — ~1 segundo</option>
-                <option value="normal" selected>Normal — ~2 segundos</option>
-                <option value="slow">Pensativa — ~4 segundos</option>
-              </select>
-            </div>
-                      </div>
+</div>
             <div class="setup-actions">
               <button id="btn-start-ai" class="btn btn-primary btn-big" data-dev="btn-start-ai">Empezar partida</button>
               <button id="btn-abort-game" class="btn btn-danger hidden" data-dev="btn-abort-game" title="Detiene y finaliza la partida en curso">Detener partida</button>
@@ -1462,10 +1458,16 @@
                 <div class="media-now-eyebrow" id="media-now-eyebrow">Nada sonando</div>
                 <div class="media-now-title" id="media-now-title">Elige una emisora o tu playlist</div>
                 <div class="media-now-sub" id="media-now-sub">Pulsa «Escuchar» y la música empieza aquí.</div>
+                <div class="media-progress-panel hidden" id="media-progress-panel" data-dev="media-progress-panel">
+                  <input id="media-progress-seek" class="media-progress-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder pista" disabled>
+                  <div class="media-progress-meta">
+                    <span id="media-progress-time" class="media-progress-time">0:00 / 0:00</span>
+                    <span id="media-progress-remaining" class="media-progress-remaining">-0:00</span>
+                  </div>
+                </div>
               </div>
               <div class="media-player-controls">
-                <button id="btn-media-toggle" class="media-play-btn" type="button" data-dev="btn-media-toggle" aria-label="Reproducir o detener">▶</button>
-                <button id="btn-media-stop" class="media-stop-btn" type="button" data-dev="btn-media-stop" aria-label="Detener">■</button>
+                <button id="btn-media-toggle" class="media-play-btn" type="button" data-dev="btn-media-toggle" aria-label="Reproducir">▶</button>
                 <button id="btn-media-reset-pos" class="btn btn-ghost btn-small" type="button" data-dev="btn-media-reset-pos">Restablecer posición del reproductor</button>
                 <label class="media-volume-label" for="media-volume">Volumen de la música <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
                 <div class="media-view-toggle" role="group" aria-label="Vista del reproductor">
@@ -1501,14 +1503,16 @@
             </div>
 
             <div id="media-pane-mix" class="media-pane hidden" data-dev="media-pane-mix">
-              <div class="media-folder-selector" style="margin-bottom:12px;">
-                <label class="media-folder-label" for="media-folder-select">Carpeta</label>
-                <select id="media-folder-select" class="media-folder-select" aria-label="Seleccionar carpeta de playlist">
-                </select>
-              </div>
               <div id="media-mix-empty" class="media-yt-empty">Pulsa «Escuchar» y suena tu playlist: pensada para jugar.</div>
               <iframe id="media-mix-frame" class="media-yt-frame hidden" title="Mix" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
               <p id="media-mix-status" class="media-status" role="status"></p>
+              <section id="media-up-next" class="media-up-next hidden" aria-label="Siguientes pistas">
+                <div class="media-up-next-head">
+                  <span>Siguiente</span>
+                  <span id="media-playlist-position" class="media-playlist-position">—</span>
+                </div>
+                <div id="media-up-next-list" class="media-up-next-list"></div>
+              </section>
             </div>
 
             <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>

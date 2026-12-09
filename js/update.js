@@ -953,6 +953,10 @@ window.BCHESS_UPDATE = (function () {
   }
 
   // ===== Console Logging para diagnóstico =====
+  function isMultimediaLog(entry) {
+    return /^\[multimedia\]/i.test(String(entry && entry.msg || ''));
+  }
+
   function consoleEntryHtml(entry) {
     var div = document.createElement('div');
     div.className = 'update-console-line';
@@ -988,6 +992,7 @@ window.BCHESS_UPDATE = (function () {
       var atBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 40;
       var frag = document.createDocumentFragment();
       LOG_BUFFER.forEach(function (entry) {
+        if (isMultimediaLog(entry)) return;
         if (diagLevel === 'errors' && entry.level !== 'error') return;
         frag.appendChild(consoleEntryHtml(entry));
       });
@@ -998,6 +1003,7 @@ window.BCHESS_UPDATE = (function () {
   }
 
   function updateConsole(level, msg) {
+    if (/^\[multimedia\]/i.test(String(msg == null ? '' : msg))) return;
     var now = new Date();
     var entry = {
       time: now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -1033,7 +1039,9 @@ window.BCHESS_UPDATE = (function () {
 
 
   function getLogText() {
-    return LOG_BUFFER.map(function (e) { return e.time + ' [' + e.level.toUpperCase() + '] ' + e.msg; }).join('\n');
+    return LOG_BUFFER
+      .filter(function (e) { return !isMultimediaLog(e); })
+      .map(function (e) { return e.time + ' [' + e.level.toUpperCase() + '] ' + e.msg; }).join('\n');
   }
 
   // El log del proceso principal (electron-main.js) se escribe en main.log.

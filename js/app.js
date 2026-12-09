@@ -6861,21 +6861,19 @@
     var mixPlaying = false;
     var mixLoadTimer = null;
     var mixUnstartedTimer = null;
+    var mixCurrentTime = 0;
+    var mixDuration = 0;
+    var mixPlaylist = []; // IDs de YouTube; el título se completa conforme sonó
+    var mixPlaylistIndex = 0;
+    var mixTrackTitles = {};
+    var mixSeeking = false;
+    var mixProgressTimer = null;
     // ►► PLAYLIST DE LA APP: ID de la lista + su primer video.
     //    La lista sola no se activa (Error 153): hay que entrar por el primer
-    //    video y la lista sigue sola en orden. Más adelante: carpetas por género.
+    //    video y la lista sigue sola en orden.
     var MIX_LIST_ID = 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7';
     var MIX_FIRST_VIDEO_ID = 'JTzeh-qm7Qc';
     var MIX_FIRST_TITLE = 'UNTU - Only to Fall (Official Video)';
-    // ►► CARPETAS POR GÉNERO (playlist folders): cada entrada tiene id de lista, título y género
-    var MIX_LISTS = [
-      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Ambient / Chill', genre: 'ambient', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
-      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Indie / Suave', genre: 'indie', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
-      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Jazz / Concentración', genre: 'jazz', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
-      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Clásica / Piano', genre: 'classical', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
-      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Lo-Fi / Study', genre: 'lofi', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' },
-      { id: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7', title: 'Electrónica / Focus', genre: 'electronic', listId: 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7' }
-    ];
     var STATIONS = [
       { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
       { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
@@ -6984,7 +6982,11 @@
       var card = $('media-player-card');
       if (card) card.classList.toggle('is-playing', !!playing);
       var btn = $('btn-media-toggle');
-      if (btn) btn.textContent = playing ? '❚❚' : '▶';
+      if (btn) {
+        btn.textContent = playing ? '■' : '▶';
+        btn.setAttribute('aria-label', playing ? 'Detener' : 'Reproducir');
+        btn.title = playing ? 'Detener' : 'Reproducir';
+      }
       var cover = $('media-cover');
       if (cover) cover.classList.toggle('is-playing', !!playing);
       refreshMini();
@@ -7091,10 +7093,7 @@
     var mixErrorStreak = 0;
     var mixLastErrorAt = 0;
     function mixLog(level, msg) {
-      try {
-        if (window.BCHESS_UPDATE && BCHESS_UPDATE.log) BCHESS_UPDATE.log(level, '[multimedia] ' + msg);
-        else console.log('[multimedia]', msg);
-      } catch (e) {}
+      // La multimedia no emite logs a diagnóstico, consola Devs ni consola del navegador.
     }
     function armMixWatchdog() {
       stopMixWatchdog();
@@ -7111,42 +7110,23 @@
       if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
     }
 
-    function playMix(listId) {
+    function playMix() {
       mode = 'mix';
       stopRadio(false);
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
       if (!frame) return;
-      
-        // Usar la lista especificada o la predeterminada
-      var targetListId = listId || MIX_LIST_ID;
-      var targetFirstVideoId = MIX_FIRST_VIDEO_ID;
-      var targetFirstTitle = MIX_FIRST_TITLE;
-      
-      // Si se especifica una lista de MIX_LISTS, buscar sus datos
-      if (listId) {
-        var found = MIX_LISTS.find(function(l) { return l.id === listId; });
-        if (found) {
-          targetListId = found.listId || listId;
-          targetFirstVideoId = found.firstVideoId || MIX_FIRST_VIDEO_ID;
-          targetFirstTitle = found.title || MIX_FIRST_TITLE;
-        }
-        // Guardar la carpeta seleccionada en localStorage
-        try { localStorage.setItem('bchess-v2-media-folder', listId); } catch (e) {}
-      }
-      
-      if (!targetListId) {
+      if (!MIX_LIST_ID) {
         setMixStatus('La playlist de la app aún no tiene lista definida en el código.');
         setNowPlaying('Playlist', 'Tu playlist está en camino', 'Muy pronto suena aquí, sin tocar nada.', 'P');
         setPlayingUI(false);
         return;
       }
-      
       // Entramos por el PRIMER video de la lista (la lista sola da Error 153):
       // al sonar, la lista sigue sola en orden. El video se reproduce invisible
       // (solo audio); en la tarjeta se muestra portada o barras, según el modo.
       frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(MIX_FIRST_VIDEO_ID) +
-        '?list=' + encodeURIComponent(targetListId) +
+        '?list=' + encodeURIComponent(MIX_LIST_ID) +
         '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1&origin=' + encodeURIComponent(window.location.origin);
       frame.classList.remove('hidden');
       frame.classList.add('is-audio-only');
@@ -7155,9 +7135,15 @@
       mixErrorStreak = 0;
       setSoundDetected(false);
       lastMixState = null;
+      mixCurrentTime = 0;
+      mixDuration = 0;
+      mixPlaylist = [];
+      mixPlaylistIndex = 0;
+      renderMixUpNext();
       showMixThumb(MIX_FIRST_VIDEO_ID, MIX_FIRST_TITLE);
-      mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + targetListId + ')');
+      mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + MIX_LIST_ID + ')');
       armMixWatchdog();
+      armMixProgressPoll();
       setMixStatus('Sonando tu playlist.');
       setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
       setPlayingUI(true);
@@ -7173,10 +7159,16 @@
     }
     function stopMix(updateUi) {
       stopMixWatchdog();
+      stopMixProgressPoll();
       if (mixLoadTimer) { clearTimeout(mixLoadTimer); mixLoadTimer = null; }
       if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
       setSoundDetected(false);
       clearCoverThumb();
+      mixCurrentTime = 0;
+      mixDuration = 0;
+      mixPlaylist = [];
+      mixPlaylistIndex = 0;
+      mixSeeking = false;
       var wrap = $('media-cover-progress-wrap');
       if (wrap) wrap.classList.add('hidden');
       var frame = $('media-mix-frame');
@@ -7184,6 +7176,8 @@
       if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); frame.classList.remove('is-audio-only'); }
       if (empty) empty.classList.remove('hidden');
       mixPlaying = false;
+      renderMixProgress(0, 0, true);
+      renderMixUpNext();
       setMixStatus('');
       if (updateUi !== false && mode === 'mix') {
         setPlayingUI(false);
@@ -7199,11 +7193,65 @@
       setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); 
     }
 
-    function mixCommand(func) {
+    function renderMixUpNext() {
+      var panel = $('media-up-next');
+      var list = $('media-up-next-list');
+      if (!panel || !list) return;
+      panel.classList.toggle('hidden', !mixPlaying);
+      if (!mixPlaying) { list.textContent = ''; return; }
+
+      var posEl = $('media-playlist-position');
+      if (posEl) posEl.textContent = mixPlaylist.length ? ((mixPlaylistIndex + 1) + ' / ' + mixPlaylist.length) : 'Preparando…';
+      list.textContent = '';
+      var start = Math.max(0, mixPlaylistIndex + 1);
+      var upcoming = mixPlaylist.slice(start, start + 4);
+
+      if (!upcoming.length) {
+        var empty = document.createElement('p');
+        empty.className = 'media-up-next-empty';
+        empty.textContent = !mixPlaylist.length
+          ? 'Recibiendo lista de la playlist; la lista sigue automáticamente.'
+          : (mixPlaylist.length === 1 ? 'No hay siguientes pistas.' : 'No hay siguientes pistas por ahora.');
+        list.appendChild(empty);
+        return;
+      }
+
+      upcoming.forEach(function (videoId, offset) {
+        var targetIndex = start + offset;
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'media-up-next-item';
+        button.setAttribute('data-playlist-index', String(targetIndex));
+        button.setAttribute('aria-label', 'Reproducir ' + (mixTrackTitles[videoId] || ('pista ' + (targetIndex + 1))));
+
+        var thumb = document.createElement('img');
+        thumb.className = 'media-up-next-thumb';
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        thumb.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/default.jpg';
+
+        var copy = document.createElement('span');
+        copy.className = 'media-up-next-copy';
+        var title = document.createElement('span');
+        title.className = 'media-up-next-title';
+        title.textContent = mixTrackTitles[videoId] || ('Pista ' + (targetIndex + 1));
+        var meta = document.createElement('span');
+        meta.className = 'media-up-next-meta';
+        meta.textContent = 'Pista ' + (targetIndex + 1);
+        copy.appendChild(title);
+        copy.appendChild(meta);
+        button.appendChild(thumb);
+        button.appendChild(copy);
+        button.addEventListener('click', function () { mixCommand('playVideoAt', [targetIndex]); });
+        list.appendChild(button);
+      });
+    }
+
+    function mixCommand(func, args) {
       var frame = $('media-mix-frame');
       if (!frame || !frame.contentWindow) return;
       try {
-        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+        frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
       } catch (e) {}
     }
 
@@ -7266,24 +7314,97 @@
       img.classList.toggle('hidden', !show);
     }
     function updateProgressVisibility() {
+      var panel = $('media-progress-panel');
+      if (panel) panel.classList.toggle('hidden', !(mode === 'mix' && mixPlaying));
       var wrap = $('media-cover-progress-wrap');
-      if (!wrap) return;
-      var show = mediaView === 'cover' && mode === 'mix' && mixPlaying;
-      wrap.classList.toggle('hidden', !show);
+      if (wrap) wrap.classList.toggle('hidden', !(mediaView === 'cover' && mode === 'mix' && mixPlaying));
+      renderMixUpNext();
     }
-    function updateMixProgress(currentTime, duration) {
+    function formatMediaTime(seconds) {
+      var s = Math.max(0, Math.floor(Number(seconds) || 0));
+      var h = Math.floor(s / 3600);
+      var m = Math.floor((s % 3600) / 60);
+      var sec = s % 60;
+      var mm = h > 0 ? (m < 10 ? '0' : '') + m : String(m);
+      var ss = (sec < 10 ? '0' : '') + sec;
+      return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+    }
+    function renderMixProgress(currentTime, duration, preview) {
       if (mode !== 'mix') return;
+      var current = Math.max(0, Number(currentTime) || 0);
+      var total = Math.max(0, Number(duration) || 0);
+      var knownDuration = total > 0;
+      var pct = knownDuration ? Math.min(100, Math.max(0, (current / total) * 100)) : 0;
+      if (knownDuration) current = Math.min(current, total);
+
       var bar = $('media-cover-progress-bar');
-      var timeEl = $('media-cover-progress-time');
-      var wrap = $('media-cover-progress-wrap');
-      if (!bar || !timeEl || !wrap) return;
-      var current = Math.max(0, Math.floor(currentTime || 0));
-      var total = Math.max(1, Math.floor(duration || 1));
-      var pct = Math.min(100, Math.max(0, (current / total) * 100));
-      bar.style.width = pct + '%';
-      var fmt = function (s) { var m = Math.floor(s / 60); var s = Math.floor(s % 60); return m + ':' + (s < 10 ? '0' : '') + s; };
-      timeEl.textContent = fmt(current) + ' / ' + fmt(total);
-      wrap.classList.remove('hidden');
+      if (bar) bar.style.width = pct + '%';
+      var coverTime = $('media-cover-progress-time');
+      if (coverTime) coverTime.textContent = formatMediaTime(current) + ' / ' + formatMediaTime(total);
+      var timeEl = $('media-progress-time');
+      if (timeEl) timeEl.textContent = formatMediaTime(current) + ' / ' + formatMediaTime(total);
+      var remainingEl = $('media-progress-remaining');
+      if (remainingEl) remainingEl.textContent = knownDuration ? ('-' + formatMediaTime(Math.max(0, total - current))) : '-0:00';
+
+      var seek = $('media-progress-seek');
+      if (seek) {
+        seek.disabled = !knownDuration;
+        seek.max = '1000';
+        seek.value = String(Math.round(pct * 10));
+        seek.setAttribute('aria-valuetext', formatMediaTime(current) + ' de ' + formatMediaTime(total));
+      }
+      mixCurrentTime = current;
+      if (!preview || !mixSeeking) mixDuration = total;
+      updateProgressVisibility();
+    }
+    function updateMixProgress(currentTime, duration, force) {
+      if (mode !== 'mix') return;
+      if (mixSeeking && !force) return;
+      renderMixProgress(currentTime, duration, !!force);
+    }
+    function requestMixProgress() {
+      mixCommand('getCurrentTime');
+      mixCommand('getDuration');
+    }
+    function requestMixPlaylist() {
+      mixCommand('getPlaylist');
+      mixCommand('getPlaylistIndex');
+      mixCommand('getVideoData');
+    }
+    function armMixProgressPoll() {
+      if (mixProgressTimer) clearInterval(mixProgressTimer);
+      mixProgressTimer = setInterval(function () {
+        if (mode !== 'mix' || !mixPlaying) return;
+        requestMixProgress();
+        requestMixPlaylist();
+      }, 500);
+      requestMixProgress();
+      requestMixPlaylist();
+    }
+    function stopMixProgressPoll() {
+      if (mixProgressTimer) { clearInterval(mixProgressTimer); mixProgressTimer = null; }
+    }
+    function initMixProgress() {
+      var seek = $('media-progress-seek');
+      if (!seek || seek.dataset.mixProgressBound === '1') return;
+      seek.dataset.mixProgressBound = '1';
+      seek.addEventListener('pointerdown', function () { mixSeeking = true; });
+      seek.addEventListener('pointerup', function () { /* el evento change confirma */ });
+      seek.addEventListener('input', function () {
+        mixSeeking = true;
+        var target = (parseFloat(this.value) || 0) / 1000 * mixDuration;
+        renderMixProgress(target, mixDuration, true);
+      });
+      seek.addEventListener('change', function () {
+        var ratio = (parseFloat(this.value) || 0) / 1000;
+        var target = Math.max(0, Math.min(mixDuration || 0, ratio * (mixDuration || 0)));
+        mixCurrentTime = target;
+        mixSeeking = false;
+        mixCommand('seekTo', [target, true]);
+        renderMixProgress(target, mixDuration, true);
+        requestMixProgress();
+      });
+      seek.addEventListener('pointercancel', function () { mixSeeking = false; });
     }
     function setMediaView(v) {
       mediaView = v === 'bars' ? 'bars' : 'cover';
@@ -7359,6 +7480,19 @@
       if (data.info.currentTime !== undefined && data.info.duration !== undefined) {
         updateMixProgress(data.info.currentTime, data.info.duration);
       }
+      // Playlist + pista actual + título (para "Siguiente" y la barra seekable)
+      if (Array.isArray(data.info.playlist) && data.info.playlist.length) {
+        mixPlaylist = data.info.playlist.slice();
+      }
+      if (typeof data.info.playlistIndex === 'number' && data.info.playlistIndex >= 0) {
+        mixPlaylistIndex = data.info.playlistIndex;
+      }
+      if (data.info.video_id && data.info.title) {
+        mixTrackTitles[data.info.video_id] = data.info.title;
+        var nowTitle = $('media-now-title');
+        if (mode === 'mix' && nowTitle && data.info.title) nowTitle.textContent = data.info.title;
+      }
+      renderMixUpNext();
       if (state !== lastMixState) {
         lastMixState = state;
         var stateName = state === 1 ? 'SONANDO' : state === 3 ? 'cargando' : state === 2 ? 'pausado' : state === 0 ? 'detenido' : ('estado ' + state);
@@ -7411,9 +7545,8 @@
 
     function togglePlay() {
       if (mode === 'mix') {
-        if (!mixPlaying) { playMix(); return; }
-        if (soundDetected) mixCommand('pauseVideo');
-        else mixCommand('playVideo');
+        if (!mixPlaying) playMix();
+        else stopMix();
         return;
       }
       if (audio && currentStation && !audio.paused) stopRadio();
@@ -7439,7 +7572,13 @@
             : (currentStation ? currentStation.name : 'Multimedia');
         }
         var btn = $('btn-media-mini-toggle');
-        if (btn) btn.textContent = '❚❚';
+        if (btn) {
+          btn.textContent = playing ? '■' : '▶';
+          btn.setAttribute('aria-label', playing ? 'Detener' : 'Reproducir');
+        }
+      } else {
+        var idleBtn = $('btn-media-mini-toggle');
+        if (idleBtn) { idleBtn.textContent = '▶'; idleBtn.setAttribute('aria-label', 'Reproducir'); }
       }
     }
     function setVolume(v) {
@@ -7536,16 +7675,12 @@
       if (waveSel) waveSel.addEventListener('change', function () { setMediaWave(waveSel.value); });
       var themeSel = $('media-theme-type');
       if (themeSel) themeSel.addEventListener('change', function () { setMediaTheme(themeSel.value); });
-      var stopBtn = $('btn-media-stop');
-      if (stopBtn) stopBtn.addEventListener('click', stopAll);
       var vol = $('media-volume');
       if (vol) vol.addEventListener('input', function () { setVolume(vol.value); });
       var miniVol = $('media-mini-volume');
       if (miniVol) miniVol.addEventListener('input', function () { setVolume(miniVol.value); });
       var miniToggle = $('btn-media-mini-toggle');
       if (miniToggle) miniToggle.addEventListener('click', togglePlay);
-      var miniStop = $('btn-media-mini-stop');
-      if (miniStop) miniStop.addEventListener('click', stopAll);
       var miniOpen = $('btn-media-mini-open');
       if (miniOpen) miniOpen.addEventListener('click', function () { setScreen('multimedia'); });
       var miniPrev = $('btn-media-mini-prev');
@@ -7577,33 +7712,7 @@
           else { stopRadio(false); setPlayingUI(mixPlaying); }
         });
       });
-      // Selector de carpeta de playlist (MIX_LISTS)
-      var folderSelect = document.getElementById('media-folder-select');
-      if (folderSelect) {
-        folderSelect.innerHTML = MIX_LISTS.map(function (f) {
-          return '<option value="' + f.id + '">' + f.title + '</option>';
-        }).join('');
-        folderSelect.value = MIX_LISTS[0]?.id || '';
-        folderSelect.addEventListener('change', function () {
-          var listId = this.value;
-          var found = MIX_LISTS.find(function (f) { return f.id === listId; });
-          if (found) {
-            MIX_LIST_ID = found.listId || found.id;
-            playMix(found.id);
-          }
-        });
-                                                        // Restaurar selección guardada
-        try {
-          var savedFolder = localStorage.getItem('bchess-v2-media-folder');
-          if (savedFolder && MIX_LISTS.some(function (f) { return f.id === savedFolder; })) {
-            folderSelect.value = savedFolder;
-            var found = MIX_LISTS.find(function (f) { return f.id === savedFolder; });
-            if (found) {
-              MIX_LIST_ID = found.listId || found.id;
-            }
-          }
-        } catch (e) {}
-      }
+      initMixProgress();
     }
 
     return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll, refreshMini: refreshMini, togglePlay: togglePlay, isSounding: isSounding, stepStation: stepStation, resetMiniPosition: resetMiniPosition };
