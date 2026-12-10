@@ -2,7 +2,7 @@
 
 [![Versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 
-**B-Chess Desktop v2.5.2** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
+**B-Chess Desktop v2.5.3** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
 
 Versión web (GitHub Pages): https://elalchico.github.io/B-Chess-Desktop/
 
@@ -90,14 +90,14 @@ Requisitos: Windows 10/11 x64.
 ### Perfil
 - Estadísticas, ELO B-Chess (Glicko-2), historial con PGN y anotaciones, importación/exportación, favoritos, gráficas.
 - **Trofeos reales**: 15 trofeos con rareza (algunos con escudo clásico); se evalúan contra estadísticas y partidas reales (`localStorage.bchess-v2-trophies`), sin simulación. Completarlos todos desbloquea el **distintivo Miembro fiel de B-Chess** (reconocimiento, no trofeo): ultra-pequeño junto al nombre en partida y en verde en la biografía del perfil.
-- **Tienda B-Chess**: ventana propia con skins/extensiones oficiales (`.bmod.json`), instalados y complementos del motor; cada paquete vive en su carpeta (`skins/<id>/`, `extensions/<id>/`).
+- **Tienda B-Chess**: ventana propia con skins/extensiones oficiales instalables en caliente, cada uno con su captura de cómo queda aplicado, más los complementos del motor (Lichess).
 - Carpetas por género en la playlist musical; progreso, portada, auto-skip, minirreproductor arrastrable, radio en vivo (solo emisoras activas), mix por género.
 
 ### Multimedia
 - Radio, playlist YouTube, minirreproductor con memoria de posición, volumen, controles, barras de progreso/tiempo.
 
 ### Actualización
-- electron-updater con `latest.yml`, instalador versionado + alias estable; app-update.yml en recursos; verificación de versión; releases solo con la versión actual + versión `stable` si existe.
+- El `.EXE` se actualiza solo (electron-updater). La web/PWA se actualiza al abrirla, y el APK de tablet avisa si hay una versión web más nueva, con botón directo a la actual.
 
 ---
 
@@ -123,9 +123,9 @@ Perfil con ELO, estadísticas, **trofeos reales con las piezas del tablero** y e
 
 ### 4. Ajustes
 
-![Ajustes generales](docs/screenshots/04-ajustes.png)
+![Ajustes generales](docs/screenshots/04-ajustes.jpg)
 
-Vista previa en vivo del tablero; temas y conjuntos de piezas; sonido; premove; coordenadas; estilo de reloj; movimientos legales; indicación de jaque; deshacer; autoguardado PGN; privacidad P2P; pestaña Devs (update, diagnóstico, mantenimiento, seguridad, notas de versión).
+Vista previa en vivo del tablero; temas y conjuntos de piezas (resumen dorado desplegable); sonido; premove; coordenadas; estilo y posición de reloj (izquierda o arriba/abajo); movimientos legales; indicación de jaque; deshacer; autoguardado PGN; privacidad P2P; pestaña Devs (update, diagnóstico, mantenimiento, seguridad, notas de versión).
 
 ### 5. Historial
 
@@ -141,88 +141,31 @@ P2P con código de 6 caracteres; transmisión; sala multi-tablero; conexión LAN
 
 ### 7. Partida
 
-![Partida](docs/screenshots/07-partida.png)
+![Partida](docs/screenshots/07-partida.jpg)
 
-Tablero con relojes, movimientos, panel de análisis, chat, menú contextual.
+Tablero a los bordes con foto, nombre y reloj de cada jugador siempre visibles: el reloj en turno va en verde fuerte (el mismo en los dos lados) y se pone en rojo al agotarse el tiempo. Movimientos, panel de análisis, chat y menú contextual.
+
+![Partida con relojes arriba y abajo](docs/screenshots/07b-partida-arriba-abajo.jpg)
+
+Modo clásico «arriba y abajo»: reloj y perfil del rival arriba y el tuyo abajo, a lo ancho del tablero e historial a la derecha. Es el skin **«Relojes arriba y abajo»** de la Tienda, activable también en Ajustes › Relojes y perfiles.
 
 ### 8. Tienda B-Chess
 
-![Tienda](docs/screenshots/08-tienda.png)
+![Tienda](docs/screenshots/08-tienda.jpg)
 
-Minimalista, estilo app de tienda de Linux: buscador, categorías y cuadros con **Instalar**. Sin gradientes ni textos largos.
+Estilo app de tienda: buscador, categorías y cuadros con **Instalar**. Cada skin muestra su **captura real de cómo queda aplicado** en una partida antes de instalarlo.
 
 ![Terminal de instalación](docs/screenshots/09-tienda-terminal.png)
 
-Al instalar, la **terminal propia de B-Chess** simula un gestor de paquetes Linux: comando `bchess install …`, verificación e instalación línea a línea. La misma terminal sirve para activar los complementos del motor.
+Al instalar, la **terminal propia de B-Chess** hace la instalación de verdad con estilo de gestor de paquetes: comando `bchess install …`, descompresión, suma de verificación y barra de progreso. La misma terminal sirve para activar los complementos del motor.
+
+![Revisión de una partida terminada](docs/screenshots/10-revision-mate.jpg)
+
+La caja de resultado al revisar una partida recuperada es la misma del final de partida en directo: degradado según el resultado y la pieza animada (rey que cae en la derrota, trofeo en la victoria), con Copiar/Descargar PGN, notas por jugada y Salir de la revisión.
 
 ---
 
-## Desarrollo
-
-```bash
-npm install
-npm start                 # abrir la app Electron
-python -m http.server 8090   # versión web local: http://127.0.0.1:8090/
-```
-
-### Verificación obligatoria antes de commit / build / release
-
-```bash
-npm run verify:encoding
-```
-
-Falla si encuentra `U+FFFD`, secuencias de `?` repetidos, `?` dentro de palabras, mojibake típico o UTF-8 inválido.
-
-### Build (Windows x64)
-
-```bash
-npm run verify:encoding
-npm run build      # nunca build:raw
-```
-
-`npm run build` (`scripts/build-win.js`) limpia `INSTALADOR/`, compila con electron-builder + NSIS, incrusta icono y metadatos con rcedit, escribe `app-update.yml`, y genera en `INSTALADOR/`:
-
-- `B-Chess-Desktop-<version>-Setup.exe`
-- `B-Chess-Desktop-Setup.exe` (alias de nombre fijo, idéntico byte a byte)
-- `B-Chess-Desktop-<version>-Setup.exe.blockmap`
-- `latest.yml`
-
-### Publicar release
-
-```bash
-npm run verify:encoding
-npm run build
-npm run publish    # scripts/publish-release.js
-```
-
-`npm run publish` verifica encoding + versión coherente (`package.json`, `package-lock.json`, `js/update.js`, `service-worker.js`), verifica los 4 assets, sube con `--clobber`, crea/actualiza `v<version>`, marca latest, borra releases y tags anteriores (conservando `stable` si existe) y verifica el resultado. Release body y README incluyen botones de descarga.
-
-### Firma de código opcional
-
-No hay claves ni certificados en el repo. Si dispones de un PFX de una CA confiable:
-
-```powershell
-$env:WIN_CSC_LINK = 'C:\ruta\certificado.pfx'
-$env:WIN_CSC_KEY_PASSWORD = '<password>'   # no escribir contraseñas reales en el repo
-$env:CSC_KEY_PASSWORD = $env:WIN_CSC_KEY_PASSWORD
-npm run verify:encoding
-npm run build
-```
-
-Con `WIN_CSC_LINK` o `CSC_LINK`, `scripts/build-win.js` activa `win.signAndEditExecutable` + `win.signExecutable`; la contraseña se lee de `WIN_CSC_KEY_PASSWORD` o `CSC_KEY_PASSWORD`. Sin certificado, el build queda sin firmar.
-
-Sin pagar ni registrarse puedes crear un certificado **self-signed** local (`New-SelfSignedCertificate -Type CodeSigningCert`, `signtool`, `certmgr`, `certutil`) y firmar en tu PC, pero **no da confianza pública**: no evita SmartScreen en otros equipos ni verifica identidad ante Windows. Para firma pública confiable se necesita un certificado Code Signing de una CA confiada (hay proveedores gratuitos para proyectos open-source que requieren registro + verificación; no se usa aquí) o una CA corporativa/propia incluida en la cadena de confianza. No se paga ningún certificado.
-
-### Versionado
-
-Sincronizar siempre en el mismo cambio:
-
-- `package.json` -> `version`
-- `package-lock.json` -> `version` + `packages[""].version`
-- `js/update.js` -> `CURRENT_VERSION`
-- `service-worker.js` -> `VERSION`
-
-Versión actual: **2.5.3** (tag `v2.5.3`). La v2.3.3 queda como estable.
+## Web y tablet
 
 ### Web (GitHub Pages)
 
