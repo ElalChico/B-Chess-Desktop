@@ -6,5 +6,6 @@
   "type": "feature",
   "author": "B-Chess",
   "description": "Reduce animaciones y transiciones para una interfaz más tranquila.",
+  "preview": "assets/img/skins/preview-movimiento-reducido.jpg",
   "css": "*, *::before, *::after {\n  animation-duration: 0.001ms !important;\n  animation-iteration-count: 1 !important;\n  scroll-behavior: auto !important;\n  transition-duration: 0.001ms !important;\n}"
 }

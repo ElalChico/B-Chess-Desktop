@@ -1938,8 +1938,23 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .saved-game-head { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .saved-game-title { margin: 0 0 4px; font-size: 16px; font-weight: 800; letter-spacing: .4px; color: var(--text); }
 .saved-game-sub { font-size: 12px; color: var(--muted); }
-.saved-game-body { flex: 1; min-height: 60px; max-height: 320px; }
-.saved-game-moves { font-family: var(--font-mono); font-size: 12px; line-height: 1.45; color: var(--text); }
+.saved-game-body { flex: 1; min-height: 60px; max-height: 320px; overflow: hidden; }
+.saved-game-moves {
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.45; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; min-height: 0;
+  display: -webkit-box; -webkit-line-clamp: 10; -webkit-box-orient: vertical;
+}
+/* Tablet horizontal: saved-game-card y historial */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #saved-game-modal .saved-game-modal-wrap .modal-content { width: min(96vw, 520px); max-width: 520px; }
+  #saved-game-modal .saved-game-card { padding: 16px 16px 12px; }
+  #saved-game-modal .saved-game-moves {
+    -webkit-line-clamp: 12; font-size: 11px;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .saved-game-moves { -webkit-line-clamp: 8; font-size: 11px; }
+}
 .saved-game-actions {
   display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
   padding-top: 10px; border-top: 1px solid var(--line); margin-top: 8px;
@@ -3184,6 +3199,25 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 .version-box.current { border-color: var(--line-2); }
 .version-box.latest { border-color: var(--ok); box-shadow: none; }
+
+/* Versión única (web/tablet) - centrada y con badge */
+.version-box.only-version {
+  max-width: 320px;
+  flex: 0 0 auto;
+}
+.version-box.only-version .version-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  background: rgba(111,174,143,.2);
+  border: 1px solid rgba(111,174,143,.4);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ok-strong);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
 
 .version-label {
   display: block;
@@ -4585,9 +4619,10 @@ body.fullscreen.full-board .player-bar {
   padding: 12px 10px !important; gap: 8px !important;
 }
 body.fullscreen.full-board .player-bar .clock {
-  font-size: 34px !important; line-height: 1.1;
+  font-size: 28px !important; line-height: 1.1;
   width: 100% !important; min-width: 0 !important; max-width: 100% !important;
-  padding: 10px 12px 10px 30px !important;
+  padding: 10px 10px 10px 24px !important;
+  box-sizing: border-box !important;
 }
 body.fullscreen.full-board .player-bar .clock.active::before { width: 11px; height: 11px; left: 11px; }
 .clock-stack { height: 100%; justify-content: center; }
@@ -6347,13 +6382,15 @@ body.fullscreen.full-board .board-column {
 body.fullscreen.full-board .player-bar#card-them,
 body.fullscreen.full-board .player-bar#card-us {
   position: absolute;
-  left: 14px;
-  width: 124px;
-  min-width: 124px;
+  left: 76px;
+  width: 150px;
+  min-width: 140px;
+  max-width: 180px;
   z-index: 20;
+  overflow: hidden;
 }
-body.fullscreen.full-board .player-bar#card-them { top: 14px; grid-column: auto; grid-row: auto; }
-body.fullscreen.full-board .player-bar#card-us { bottom: 14px; top: auto; grid-column: auto; grid-row: auto; }
+body.fullscreen.full-board .player-bar#card-them { top: 16px; grid-column: auto; grid-row: auto; }
+body.fullscreen.full-board .player-bar#card-us { bottom: 16px; top: auto; grid-column: auto; grid-row: auto; }
 body.fullscreen.full-board .board-frame { margin: 0 auto; }
 
 /* ===== Selecciones globales: máscara clásica de consola, sin neón =====
@@ -6562,7 +6599,14 @@ body:has(#screen-home.active) #screens {
 .emb-piece-img { width: 40px; height: 40px; object-fit: contain; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
 .trophy-emblem .emb-piece-img + .emb-piece-img { width: 34px; height: 34px; margin-left: -6px; }
 .trophy-card.locked .trophy-emblem { filter: grayscale(.75) brightness(.65); }
-.emb-pawn-checker { background: repeating-conic-gradient(#cfd3d8 0% 25%, #17181c 0% 50%) 50% / 15px 15px; color: #f2f2f2; border-color: #9aa0ab; }
+.emb-pawn-checker {
+  background:
+    repeating-conic-gradient(rgba(255,255,255,.14) 0% 25%, transparent 0% 50%) 50% / 18px 18px,
+    radial-gradient(circle at 50% 35%, #2c3e57, #10161f 78%);
+  color: #e8c85a; border-color: #c9a94e;
+}
+.emb-pawn-checker .emb-first-cup svg { width: 42px; height: 42px; color: #e8c85a; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); display: block; }
+.emb-pawn-checker .emb-first-pawn { position: absolute; right: 3px; bottom: 2px; width: 26px; height: 26px; }
 .emb-knight-green { background: radial-gradient(circle at 50% 35%, #2f7d4f, #123324 72%); color: #f4fff8; border-color: #c9a94e; }
 .emb-knight-shield { background: radial-gradient(circle at 50% 35%, #2b3446, #0b0e14 75%); color: #dfe6f2; border-color: #c9a94e; }
 .emb-cup { background: radial-gradient(circle at 50% 35%, #3a2f14, #141005 78%); color: #f3df9a; border-color: #c9a94e; }
@@ -6664,12 +6708,10 @@ body.fullscreen .side-rail { padding-top: 58px; }
 .store-notices { display: grid; gap: 6px; margin-bottom: 12px; }
 .store-notice {
   display: flex; align-items: baseline; gap: 8px;
-  border-left: 2px solid #6fae8f;
   padding: 4px 10px; background: rgba(255,255,255,.03);
   font-size: 12px; line-height: 1.5; color: var(--muted);
 }
 .store-notice strong { color: var(--text); font-size: 12px; white-space: nowrap; }
-.store-notice-tip { border-left-color: #c9a94e; }
 .store-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
 .store-section-head h3 { margin: 0; font-size: 15px; }
 .store-badge-installed { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #062012; background: #00ca02; border-radius: 999px; padding: 2px 8px; vertical-align: 2px; }
@@ -6842,10 +6884,101 @@ body.fullscreen.full-board .player-bar .player-name { max-width: 190px; }
 /* ===== Arrastre: casilla destino resaltada durante el gesto ===== */
 .square.drag-target { box-shadow: inset 0 0 0 3px rgba(232,229,223,.7); }
 
+/* ===== Notas por jugada (pausa vs Stockfish + revisión) ===== */
+.ai-notes-panel {
+  margin: 8px 0 2px; padding: 10px 12px;
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px;
+}
+.ai-notes-panel.hidden { display: none !important; }
+.ai-notes-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.ai-note-label { font-size: 12px; font-weight: 800; letter-spacing: .4px; color: var(--text); }
+.ai-notes-status { font-size: 11px; color: var(--ok-strong); font-weight: 700; }
+.ai-note-text {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 52px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 8px;
+  padding: 8px 10px; font-family: var(--font-body); font-size: 13px; line-height: 1.45;
+}
+.ai-note-text:focus { outline: 2px solid var(--ok); outline-offset: 0; border-color: var(--ok); }
+.ai-notes-hint { margin: 6px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
+.ai-notes-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.mv-note-ico { margin-left: 4px; font-size: 10px; color: var(--ok-strong); vertical-align: super; }
+body.ai-notes-open .game-panel { /* el panel de notas ya está en flujo; sin overlay */ }
+#btn-ai-pause-note.explore-on { border-color: var(--ok) !important; color: var(--ok-strong) !important; }
+
+/* ===== Drag & Drop tablet fluido ===== */
+@media (pointer: coarse) {
+  .square {
+    touch-action: none; /* evita scroll/zoom nativo durante drag */
+  }
+  .piece {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .piece.ghost {
+    pointer-events: none;
+    z-index: 9999;
+    will-change: transform;
+  }
+  /* Umbral de drag más bajo en táctil para iniciar arrastre más rápido */
+  .square[data-square] {
+    /* evita que el navegador intercepte el gesto */
+  }
+}
+
+/* Reducir umbral de drag en pointer events */
+@media (pointer: coarse) {
+  .square {
+    /* hacer que el drag empiece más rápido */
+  }
+}
+
+/* Ghost piece más suave */
+.piece.ghost {
+  transform: translate3d(0,0,0) translate(-50%,-50%);
+  backface-visibility: hidden;
+  image-rendering: -webkit-optimize-contrast;
+}
+
 /* ===== Tablet horizontal: barras de jugador a ras de columna (sin huecos) ===== */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
   #screen-game.active #card-them { align-self: start; }
   #screen-game.active #card-us { align-self: end; }
+}
+
+/* ===== Tablet: reloj separado de la barra superior + tablero más grande =====
+   La tarjeta rival ya no queda pegada a la barra de herramientas (margen
+   dentro de su propia fila: el tablero, que ocupa las dos filas, no pierde
+   tamaño) y se recortan rellenos superiores para que el tablero crezca. */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  body:has(#screen-game.active) #screens { padding-top: 8px !important; }
+  #screen-game.active { padding: 2px 6px 2px !important; }
+  #screen-game.active #card-them { margin-top: 10px; }
+  #screen-game.active #card-us { margin-bottom: 10px; }
+  #screen-game.active .board-frame { padding: 2px; }
+  body.fullscreen.full-board .player-bar#card-them { top: 24px; }
+  body.fullscreen.full-board .player-bar#card-us { bottom: 24px; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #screen-game.active #card-them { margin-top: 6px; }
+}
+
+/* ===== Full-board: tablero al máximo (menos marco = más tablero) ===== */
+body.fullscreen.full-board .board-frame { padding: 2px; }
+
+/* ===== Tablet: green frame around both player clocks ===== */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #screen-game.active .player-bar .clock-tablet {
+    border: 2px solid #256b3f !important;
+    box-shadow: 0 0 8px rgba(37, 107, 63, 0.5) !important;
+  }
+}
+
+/* ===== Tablet vertical fullscreen: toolbar hidden, board to edge ===== */
+@media (pointer: coarse) and (orientation: portrait) {
+  body.fullscreen .game-panel { display: none !important; }
+  body.fullscreen .board-column { padding: 0; margin: 0; }
+  body.fullscreen .board-frame { margin: 0 !important; width: 100%; height: 100%; }
 }
 
 /* ===== Modal final: gradiente por resultado (oscuro y sobrio) ===== */
@@ -7091,9 +7224,12 @@ html.low-power .screen.active { animation: none; }
 /* ===== Inicio: logo más grande y botones estilo consola antigua =====
    Retro de consola mate: bordes duros, sombra desplazada, fuente
    monoespaciada en mayúsculas. Sin brillo ni neón. */
-.home-logo, .app-splash-logo { width: 320px; height: 320px; }
+.home-logo, .app-splash-logo { width: 320px; height: 320px; image-rendering: -webkit-optimize-contrast; }
 @media (max-width: 560px) {
   .home-logo, .app-splash-logo { width: 170px; height: 170px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  .home-logo, .app-splash-logo { width: 180px; height: 180px; image-rendering: -webkit-optimize-contrast; }
 }
 #screen-home .home-hero-actions .home-act,
 #screen-home .home-hero-actions .home-act-bot,
@@ -7159,6 +7295,14 @@ body.feat-off-chat #game-chat-widget { display: none !important; }
 .addon-row input { width: 18px; height: 18px; margin-top: 1px; flex: 0 0 auto; accent-color: #6fae8f; cursor: pointer; }
 .engine-version-summary { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: #c7d2e8; line-height: 1.5; }
 
+/* ===== Copias de seguridad detectadas (auto-listadas en Mantenimiento) ===== */
+.settings-backups-list { }
+.settings-backups-header { }
+.backup-item { transition: border-color .15s, background-color .15s; }
+.backup-item:hover { border-color: var(--ok); background: var(--panel-3); }
+.backup-item .backup-restore-btn { white-space: nowrap; }
+.backup-item .backup-restore-btn:hover { background: #1d4a30 !important; border-color: #2d6b47 !important; }
+
 /* ===== Devs: recarga de la Tienda desinstalada ===== */
 .store-reinstall-box {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
@@ -7201,3 +7345,413 @@ body.feat-off-chat #game-chat-widget { display: none !important; }
 .store-addon-info { flex: 1; min-width: 220px; }
 .store-addon-name { font-weight: 800; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .store-addon-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
+
+/* ===== Presentación inicial (primera vez): Principiante / Profesional ===== */
+.onboarding-screen { align-items: center; justify-content: center; }
+.onboarding-card {
+  width: min(92vw, 760px); margin: 0 auto; padding: 26px 22px 20px;
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 18px;
+  text-align: center; box-sizing: border-box;
+}
+.onboarding-logo { width: 132px; height: 132px; object-fit: contain; margin: 0 auto 8px; display: block; }
+.onboarding-title { margin: 0 0 6px; font-size: 24px; font-weight: 900; letter-spacing: .5px; }
+.onboarding-sub { margin: 0 auto 18px; max-width: 520px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.onboarding-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; }
+@media (max-width: 640px) { .onboarding-options { grid-template-columns: 1fr; } }
+.onboarding-opt {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  padding: 18px; border-radius: 14px; cursor: pointer; text-align: left;
+  background: var(--panel); border: 2px solid var(--line-2); color: var(--text);
+  font-family: var(--font-body); transition: border-color .15s, transform .08s;
+}
+.onboarding-opt:hover { border-color: var(--ok); }
+.onboarding-opt:active { transform: translateY(1px); }
+.onboarding-beginner { border-color: rgba(111,174,143,.55); }
+.onboarding-opt-title { font-size: 17px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; }
+.onboarding-beginner .onboarding-opt-title { color: var(--ok-strong); }
+.onboarding-opt-desc { font-size: 13px; line-height: 1.55; color: var(--muted); flex: 1; }
+.onboarding-opt-cta { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text); border: 2px solid #8a8f98; border-radius: 6px; padding: 8px 12px; background: #141519; box-shadow: 3px 3px 0 #000; }
+.onboarding-note { margin: 16px auto 0; max-width: 560px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+/* ===== Panel de partida comprimido: los botones de abajo siempre visibles ===== */
+.game-panel > .playback,
+.game-panel > .game-actions { flex: 0 0 auto; }
+.game-panel > .analysis-panel { flex: 0 1 auto; min-height: 0; }
+.ai-notes-panel { flex: 0 1 auto; min-height: 0; max-height: 44%; overflow-y: auto; }
+.ai-note-text { min-height: 44px; }
+body.ai-notes-open .move-list { flex: 0 1 76px !important; min-height: 44px; }
+@media (max-height: 620px) {
+  .ai-notes-panel { max-height: 38%; }
+  .ai-notes-hint { display: none; }
+}
+
+/* ===== Partida a los bordes: nombres tocando arriba/abajo, tablero al máximo =====
+   Sin relleno superior en #screens al jugar y pantalla de juego sin
+   aire arriba/abajo: la tarjeta rival toca el borde superior y la local
+   el inferior; el tablero ocupa todo el hueco que queda entre ambas. */
+body:has(#screen-game.active) #screens { padding: 0 10px 0 10px !important; }
+#screen-game.active { padding: 0 6px 0 !important; }
+.game-wrap { grid-template-columns: minmax(0, 1fr) 344px; }
+.game-main { gap: 4px; }
+body.fullscreen.full-board .player-bar#card-them { top: 0; }
+body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
+
+/* ===== Tablet horizontal: reloj estrecho y tablero grande a los bordes =====
+   Columna de jugadores más estrecha (reloj ya no ancho) y panel lateral
+   más estrecho: el hueco del tablero crece en ancho y en alto toca
+   arriba y abajo de la pantalla. */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #screen-game.active .game-wrap { grid-template-columns: minmax(0, 1fr) 262px !important; gap: 10px; }
+  #screen-game.active .game-main { grid-template-columns: 132px minmax(0, 1fr) !important; column-gap: 8px; }
+  #screen-game.active .player-bar { width: 132px !important; max-width: 132px !important; padding: 10px 6px; }
+  #screen-game.active .player-bar .avatar { width: 42px; height: 42px; }
+  #screen-game.active .player-bar .clock { font-size: 20px !important; padding: 6px 10px 6px 24px !important; min-width: 0 !important; }
+  #screen-game.active #card-them { margin-top: 6px; }
+  #screen-game.active #card-us { margin-bottom: 6px; }
+  body.fullscreen.full-board .player-bar#card-them { top: 0; }
+  body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
+}
+
+/* ===== Tablero táctil: el navegador nunca roba el gesto (ni scroll ni zoom) ===== */
+#board, #board .square { touch-action: none; -webkit-touch-callout: none; }
+#board .piece { touch-action: none; -webkit-user-drag: none; }
+
+/* ===== Pieza premovida SIN apagar (corrección peón translúcido) ===== */
+.square.premove-to .piece,
+.square.premove-from .piece { opacity: 1 !important; }
+
+/* ===== Historial más ancho, números grandes y fuertes, toque fácil ===== */
+.game-panel { width: 344px; min-width: 344px; max-width: 344px; flex-basis: 344px; padding: 8px; }
+.move-list { font-size: 13.5px; }
+.move-list .mv-row { grid-template-columns: 40px 1fr 1fr; gap: 3px; }
+.move-list .mv-num {
+  color: #ffd97a !important; font-weight: 900; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 34px;
+}
+.move-list .mv-cell {
+  display: flex; align-items: center; min-height: 34px;
+  padding: 7px 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.move-list .mv-cell.own { color: #ffffff !important; }
+.move-list .mv-cell.opp { color: #f0c75e !important; }
+.move-list .mv-cell.highlight { background: rgba(207,166,79,.28); color: #fff !important; }
+.move-list .mv-note-ico { font-size: 11px; margin-left: 5px; }
+
+/* ===== Landscape estrecho (561–1180): panel ancho pero sin desbordar ===== */
+@media (min-width: 561px) and (max-width: 1180px) and (orientation: landscape) {
+  .game-wrap { grid-template-columns: minmax(0, 1fr) clamp(240px, 25vw, 344px) !important; }
+  .game-panel { width: 100% !important; min-width: 0 !important; max-width: none !important; flex-basis: auto !important; }
+}
+
+/* ===== Tablet horizontal (v2): historial ancho sin robar tablero ===== */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #screen-game.active .game-wrap { grid-template-columns: minmax(0, 1fr) 272px !important; }
+  #screen-game.active .game-main { grid-template-columns: 124px minmax(0, 1fr) !important; }
+  #screen-game.active .player-bar { width: 124px !important; max-width: 124px !important; }
+  #screen-game.active .player-bar .clock { font-size: 19px !important; }
+  .game-panel { width: 272px; min-width: 272px; max-width: 272px; flex-basis: 272px; }
+  .move-list .mv-num { font-size: 15px; min-height: 38px; }
+  .move-list .mv-cell { min-height: 38px; font-size: 15px; }
+}
+
+/* ===== Vídeo VS IA (WebM rápido) en la cabecera de configuración ===== */
+.setup-engine-media {
+  position: relative; flex: 0 0 auto; width: 232px; aspect-ratio: 16/9;
+  border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: #0b0d10;
+}
+.setup-engine-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+#screen-setup .setup-engine-media .setup-engine-image {
+  position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px;
+  object-fit: contain; opacity: .95; border-radius: 6px;
+}
+@media (max-width: 640px) { .setup-engine-media { width: 150px; } }
+
+/* ===== Insignias Principiante/Profesional en la presentación ===== */
+.onboarding-badge { width: 104px; height: 104px; object-fit: contain; align-self: center; }
+
+/* ===== Estilo de reloj Marco (imagen RELOJ con números encima) ===== */
+#screen-game .clock.clock-frame {
+  background: url('../img/reloj-frame.webp') center/100% 100% no-repeat !important;
+  border: none !important; box-shadow: none !important;
+  color: #f0e2c0 !important; text-shadow: 0 1px 3px rgba(0,0,0,.9);
+}
+#screen-game .clock.clock-frame.active { color: #ffe9a8 !important; filter: brightness(1.18); }
+#screen-game .clock.clock-frame.warn, #screen-game .clock.clock-frame.lowtime, #screen-game .clock.clock-frame.critical { color: #ffb3a0 !important; }
+.clock-sample-frame {
+  background: url('../img/reloj-frame.webp') center/100% 100% no-repeat !important;
+  color: #f0e2c0 !important; border: none !important; text-shadow: 0 1px 3px rgba(0,0,0,.9);
+}
+.clock-sample-frame::before { display: none !important; }
+
+/* ===== Botón Tablero del rail: icono original, más grande y SIN marco ===== */
+#side-rail .rail-btn[data-rail="board"] {
+  width: 54px; height: 54px; min-width: 54px; min-height: 54px;
+  max-width: 54px; max-height: 54px; flex-basis: 54px;
+  border: none !important; box-shadow: none !important;
+}
+#side-rail .rail-btn[data-rail="board"] svg { width: 28px; height: 28px; }
+
+/* ===== Avatares B-Chess en Editar perfil ===== */
+.avatar-presets { display: grid; grid-template-columns: repeat(auto-fill, 62px); gap: 10px; margin: 8px 0 14px; }
+.avatar-preset-btn {
+  width: 62px; height: 62px; border-radius: 50%; border: 2px solid var(--line-2);
+  padding: 0; overflow: hidden; background: #000; cursor: pointer;
+}
+.avatar-preset-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-preset-btn:hover { border-color: var(--ok); }
+.avatar-preset-btn.selected { border-color: #00e676; box-shadow: 0 0 0 2px rgba(0,230,118,.35); }
+
+/* ===== Interior de perfil recreado (idea: anillo dorado, ELO dorado, píldoras) ===== */
+#screen-profile .profile-card {
+  background:
+    repeating-conic-gradient(rgba(255,255,255,.035) 0% 25%, transparent 0% 50%) 0 0 / 46px 46px,
+    linear-gradient(160deg, #16202e 0%, #10161f 55%, #0b0f14 100%) !important;
+  border: 1px solid rgba(201,169,78,.45) !important; border-radius: 16px !important;
+  box-shadow: 0 10px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
+}
+#screen-profile .profile-avatar {
+  width: 96px; height: 96px; border-radius: 50%;
+  border: 3px solid #c9a94e !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 18px rgba(201,169,78,.35);
+  background-size: cover; background-position: center;
+}
+#screen-profile .profile-handle { color: #e8c85a !important; text-transform: uppercase; letter-spacing: .8px; }
+#screen-profile .profile-elo-badge {
+  background: linear-gradient(180deg, #2a2113, #171208); color: #e8c85a;
+  border: 1px solid rgba(201,169,78,.6); border-radius: 999px; padding: 3px 12px; font-weight: 800;
+}
+#screen-profile .profile-stats { gap: 8px; }
+#screen-profile .profile-stats .stat, #screen-profile .profile-stats > * {
+  border: 1px solid rgba(201,169,78,.4); background: rgba(255,255,255,.04);
+  border-radius: 999px; padding: 6px 14px;
+}
+#screen-profile .profile-rating-number { color: #e8c85a !important; }
+#screen-profile #btn-edit-profile {
+  background: linear-gradient(180deg, #e8c85a, #b98a2e) !important; color: #1a1405 !important;
+  border: 1px solid #8a6d2f !important; border-radius: 8px; font-weight: 800;
+}
+
+/* ===== Pie de tarjeta: el «vs» nunca en verde (solo nombres) ===== */
+.game-card-footer .game-card-opp-winner { color: #eef1f5 !important; }
+.game-card-vs { color: #9aa3ad !important; font-weight: 600 !important; }
+
+/* ===== Tus jugadas: SIEMPRE en verde fuerte ===== */
+.move-list .mv-cell.own { color: #00e676 !important; font-weight: 900 !important; }
+.move-list .mv-cell.own.highlight { color: #00e676 !important; background: rgba(0, 230, 118, .22) !important; }
+
+/* ===== Relojes JAMÁS sobre el tablero (también en Tablero completo) =====
+   Columna izquierda propia para rival/abajo; el tablero ocupa su columna
+   completa sin que ninguna tarjeta lo tape. */
+body.fullscreen.full-board .game-main {
+  display: grid !important;
+  grid-template-columns: 150px minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+  column-gap: 12px !important; row-gap: 10px !important;
+  padding: 10px 14px !important;
+}
+body.fullscreen.full-board .player-bar#card-them {
+  position: relative !important; left: auto !important; top: auto !important; bottom: auto !important;
+  grid-column: 1 !important; grid-row: 1 !important; align-self: start !important; width: 150px !important;
+}
+body.fullscreen.full-board .player-bar#card-us {
+  position: relative !important; left: auto !important; top: auto !important; bottom: auto !important;
+  grid-column: 1 !important; grid-row: 2 !important; align-self: end !important; width: 150px !important;
+}
+body.fullscreen.full-board .board-column {
+  grid-column: 2 !important; grid-row: 1 / span 2 !important;
+}
+
+/* ===== Cuadro de resultado: estilo consola Sega (16-bit, bordes duros) ===== */
+.review-result-box {
+  position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+  width: min(540px, 94vw); z-index: 80; padding: 22px 18px 14px;
+  background: #000000; color: #ffffff;
+  border: 3px solid #ffffff; border-radius: 4px;
+  box-shadow: 8px 8px 0 #0040c8, 8px 8px 0 3px #000000;
+  text-align: center; overflow: hidden;
+}
+.review-result-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 12px;
+  background: repeating-conic-gradient(#ffffff 0% 25%, #000000 0% 50%) 0 0 / 18px 18px;
+  border-bottom: 3px solid #ffffff;
+}
+.review-result-box::after {
+  content: '16-BIT';
+  position: absolute; bottom: 5px; right: 10px;
+  font-family: "Cascadia Mono", Consolas, monospace; font-size: 9px; font-weight: 800;
+  letter-spacing: 3px; color: #7ee2a8;
+}
+.review-result-box.hidden { display: none !important; }
+.review-result-title {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 23px; font-weight: 900; font-style: italic;
+  text-transform: uppercase; letter-spacing: 1px;
+  text-shadow: 3px 3px 0 #0040c8;
+}
+.review-result-title[data-outcome="win"] { color: #ffe600; }
+.review-result-title[data-outcome="loss"] { color: #ff3b30; }
+.review-result-title[data-outcome="draw"] { color: #ffffff; }
+.review-result-sub {
+  margin-top: 5px; font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; color: #b9c6d4;
+}
+.review-result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+/* Botones tipo mando: duros, con sombra desplazada y colores por acción */
+.review-result-actions .btn {
+  font-family: "Cascadia Mono", Consolas, monospace !important;
+  text-transform: uppercase; letter-spacing: .8px; font-weight: 800;
+  border: 2px solid #ffffff !important; border-radius: 3px !important;
+  box-shadow: 4px 4px 0 #000000 !important; color: #ffffff !important;
+  transition: transform .08s ease, box-shadow .08s ease !important;
+}
+.review-result-actions .btn:nth-child(1) { background: #0040c8 !important; }
+.review-result-actions .btn:nth-child(2) { background: #c80000 !important; }
+.review-result-actions .btn:nth-child(3) { background: #e8a800 !important; color: #1a1405 !important; }
+.review-result-actions .btn:nth-child(4) { background: #00a300 !important; }
+.review-result-actions .btn:hover { filter: brightness(1.15); transform: translate(1px, 1px); box-shadow: 3px 3px 0 #000000 !important; }
+.review-result-actions .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #000000 !important; }
+.review-result-close {
+  position: absolute; top: 20px; right: 8px;
+  border: 2px solid #ffffff !important; border-radius: 3px !important; background: #c80000 !important;
+  color: #ffffff !important; font-weight: 900; box-shadow: 3px 3px 0 #000000 !important;
+}
+
+/* ===== Insignias de presentación: grandes y sin descarga con clic derecho ===== */
+.onboarding-badge { width: 150px; height: 150px; -webkit-touch-callout: none; user-select: none; }
+
+/* ===== Relojes SIEMPRE a la izquierda del tablero (rival arriba, yo abajo) =====
+   Nunca debajo del tablero ni encima de las casillas: columna propia.
+   El tablero llega arriba/abajo en horizontal y a derecha/izquierda en vertical. */
+#screen-game.active .game-main {
+  display: grid !important;
+  grid-template-columns: 132px minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
+  column-gap: 12px !important; row-gap: 10px !important;
+  width: 100% !important; height: 100% !important;
+}
+#screen-game.active #card-them {
+  grid-column: 1 !important; grid-row: 1 !important; order: initial !important;
+  align-self: start !important; width: 132px !important; max-width: 132px !important;
+  flex-direction: column !important; align-items: center !important; text-align: center !important;
+}
+#screen-game.active #card-us {
+  grid-column: 1 !important; grid-row: 2 !important; order: initial !important;
+  align-self: end !important; width: 132px !important; max-width: 132px !important;
+  flex-direction: column !important; align-items: center !important; text-align: center !important;
+}
+/* Tarjetas de la columna: alto libre (nunca recortadas a 56px) */
+#screen-game.active .player-bar {
+  height: auto !important; min-height: 0 !important; max-height: none !important;
+  padding: 10px 8px !important;
+}
+#screen-game.active .player-bar .clock-stack { height: auto !important; margin: 0 !important; align-items: center !important; }
+#screen-game.active .player-bar .avatar { width: 42px !important; height: 42px !important; }
+#screen-game.active .board-column {
+  grid-column: 2 !important; grid-row: 1 / span 2 !important;
+  order: initial !important; height: 100% !important; min-height: 0 !important;
+}
+#screen-game.active .player-bar .player-info { text-align: center !important; }
+#screen-game.active .player-bar .player-name-line { justify-content: center !important; }
+#screen-game.active .player-bar .clock { width: auto !important; min-width: 0 !important; font-size: 22px !important; padding: 6px 12px 6px 26px !important; }
+@media (orientation: portrait) {
+  #screen-game.active .game-main { grid-template-columns: 96px minmax(0, 1fr) !important; }
+  #screen-game.active #card-them, #screen-game.active #card-us { width: 96px !important; max-width: 96px !important; padding: 8px 4px !important; }
+  #screen-game.active .player-bar .avatar { width: 34px; height: 34px; }
+  #screen-game.active .player-bar .clock { font-size: 16px !important; padding: 5px 8px 5px 20px !important; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
+  #screen-game.active .game-main { grid-template-columns: 124px minmax(0, 1fr) !important; }
+  #screen-game.active #card-them, #screen-game.active #card-us { width: 124px !important; max-width: 124px !important; }
+}
+
+/* ===== Reloj rival: mismo verde que el mío ===== */
+#screen-game #clock-them:not(.warn):not(.lowtime):not(.critical) {
+  background: #00ca02 !important; color: #062012 !important; border-color: #00a303 !important;
+}
+
+/* ===== Mate: rey perdedor en rojo sobre fondo negro ===== */
+.end-modal .end-mate-alert { background: #000000 !important; border-radius: 12px; padding: 10px 12px !important; }
+.end-mate-alert .mt-k:not(.win) { filter: grayscale(1) brightness(1.25) sepia(1) saturate(6) hue-rotate(-48deg) drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
+@keyframes mt-fall-img {
+  0% { transform: rotate(0); filter: grayscale(1) brightness(1.25) sepia(1) saturate(6) hue-rotate(-48deg); }
+  10% { transform: rotate(-4deg); filter: grayscale(1) brightness(1.25) sepia(1) saturate(6) hue-rotate(-48deg); }
+  20% { transform: rotate(4deg); filter: grayscale(1) brightness(1.25) sepia(1) saturate(6) hue-rotate(-48deg); }
+  30% { transform: rotate(-3deg); filter: grayscale(1) brightness(1.25) sepia(1) saturate(6) hue-rotate(-48deg); }
+  46% { transform: rotate(76deg) translateX(7px); filter: grayscale(1) brightness(1.2) sepia(1) saturate(6) hue-rotate(-48deg); }
+  56% { transform: rotate(69deg) translateX(7px); filter: grayscale(1) brightness(1.15) sepia(1) saturate(6) hue-rotate(-48deg); }
+  68% { transform: rotate(78deg) translateX(7px); filter: grayscale(1) brightness(1.1) sepia(1) saturate(6) hue-rotate(-48deg); }
+  100% { transform: rotate(77deg) translateX(7px); filter: grayscale(1) brightness(1.05) sepia(1) saturate(6) hue-rotate(-48deg); }
+}
+
+/* ===== Más opciones: botones cuadrados ===== */
+.end-more-body button,
+.end-more-body [data-end-time] {
+  border-radius: 3px !important;
+}
+.end-more-body [data-end-time] {
+  min-width: 48px; min-height: 38px; padding: 8px 6px !important; text-align: center;
+}
+.end-more-menu > summary { border-radius: 3px !important; }
+
+/* ===== VS IA: contenido centrado con aire mínimo a los lados ===== */
+#screen-setup.active { padding: 18px clamp(14px, 3vw, 40px) 26px !important; }
+#screen-setup .setup-hero,
+#screen-setup .setup-grid,
+#screen-setup .setup-actions {
+  width: 100%; max-width: 1080px; margin-left: auto !important; margin-right: auto !important;
+  box-sizing: border-box;
+}
+
+/* ===== Tercer modo (opcional): relojes ARRIBA y ABAJO (clásico) =====
+   body.clock-stacked = Ajustes › Relojes y perfiles: Arriba y abajo.
+   La pantalla completa sola ya NO usa este layout: ahora es como el normal
+   (izquierda + historial a la derecha) pero sin barra superior ni rail. */
+body.clock-stacked:not(.full-board) #screen-game.active .game-main {
+  display: flex !important; flex-direction: column !important;
+  align-items: center !important; justify-content: space-between !important;
+  gap: 6px !important; width: 100% !important;
+}
+body.clock-stacked:not(.full-board) #screen-game.active #card-them,
+body.clock-stacked:not(.full-board) #screen-game.active #card-us {
+  grid-column: auto !important; grid-row: auto !important; order: initial !important;
+  align-self: center !important; max-width: none !important;
+  flex-direction: row !important; align-items: center !important; text-align: left !important;
+  height: auto !important; min-height: 44px !important; padding: 4px 10px !important; gap: 6px !important;
+}
+body.clock-stacked:not(.full-board) #screen-game.active .player-bar .avatar { width: 30px !important; height: 30px !important; }
+body.clock-stacked:not(.full-board) #screen-game.active .player-bar .clock { font-size: 20px !important; padding: 4px 10px 4px 22px !important; margin-left: auto !important; width: auto !important; }
+body.clock-stacked:not(.full-board) .game-wrap { grid-template-columns: minmax(0, 1fr) 280px !important; }
+body.clock-stacked:not(.full-board) #screen-game.active #card-them { order: 0 !important; }
+body.clock-stacked:not(.full-board) #screen-game.active #card-us { order: 2 !important; }
+body.clock-stacked:not(.full-board) #screen-game.active .board-column {
+  grid-column: auto !important; grid-row: auto !important; order: 1 !important;
+  flex: 1 1 auto !important; width: 100% !important; height: auto !important;
+}
+body.clock-stacked:not(.full-board) #screen-game.active .player-bar .player-info { text-align: left !important; }
+
+/* ===== Terminal de la Tienda: fondo negro puro y fuentes fuertes ===== */
+.store-terminal { background: #000000 !important; border-color: #00ca02 !important; }
+.store-term-out { background: #000000 !important; color: #eafff1 !important; }
+.store-term-line { color: #eafff1; }
+.store-term-cmd { color: #ffd97a !important; font-weight: 700; }
+.store-term-ok { color: #00e676 !important; font-weight: 800; }
+.store-term-err { color: #ff5252 !important; font-weight: 800; }
+.store-term-prog { color: #7ee2a8 !important; font-family: "Cascadia Mono", Consolas, monospace; }
+
+/* ===== Avatares preset: centrados, marco transparente ===== */
+.avatar-presets-wrap { text-align: center; }
+.avatar-presets { justify-content: center; margin-left: auto; margin-right: auto; }
+.avatar-preset-btn { border: 2px solid transparent !important; background: transparent !important; box-shadow: none !important; }
+.avatar-preset-btn.selected { border-color: #00e676 !important; box-shadow: 0 0 0 2px rgba(0,230,118,.35) !important; }
+/* Avatar preset B-Chess: sin marco de foto (la foto propia SÍ lo lleva) */
+#screen-profile .profile-avatar.avatar-preset { border-color: transparent !important; box-shadow: none !important; }
+
+/* ===== Estabilidad de tamaño: scrollbar del historial siempre reserva hueco ===== */
+.move-list { scrollbar-gutter: stable; }
+
+/* ===== Tarjetas de la Tienda con captura de cómo queda aplicado el skin ===== */
+.store-card-preview {
+  width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block;
+  border-radius: 10px; border: 1px solid var(--line); margin: 2px 0 4px; background: #000;
+}

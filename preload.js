@@ -70,6 +70,12 @@ desktopApi.openExternal = function (url) {
 desktopApi.saveBackupFile = function (content, name) {
   return ipcRenderer.invoke('backup-save', { content: String(content || ''), name: String(name || 'B-Chess-backup.json') });
 };
+desktopApi.listBackups = function () {
+  return ipcRenderer.invoke('backup-list');
+};
+desktopApi.restoreBackup = function (path) {
+  return ipcRenderer.invoke('backup-restore', { path: String(path || '') });
+};
 
 // URL del motor para el worker en Electron. Debe ir ANTES de exposeInMainWorld:
 // contextBridge copia y congela el objeto en ese instante. Además evitamos

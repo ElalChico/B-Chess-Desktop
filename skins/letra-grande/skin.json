@@ -6,5 +6,6 @@
   "type": "skin",
   "author": "B-Chess",
   "description": "Aumenta ligeramente la letra base sin tocar el tablero.",
+  "preview": "assets/img/skins/preview-letra-grande.jpg",
   "css": "html { font-size: 106% !important; }\n.text-info, .muted, .form-label, .settings-card-text { font-size: 13px !important; }\n.btn { font-size: 13px !important; }"
 }

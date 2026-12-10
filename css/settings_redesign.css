@@ -20,14 +20,17 @@
 #screen-settings .screen-title {
   flex: 0 0 auto;
   /* Título discreto, pegado a la esquina (antes ocupaba media pantalla) */
-  margin: -6px 0 10px -10px;
-  padding: 0;
+  margin: 4px 0 10px 0;
+  padding: 0 0 2px 2px;
   border-bottom: 0;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: var(--settings-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 #screen-settings .screen-title::after { display: none; }
 
@@ -71,7 +74,7 @@
   z-index: auto;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(240px, .85fr);
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto 1fr auto;
   align-items: start;
   gap: 0 22px;
   width: 100%;
@@ -81,6 +84,14 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
+  max-height: calc(100vh - 120px);
+  /* Scroll propio: la fila inferior («Conjunto de piezas») nunca queda
+     recortada ni tapada por el borde inferior del panel. */
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #756548 transparent;
 }
 
 #screen-settings .preview-label {
@@ -102,12 +113,12 @@
   grid-column: 1;
   grid-row: 2 / 4;
   justify-self: center;
-  width: min(100%, 440px, calc(100vh - 235px)) !important;
-  max-width: 440px !important;
+  width: min(100%, 540px, calc(100vh - 160px)) !important;
+  max-width: 540px !important;
   min-width: 0 !important;
   height: auto !important;
   min-height: 0 !important;
-  max-height: none !important;
+  max-height: calc(100vh - 160px) !important;
   aspect-ratio: 1;
   flex: 0 1 auto !important;
   border: 1px solid #536154;
@@ -123,6 +134,9 @@
   min-width: 0;
   padding: 0;
   align-self: start;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 #screen-settings .preview-theme-column { grid-column: 2; grid-row: 2; }
 #screen-settings .preview-piece-section { grid-column: 2; grid-row: 3; margin-top: 12px; }
@@ -161,6 +175,20 @@
   font-weight: 500;
 }
 #screen-settings .settings-disclosure[open] > summary::after { content: '\2212'; }
+
+/* «Conjunto de piezas»: color propio (dorado) y fondo sólido para que el
+   resumen se lea siempre entero y no parezca tapado por la vista previa. */
+#screen-settings .settings-piece-disclosure > summary {
+  color: #ffd97a !important;
+  background: #101208;
+  border: 1px solid #6b5a33;
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  position: relative;
+  z-index: 2;
+}
+#screen-settings .settings-piece-disclosure > summary::after { color: #ffd97a; }
 #screen-settings .settings-disclosure > summary:focus-visible {
   outline: 2px solid var(--settings-accent);
   outline-offset: -2px;
@@ -729,7 +757,7 @@
     grid-column: 1;
     grid-row: 2 / 4;
     width: 100% !important;
-    max-width: 420px !important;
+    max-width: 540px !important;
     margin: 0;
   }
   #screen-settings .preview-theme-column { grid-column: 2; grid-row: 2; }

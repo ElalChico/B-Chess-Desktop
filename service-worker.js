@@ -5,7 +5,7 @@
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
  * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.5.2-2026-12-09-a';
+const VERSION = 'b-chess-desktop-v2.5.3-2026-12-10-e';
 const CORE = [
   './',
   './index.html',
@@ -55,13 +55,44 @@ const CORE = [
   './assets/img/stockfish.png',
   './icono.ico',
   './assets/img/icon-192.png',
-  './assets/img/icon-512.png'
+  './assets/img/icon-512.png',
+  './assets/video/vs-ia.webm',
+  './assets/img/reloj-frame.webp',
+  './assets/img/boton-tablero.webp',
+  './assets/img/boton-tablero-2.webp',
+  './assets/img/modes/modo-principiante.webp',
+  './assets/img/modes/modo-profesional.webp',
+  './assets/img/avatars/sheet1-1.webp',
+  './assets/img/avatars/sheet1-2.webp',
+  './assets/img/avatars/sheet1-3.webp',
+  './assets/img/avatars/sheet1-4.webp',
+  './assets/img/avatars/sheet1-5.webp',
+  './assets/img/avatars/sheet1-6.webp',
+  './assets/img/avatars/sheet1-7.webp',
+  './assets/img/avatars/sheet1-8.webp',
+  './assets/img/avatars/sheet2-1.webp',
+  './assets/img/avatars/sheet2-2.webp',
+  './assets/img/avatars/sheet2-3.webp',
+  './assets/img/avatars/sheet2-4.webp',
+  './assets/img/avatars/sheet2-5.webp',
+  './assets/img/avatars/sheet2-6.webp',
+  './assets/img/avatars/anime.webp',
+  './assets/img/skins/preview-alto-contraste.jpg',
+  './assets/img/skins/preview-letra-grande.jpg',
+  './assets/img/skins/preview-tablero-tranquilo.jpg',
+  './assets/img/skins/preview-relojes-arriba-abajo.jpg',
+  './assets/img/skins/preview-movimiento-reducido.jpg',
+  './skins-catalog.json'
 ];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(VERSION).then(function (cache) { return cache.addAll(CORE); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(VERSION).then(function (cache) {
+      // Tolerante: un archivo que falle NO debe impedir que el SW nuevo se
+      // active (si addAll rechaza, skipWaiting nunca corre y la tablet se
+      // queda para siempre en la versión vieja).
+      return Promise.all(CORE.map(function (u) { return cache.add(u).catch(function () {}); }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 

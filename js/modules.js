@@ -96,6 +96,12 @@ window.BCHESS_MODULES = (function () {
     return { ok: true, module: mod };
   }
 
+  // Avisa a la app (Ajustes/Tienda) de que un módulo entró/salió, para que
+  // los controles propios de la app (p. ej. Relojes y perfiles) queden en sync.
+  function emitChange(id, enabled) {
+    try { window.dispatchEvent(new CustomEvent('bchess-module-change', { detail: { id: id, enabled: !!enabled } })); } catch (e) {}
+  }
+
   // Ejecuta un módulo: inyecta su CSS y corre su JS con la API.
   function run(mod) {
     if (running[mod.id]) return running[mod.id];
@@ -121,6 +127,7 @@ window.BCHESS_MODULES = (function () {
         setStatus('El módulo «' + mod.name + '» falló al ejecutarse: ' + (e && e.message ? e.message : e));
       }
     }
+    emitChange(mod.id, true);
     return entry;
   }
 
@@ -158,6 +165,7 @@ window.BCHESS_MODULES = (function () {
     delete running[id];
     entry.cleanups.slice().reverse().forEach(function (fn) { try { fn(); } catch (e) {} });
     entry.styles.forEach(function (s) { try { s.remove(); } catch (e) {} });
+    emitChange(id, false);
   }
 
   function applyAll() {
@@ -305,6 +313,7 @@ window.BCHESS_MODULES = (function () {
         '<div class="module-info">' +
           '<div class="module-name">' + esc(m.name) + ' <span class="module-version">v' + esc(m.version || '1.0.0') + '</span></div>' +
           '<div class="module-meta">' + esc(m.type || 'feature') + (m.author ? ' · ' + esc(m.author) : '') + '</div>' +
+          (m.preview ? '<img class="store-card-preview" src="' + esc(m.preview) + '" alt="" loading="lazy">' : '') +
           (m.description ? '<div class="module-meta skills-library-desc">' + esc(m.description) + '</div>' : '') +
         '</div>' +
         '<div class="module-actions">' +

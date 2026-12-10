@@ -6,5 +6,6 @@
   "type": "skin",
   "author": "B-Chess",
   "description": "Suaviza ligeramente los colores del tablero sin ocultar información.",
+  "preview": "assets/img/skins/preview-tablero-tranquilo.jpg",
   "css": ".board, .game-board, .chessboard { filter: saturate(0.88) contrast(0.96); }"
 }

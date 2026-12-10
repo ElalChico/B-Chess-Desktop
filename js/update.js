@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.5.2'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.5.3'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases?per_page=20';
@@ -179,6 +179,11 @@ window.BCHESS_UPDATE = (function () {
     { type: 'feat', text: 'Lista de jugadas: clic en una jugada salta a esa posición de la partida.' }
   ];
 
+  // Versión del Service Worker publicada (debe coincidir con service-worker.js).
+  // Sirve para detectar en la tablet/APK (sin SW) que hay una web más nueva.
+  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.3-2026-12-10-e';
+  var REMOTE_WEB_URL = 'https://elalchico.github.io/B-Chess-Desktop/';
+
   function registerSW() {
     var isAllowed = location.protocol === 'https:' ||
       location.hostname === 'localhost' ||
@@ -222,6 +227,55 @@ window.BCHESS_UPDATE = (function () {
         } catch (e) {}
       }
     }).catch(function () {});
+    // Re-chequear periódicamente y al volver a la app (la tablet puede
+    // quedarse abierta días: sin esto nunca vería el SW nuevo).
+    try {
+      setInterval(function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.update) r.update().catch(function () {}); }).catch(function () {});
+        }
+      }, 5 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible' || !('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.update) r.update().catch(function () {}); }).catch(function () {});
+      });
+    } catch (e) {}
+  }
+
+  // Tablet/APK (código local, sin SW): si la web publicada es más nueva que
+  // la instalada, avisar con la pantalla de actualización y botón directo a
+  // la versión web actual (que a partir de ahí sí se actualiza sola).
+  function checkRemoteWebVersion() {
+    try {
+      if (deskBridge() && deskBridge().isElectron) return;
+      var isFile = location.protocol === 'file:';
+      var hasSW = ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
+      var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      if (!isFile && hasSW && !isNative) return; // con SW activo, se actualiza solo
+      fetch(REMOTE_WEB_URL + 'service-worker.js', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
+        .then(function (t) {
+          var m = t.match(/b-chess-desktop-(v[0-9][^']*)/);
+          if (!m) return;
+          var remote = 'b-chess-desktop-' + m[1];
+          if (remote === LOCAL_SW_VERSION) return;
+          try { showUpdateScreen({ state: 'initial', version: CURRENT_VERSION }); } catch (e) {}
+          setTimeout(function () {
+            var title = document.getElementById('update-hero-title');
+            if (title) title.textContent = 'Nueva versión web disponible (' + m[1] + ')';
+            var badge = document.getElementById('update-version-badge');
+            if (badge) badge.textContent = '(toca el botón para actualizar)';
+            var primary = document.getElementById('btn-update-primary');
+            if (primary) {
+              primary.classList.remove('hidden');
+              var lbl = primary.querySelector('.update-btn-label');
+              if (lbl) lbl.textContent = 'Abrir versión actualizada';
+              primary.onclick = function () { location.href = REMOTE_WEB_URL; };
+            }
+          }, 80);
+        })
+        .catch(function () {});
+    } catch (e) {}
   }
 
   function compareSemver(a, b) {
@@ -470,26 +524,45 @@ window.BCHESS_UPDATE = (function () {
       var label2 = primary ? primary.querySelector('.update-btn-label') : null;
       if (label2) label2.textContent = 'Reintentar ahora';
     } else {
-      // Estado inicial: solo anunciar actualización si la versión es realmente posterior
+      // Estado inicial
       if (pWrap) pWrap.classList.add('hidden');
       if (errWrap) errWrap.classList.add('hidden');
-      var hasUpdate = compareSemver(ver, currentVer) > 0;
       var heroTitle = document.getElementById('update-hero-title');
-      if (heroTitle) heroTitle.textContent = hasUpdate ? 'Una nueva versión está disponible' : 'Estás en la última versión';
+      var isWeb = !isDesktop;
+      if (heroTitle) {
+        if (isWeb) {
+          // Web/Tablet: siempre actualizada en tiempo real, solo mostrar versión actual
+          heroTitle.textContent = 'Versión actual: v' + currentVer + ' (se actualiza sola al recargar)';
+        } else {
+          // Desktop: comparar con GitHub
+          var hasUpdate = compareSemver(ver, currentVer) > 0;
+          heroTitle.textContent = hasUpdate ? 'Una nueva versión está disponible' : 'Estás en la última versión';
+        }
+      }
+      // Actualizar badge de versión
+      var badge = document.getElementById('update-version-badge');
+      if (badge) {
+        if (isWeb) {
+          badge.textContent = '(se actualiza sola al recargar)';
+          badge.style.display = 'inline-block';
+        } else {
+          var hasUpdate = compareSemver(ver, currentVer) > 0;
+          badge.textContent = hasUpdate ? '(hay nueva en GitHub)' : '(última versión)';
+          badge.style.display = 'inline-block';
+        }
+      }
       if (primary) {
-        if (hasUpdate) primary.classList.remove('hidden');
-        else primary.classList.add('hidden');
-        var label3 = primary.querySelector('.update-btn-label');
-        if (label3) {
-          if (isDesktop) {
+        if (isWeb) {
+          // Web/Tablet: ocultar botón principal, no hay nada que instalar
+          primary.classList.add('hidden');
+        } else {
+          var hasUpdate = compareSemver(ver, currentVer) > 0;
+          if (hasUpdate) primary.classList.remove('hidden');
+          else primary.classList.add('hidden');
+          var label3 = primary.querySelector('.update-btn-label');
+          if (label3) {
             label3.textContent = 'Descargar e instalar';
             primary.onclick = function() { startInstalling(); };
-          } else {
-            // Web: mostrar botón que abre diálogo con información
-            label3.textContent = 'Ver versiones';
-            primary.onclick = function() {
-              showWebDownloadDialog(ver);
-            };
           }
         }
       }
@@ -500,8 +573,9 @@ window.BCHESS_UPDATE = (function () {
 
   // Diálogo para web: muestra opciones de descarga
   function showWebDownloadDialog(latestVer) {
-    var ok = confirm('La versión web ya está actualizada (v' + latestVer + ').' +
-      '\n\n¿Quieres descargar la versión Desktop para Windows?\n\n' +
+    var ok = confirm('La versión web se actualiza sola en tiempo real (v' + latestVer + ').\n\n' +
+      'No hay nada que descargar: al recargar la página tendrás la última versión.\n\n' +
+      '¿Quieres descargar la versión Desktop para Windows (instalador .exe)?\n\n' +
       'Esta es una app independiente que puedes ejecutar offline.' +
       '\n\nPulsa Aceptar para abrir la página de releases en GitHub.');
     if (ok) {
@@ -1226,6 +1300,7 @@ window.BCHESS_UPDATE = (function () {
   }
 
   registerSW();
+  checkRemoteWebVersion();
   function boot() {
     renderReleaseNotes(); wireButtons(); wireElectronUpdater(); wireBrowserAutoCheck(); wireBadge(); wireSettingsUpdateButtons(); wireGlobalErrorCapture();
     notifyIfUpdated();

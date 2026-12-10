@@ -2,10 +2,10 @@
   "format": 1,
   "id": "tienda-bchess",
   "name": "Tienda B-Chess",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "feature",
   "author": "B-Chess",
   "description": "Reinstala la Tienda oficial dentro de la app (catálogo de skins y extensiones). Cárgalo desde Ajustes › Devs › Cargar Tienda.",
   "minApp": "2.5.0",
-  "css": "/* Paquete oficial B-Chess: reactiva la Tienda integrada. */\n"
+  "css": "/* Paquete oficial B-Chess: reactiva la Tienda integrada. */\n\n/* Warning para desinstalación de la Tienda: recordatorio de reinstalación desde Devs */\n.store-card[data-store-available=\"tienda-bchess\"] .store-remove-btn::after {\n  content: \"⚠ \";\n  margin-left: 4px;\n}\n\n.store-card[data-store-available=\"tienda-bchess\"] .store-remove-btn {\n  background: #ff5c5c !important;\n  border-color: #ff5c5c !important;\n  color: #fff !important;\n  box-shadow: 0 0 0 1px rgba(0,0,0,.4);\n}\n\n.store-card[data-store-available=\"tienda-bchess\"] .store-remove-btn:hover {\n  background: #ff4444 !important;\n  border-color: #ff4444 !important;\n}\n\n/* Store card warning tooltip */\n.store-card[data-store-available=\"tienda-bchess\"] {\n  position: relative;\n}\n.store-card[data-store-available=\"tienda-bchess\"]::before {\n  content: \"Desinstalar la Tienda: podrás reinstalarla desde Ajustes › Devs › Cargar Tienda.\";\n  position: absolute;\n  bottom: 100%;\n  left: 14px;\n  background: #256b3f;\n  color: #eafff1;\n  padding: 8px 12px;\n  border-radius: 8px;\n  font-size: 11px;\n  font-family: var(--font-body);\n  white-space: nowrap;\n  opacity: 0;\n  visibility: hidden;\n  transform: translateY(10px);\n  transition: opacity .15s, visibility .15s, transform .15s;\n  z-index: 10;\n  box-shadow: 0 4px 12px rgba(0,0,0,.4);\n  border: 1px solid #356b3f;\n}\n.store-card[data-store-available=\"tienda-bchess\"]::before::after {\n  content: \"▼\";\n  position: absolute;\n  top: 100%;\n  left: 16px;\n  font-size: 8px;\n  color: #256b3f;\n}\n.store-card[data-store-available=\"tienda-bchess\"]:hover::before {\n  opacity: 1;\n  visibility: visible;\n  transform: translateY(0);\n}\n"
 }

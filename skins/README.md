@@ -47,6 +47,26 @@ El mismo `skin.json`/`extension.json` se puede instalar a mano desde
 **Ajustes › Módulos › Instalar módulo (.bmod.json)** o desde la Tienda.
 Al desinstalar, la app vuelve a su base sin restos.
 
+## Desplegar SOLO un skin nuevo (sin publicar la app)
+
+La app fusiona al abrir la Tienda el catálogo local (`js/skills-library.js`)
+con el **catálogo remoto** `skins-catalog.json` servido por GitHub Pages
+(`https://elalchico.github.io/B-Chess-Desktop/skins-catalog.json`, se refresca
+como máximo cada hora). Si un skin remoto tiene versión mayor que el local,
+gana el remoto; los skins nuevos remotos aparecen sin actualizar la app.
+
+Para publicar un skin nuevo o actualizado:
+
+1. Edita `skins/<id>/skin.json` y sube su `version` (p. ej. `1.0.0` → `1.1.0`).
+2. Ejecuta `node scripts/build-store-catalog.js` (regenera el catálogo local
+   y `skins-catalog.json`).
+3. Commit + push a `main`. GitHub Pages despliega la web (incluye el catálogo
+   nuevo) **sin release del EXE/APK**.
+
+Solo hace falta release nueva de la app si el skin usa algo que la app aún no
+sabe hacer (nuevos selectores/engranajes): en ese caso súbele el `minApp` en
+el manifiesto y publica la app; las versiones viejas lo ignorarán/degradarán.
+
 ## Complementos del motor
 
 Lichess Cloud, tablebase y aperturas no son paquetes `.bmod.json`: son los

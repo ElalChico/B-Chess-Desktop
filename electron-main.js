@@ -97,6 +97,8 @@ function createWindow() {
   mainWindow.once('ready-to-show', function () {
     if (mainWindow) {
       try { mainWindow.setBackgroundColor('#000000'); } catch (e) {}
+      // Arranca maximizada: el tablero aprovecha toda la pantalla del PC
+      try { mainWindow.maximize(); } catch (e) {}
       mainWindow.show();
     }
   });
@@ -507,6 +509,46 @@ ipcMain.handle('backup-save', async (_event, payload) => {
   } catch (e) {
     appendLog('[backup][error] ' + (e && e.message));
     throw e;
+  }
+});
+
+// Listar copias de seguridad disponibles en la carpeta backups/
+ipcMain.handle('backup-list', async () => {
+  try {
+    var backupsDir = path.join(userDataDir(), 'backups');
+    if (!fs.existsSync(backupsDir)) return { backups: [] };
+    var files = fs.readdirSync(backupsDir)
+      .filter(function (f) { return f.toLowerCase().endsWith('.json'); })
+      .map(function (f) {
+        var full = path.join(backupsDir, f);
+        var stat = fs.statSync(full);
+        return {
+          name: f,
+          path: full,
+          size: stat.size,
+          mtime: stat.mtimeMs,
+          mtimeISO: stat.mtime.toISOString()
+        };
+      })
+      .sort(function (a, b) { return b.mtime - a.mtime; });
+    return { backups: files };
+  } catch (e) {
+    appendLog('[backup-list][error] ' + (e && e.message));
+    return { backups: [], error: e.message };
+  }
+});
+
+// Restaurar copia de seguridad desde ruta absoluta (sin diálogo)
+ipcMain.handle('backup-restore', async (_event, payload) => {
+  try {
+    var filePath = String((payload && payload.path) || '');
+    if (!filePath || !fs.existsSync(filePath)) throw new Error('Archivo no encontrado');
+    var content = fs.readFileSync(filePath, 'utf8');
+    var data = JSON.parse(content);
+    return { ok: true, data: data };
+  } catch (e) {
+    appendLog('[backup-restore][error] ' + (e && e.message));
+    return { ok: false, error: e.message };
   }
 });
 

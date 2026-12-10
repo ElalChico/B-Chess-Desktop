@@ -6,5 +6,6 @@
   "type": "skin",
   "author": "B-Chess",
   "description": "Refuerza bordes y contraste de controles sin cambiar la lógica.",
+  "preview": "assets/img/skins/preview-alto-contraste.jpg",
   "css": ".btn, .settings-card, .setup-card, .form-block, .seg button {\n  border-style: solid !important;\n  border-width: 1px !important;\n  border-color: rgba(255, 255, 255, .45) !important;\n}\n.muted, .text-info { color: rgba(255, 255, 255, .82) !important; }"
 }

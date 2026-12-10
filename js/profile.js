@@ -348,10 +348,14 @@ window.BCHESS_PROFILE = (function () {
       el.style.backgroundSize = 'cover';
       el.style.backgroundPosition = 'center';
       el.classList.add('has-photo');
+      // Avatar preset B-Chess: SIN marco de foto. Foto subida por el usuario: SÍ marco redondo.
+      var isPreset = String(profile.avatar).indexOf('assets/img/avatars/') === 0;
+      el.classList.toggle('avatar-preset', isPreset);
     } else {
       el.textContent = avatarInitial(profile.name);
       el.style.backgroundImage = '';
       el.classList.remove('has-photo');
+      el.classList.remove('avatar-preset');
     }
   }
 
@@ -379,7 +383,35 @@ window.BCHESS_PROFILE = (function () {
     }
     if (!g.mode) g.mode = 'ai';
     if (!g.movesSan && g.pgn) g.movesSan = extractSansFromPgn(g.pgn);
+    // Notas por jugada: si el registro no las trae (copia vieja u otro software),
+    // se recuperan de los comentarios {…} del propio PGN → viajan en la copia.
+    if ((!g.moveNotes || !Object.keys(g.moveNotes).length) && g.pgn) {
+      var parsedNotes = extractMoveNotesFromPgn(g.pgn);
+      if (Object.keys(parsedNotes).length) g.moveNotes = parsedNotes;
+    }
+    if (!g.moveNotes || typeof g.moveNotes !== 'object') g.moveNotes = {};
     return g;
+  }
+
+  function extractMoveNotesFromPgn(pgn) {
+    var out = {};
+    try {
+      var body = String(pgn || '').replace(/\[[^\]]*\]/g, ' ');
+      var tokens = body.match(/\{[^}]*\}|\S+/g) || [];
+      var ply = 0;
+      function clean(v) { return String(v || '').replace(/[{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600); }
+      for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        if (t.charAt(0) === '{') {
+          var txt = clean(t.slice(1, -1));
+          if (txt) out[String(ply)] = out[String(ply)] ? (out[String(ply)] + ' ' + txt) : txt;
+          continue;
+        }
+        if (/^\d+\.(\.\.)?$/.test(t) || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(t) || /^\$\d+$/.test(t)) continue;
+        ply++;
+      }
+    } catch (e) {}
+    return out;
   }
 
   function extractSansFromPgn(pgn) {
@@ -721,7 +753,7 @@ window.BCHESS_PROFILE = (function () {
       footer.innerHTML =
         '<span class="game-card-mode">' + modeLabel + '</span>' +
         (winnerColor ?
-          '<span class="game-card-opp game-card-opp-winner">' + (winnerColor === 'w' ? '<span class="winner-name">' + whiteName + '</span>' : whiteName) + ' vs <span class="game-card-opp-loser">' + (winnerColor === 'b' ? '<span class="loser-name">' + blackName + '</span>' : blackName) + '</span>' :
+          '<span class="game-card-opp game-card-opp-winner">' + (winnerColor === 'w' ? '<span class="winner-name">' + whiteName + '</span>' : whiteName) + ' <span class="game-card-vs">vs</span> <span class="game-card-opp-loser">' + (winnerColor === 'b' ? '<span class="loser-name">' + blackName + '</span>' : blackName) + '</span>' :
           '<span class="game-card-opp">vs ' + escapeHtml(opponentName(record, profile)) + '</span>'
         ) +
         (record.annotation ? '<span class="game-card-annotation" title="' + escapeHtml(record.annotation) + '">Nota</span>' : '') +
@@ -875,7 +907,11 @@ var TROPHY_CATALOG = [
   function trophyEmblemHtml(t) {
     if (!t.emblemCls) return '<div class="trophy-icon">' + trophyIcon(t.icon) + '</div>';
     var inner;
-    if (t.emblemCls === 'emb-cup') {
+    if (t.id === 'first_game') {
+      // Diseño claro: copa dorada (trofeo) + peón blanco de tu primera partida
+      inner = '<span class="emb-first-cup">' + trophyIcon('trophy') + '</span>' +
+        '<img class="emb-piece-img emb-first-pawn" src="assets/pieces/lichess/cburnett/wp.svg" alt="" loading="lazy">';
+    } else if (t.emblemCls === 'emb-cup') {
       inner = trophyIcon('trophy');
     } else {
       var codes = String(t.emblem || '').split('+').filter(Boolean);
@@ -1939,6 +1975,34 @@ var TROPHY_CATALOG = [
     }
 
     if (editBtn) editBtn.addEventListener('click', openEdit);
+    // Avatares B-Chess (recortados de las hojas en la raíz del proyecto)
+    var AVATAR_PRESETS = [];
+    for (var pi = 1; pi <= 8; pi++) AVATAR_PRESETS.push('assets/img/avatars/sheet1-' + pi + '.webp');
+    for (var pj = 1; pj <= 6; pj++) AVATAR_PRESETS.push('assets/img/avatars/sheet2-' + pj + '.webp');
+    AVATAR_PRESETS.push('assets/img/avatars/anime.webp');
+    var presetsBox = document.getElementById('edit-avatar-presets');
+    if (presetsBox) {
+      AVATAR_PRESETS.forEach(function (src) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'avatar-preset-btn';
+        b.title = 'Usar este avatar';
+        b.setAttribute('aria-label', 'Usar este avatar');
+        var im = document.createElement('img');
+        im.src = src; im.alt = ''; im.loading = 'lazy';
+        b.appendChild(im);
+        b.addEventListener('click', function () {
+          pendingAvatar = src;
+          renderAvatar(avatarPreview, {
+            name: (document.getElementById('edit-handle').value || 'J'),
+            handle: '', bio: '', avatar: src
+          });
+          presetsBox.querySelectorAll('.avatar-preset-btn').forEach(function (x) { x.classList.remove('selected'); });
+          b.classList.add('selected');
+        });
+        presetsBox.appendChild(b);
+      });
+    }
     if (avatarInput) avatarInput.addEventListener('change', function () {
       var file = this.files && this.files[0];
       if (!file) return;

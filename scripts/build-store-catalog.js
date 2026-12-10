@@ -47,6 +47,13 @@ function readCatalogDir(baseDir, fileName, errors) {
     if (typeof data.css !== 'string' && typeof data.js !== 'string') {
       errors.push(entry.name + ': falta css o js');
     }
+    // Cada skin/extensión debe traer captura de cómo queda aplicado
+    // (campo "preview" -> foto real en el repo, ruta relativa a la raíz).
+    if (!data.preview) {
+      errors.push(entry.name + ': falta "preview" (captura de cómo queda aplicado el skin)');
+    } else if (!fs.existsSync(path.join(ROOT, data.preview))) {
+      errors.push(entry.name + ': el archivo de preview no existe: ' + data.preview);
+    }
     items.push(data);
   }
   return items;
@@ -78,6 +85,19 @@ function main() {
   const body = header + '\nwindow.BCHESS_SKILLS_LIBRARY = ' + JSON.stringify(items, null, 2) + ';\n';
   fs.writeFileSync(OUT, body, 'utf8');
   console.log('Catálogo Tienda regenerado: ' + items.length + ' ítem(s) -> js/skills-library.js');
+  // Catálogo publicable (GitHub Pages): la app lo consulta al abrir la Tienda
+  // y así un skin nuevo se despliega SIN publicar una app nueva (solo sube
+  // el skin cambiado). Si un skin exige funciones nuevas de la app, su
+  // minApp lo dirá y entonces sí hará falta release de la app.
+  const remote = {
+    app: 'B-Chess Desktop',
+    format: 1,
+    generatedAt: new Date().toISOString(),
+    catalogVersion: items.map((i) => i.id + '@' + i.version).join(','),
+    items
+  };
+  fs.writeFileSync(path.join(ROOT, 'skins-catalog.json'), JSON.stringify(remote, null, 2) + '\n', 'utf8');
+  console.log('Catálogo remoto regenerado -> skins-catalog.json');
   items.forEach((i) => console.log('  - ' + i.id + ' (' + (i.type || 'feature') + ')'));
 }
 

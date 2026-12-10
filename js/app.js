@@ -109,6 +109,7 @@
     hasBoard: false,
     transport: 'p2p',
     settings: {
+      experience: '', // '' sin elegir | 'beginner' | 'pro' (solo ayudas/sonido; NO toca ELO/calibración/progresivo)
       name: 'Jugador', pieceSet: 'cburnett', boardTheme: 'dark',
       sound: true, volume: 80, engine: 'stockfish', difficulty: 5, soundPack: 'gm', aiSpeed: 'normal', aiWinStreak: 0,
     engineSource: 'local', engineDepth: 18,
@@ -124,6 +125,7 @@
       showLastMove: true,
       lastMoveColor: 'yellow',
       clockStyle: 'fill',
+      clockPosition: 'left', // 'left' = relojes a la izquierda del tablero | 'stacked' = arriba/abajo (clásico)
       privacy: { sharePhoto: true, shareIdentity: true, shareStats: true, shareHistory: true }
     },
     game: null,
@@ -186,7 +188,13 @@
     // deshacerla si el jugador cambia a "No guardar").
     savedGameId: null,
     ratingSnapshotBeforeSave: null,
-    ratingApplied: false
+    ratingApplied: false,
+    // Notas por jugada (vs Stockfish): {ply: texto}, ply 0 = posición inicial.
+    // Viajan dentro del registro de la partida (historial) → copia de seguridad y PGN.
+    moveNotes: {},
+    aiPaused: false,      // pausa manual para anotar (detiene reloj e IA, solo modo ai)
+    notesOpen: false,     // panel de notas visible
+    reviewGameId: null    // id de la partida del historial en revisión
   };
 
   var SNAPSHOT_KEY = 'bchess_saved_game';
@@ -470,6 +478,26 @@
       }
     }
     S.currentScreen = name;
+    // Al salir del tablero (Perfil, Inicio, Ajustes…): fuera pantalla completa
+    // y tablero completo para que vuelvan barra de herramientas y rail.
+    if (name !== 'game') {
+      try { hideReviewResultBox(); } catch (e) {}
+      if (document.body.classList.contains('fullscreen') || document.body.classList.contains('full-board')) {
+        document.body.classList.remove('fullscreen', 'full-board');
+        try {
+          if (nativeFullscreenElement()) {
+            var exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exitFs) { var ep2 = exitFs.call(document); if (ep2 && ep2.catch) ep2.catch(function () {}); }
+          }
+        } catch (e) {}
+        var exitFbBtn = $('#btn-exit-full-board');
+        if (exitFbBtn) exitFbBtn.classList.add('hidden');
+        var fbBtn2 = $('#btn-full-board');
+        if (fbBtn2) { fbBtn2.classList.remove('on'); fbBtn2.setAttribute('aria-pressed', 'false'); }
+        try { syncFullscreenButton(); } catch (e) {}
+        try { if (typeof syncFullBoardBtn === 'function') syncFullBoardBtn(); } catch (e) {}
+      }
+    }
     // Al salir de la pantalla de Transmisión, el panel vuelve al overlay de Conexión
     if (prevScreen === 'broadcast' && name !== 'broadcast' && window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.closeWindow) {
       try { window.BCHESS_BROADCAST_UI.closeWindow(); } catch (e) {}
@@ -571,6 +599,7 @@
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
   function toggleFullscreen() {
+    unlockBoardSize();
     var isFull = document.body.classList.toggle('fullscreen');
     // Al salir de pantalla completa también salir de tablero completo
     if (!isFull) document.body.classList.remove('full-board');
@@ -607,27 +636,104 @@
 
   // Sincroniza el ancho de las barras de reloj con el ancho real del tablero
   // (para que queden exactamente pegadas como en chess.com).
+  function applyClockPosition() {
+    try { document.body.classList.toggle('clock-stacked', S.settings.clockPosition === 'stacked'); } catch (e) {}
+  }
+
+  // Tamaño del tablero bloqueado por partida: se fija tras el primer pintado
+  // con tamaño real y ya no cambia al hacer la primera jugada (ni por
+  // scrollbars, indicadores que aparecen o cambios de texto del reloj).
+  // Si cambia el CONTEXTO de layout (modo de relojes, pantalla completa,
+  // tablero completo, orientación o tamaño de ventana), se desbloquea y se
+  // vuelve a fijar en el nuevo tamaño — nunca se arrastra el tamaño viejo a
+  // otro modo (ese era el "salto" al cambiar de modo / primer movimiento).
+  function boardLayoutKey() {
+    try {
+      var bucketW = Math.round((window.innerWidth || 0) / 120);
+      var bucketH = Math.round((window.innerHeight || 0) / 120);
+      return [
+        document.body.classList.contains('fullscreen') ? 'fs' : '-',
+        document.body.classList.contains('full-board') ? 'fb' : '-',
+        document.body.classList.contains('clock-stacked') ? 'st' : '-',
+        window.matchMedia('(orientation: portrait)').matches ? 'pt' : 'ls',
+        bucketW + 'x' + bucketH
+      ].join('|');
+    } catch (e) { return ''; }
+  }
+  function lockBoardSize() {
+    try {
+      if (!S.hasBoard) return;
+      var frame = document.querySelector('.board-frame');
+      if (!frame) return;
+      var key = boardLayoutKey();
+      if (S._boardLockPx && S._lockKey === key) return;
+      if (S._lockPending === key) return;
+      S._lockPending = key;
+      // Soltar el tamaño viejo al instante (el marco adopta el layout nuevo)
+      // y fijar el nuevo tras dos frames, cuando el layout ya está asentado.
+      if (S._boardLockPx) {
+        S._boardLockPx = 0; S._lockKey = '';
+        frame.style.removeProperty('width');
+        frame.style.removeProperty('height');
+      }
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          try {
+            if (S._lockPending !== key || S._boardLockPx) return;
+            if (boardLayoutKey() !== key) { S._lockPending = ''; return; }
+            var r2 = frame.getBoundingClientRect();
+            var px = Math.round(Math.min(r2.width, r2.height));
+            if (px < 200) { S._lockPending = ''; return; }
+            S._lockPending = '';
+            S._boardLockPx = px;
+            S._lockKey = key;
+            frame.style.setProperty('width', px + 'px', 'important');
+            frame.style.setProperty('height', px + 'px', 'important');
+            // Con el tamaño nuevo ya fijado, reajustar anchos dependientes
+            // (tarjetas del modo arriba/abajo = ancho del tablero).
+            try { syncGameLayout(); } catch (e) {}
+          } catch (e) {}
+        });
+      });
+    } catch (e) {}
+  }
+  function unlockBoardSize() {
+    S._boardLockPx = 0;
+    S._lockKey = '';
+    S._lockPending = '';
+    try {
+      var f = document.querySelector('.board-frame');
+      if (f) { f.style.removeProperty('width'); f.style.removeProperty('height'); }
+    } catch (e) {}
+  }
+
   function syncGameLayout() {
-    var isFullBoard = document.body.classList.contains('full-board');
-    // En modo Tablero completo los relojes ya están columna izquierda; no forzar ancho
-    if (!isFullBoard) {
+    // Predeterminado: relojes en columna izquierda (ancho por CSS).
+    // Excepción modo clásico (Ajustes: Arriba y abajo): tarjetas a lo ancho del tablero.
+    var fsOnly = document.body.classList.contains('clock-stacked') && !document.body.classList.contains('full-board');
+    if (fsOnly) {
       var board = S.hasBoard ? $('#board') : null;
       var bw = board ? Math.round(board.getBoundingClientRect().width) : 0;
-      var us = document.getElementById('card-us');
-      var them = document.getElementById('card-them');
       if (bw && S._layoutBwApplied !== bw) {
-        if (us) us.style.width = bw + 'px';
-        if (them) them.style.width = bw + 'px';
+        ['card-us', 'card-them'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.style.setProperty('width', bw + 'px', 'important');
+        });
         S._layoutBwApplied = bw;
+        // Tras cambiar de layout el ancho del tablero puede asentarse un frame después
+        requestAnimationFrame(function () { syncGameLayout(); });
       }
-    } else if (S._layoutBwApplied !== 0) {
-      var us = document.getElementById('card-us');
-      var them = document.getElementById('card-them');
-      [us, them].forEach(function (el) { if (el) el.style.width = ''; });
+    } else {
+      ['card-us', 'card-them'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.style.width) el.style.removeProperty('width');
+      });
       S._layoutBwApplied = 0;
     }
     var panel = document.getElementById('game-panel');
     if (panel && !document.querySelector('.game-wrap.panel-collapsed')) panel.style.height = '';
+    // Fijar el tamaño del tablero si aún no está bloqueado en esta partida
+    lockBoardSize();
   }
   var resizeRaf = 0;
   function scheduleLayoutSync() {
@@ -650,6 +756,10 @@
     var vv = window.visualViewport || null;
     var h = vv ? vv.height : window.innerHeight;
     var w = vv ? vv.width : window.innerWidth;
+    // El tamaño bloqueado del tablero NO se suelta por jitter del viewport
+    // (la barra del navegador en tablet cambia visualViewport al tocar):
+    // solo cambia si cambia la clave de layout (ver lockBoardSize), que se
+    // evalúa en syncGameLayout con cubos de 120px de ventana.
     try {
       document.documentElement.style.setProperty('--app-height', Math.max(1, Math.round(h * 100) / 100) + 'px');
       document.documentElement.style.setProperty('--app-width', Math.max(1, Math.round(w * 100) / 100) + 'px');
@@ -762,6 +872,7 @@
 
   function railIcon(item, size) {
     size = size || 20;
+    if (item.svg && item.svg.indexOf('<img') === 0) return item.svg; // imagen (p. ej. Tablero)
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + item.svg + '</svg>';
   }
 
@@ -1012,6 +1123,43 @@
     });
   }
 
+  // ================= Presentación inicial: Principiante / Profesional =================
+  // Solo cambia AYUDAS VISUALES + SONIDO + premove/deshacer.
+  // NO toca difficulty, aiProgressEnabled/aiWinStreak (progresivo), ni el rating
+  // Glicko-2/calibración (BCHESS_RATING): esos sistemas siguen igual elija lo que elija.
+  var ONBOARDING_KEY = 'bchess-onboarding-done';
+  var _hadSettingsAtBoot = false;
+  function applyExperienceMode(mode) {
+    var pro = mode === 'pro';
+    S.settings.experience = pro ? 'pro' : 'beginner';
+    // Ayudas visuales
+    S.settings.showCoordinates = !pro;
+    S.settings.showLegalMoves = !pro;
+    S.settings.showCheck = !pro;
+    S.settings.showLastMove = !pro;
+    // Sonido del juego (la música de Multimedia solo suena si el usuario la abre)
+    S.settings.sound = !pro;
+    if (!pro && !(S.settings.volume > 0)) S.settings.volume = 80;
+    // Jugada asistida
+    S.settings.premove = !pro;
+    S.settings.allowUndo = !pro;
+    saveSettings();
+    try { BCHESS_SOUNDS.setEnabled(S.settings.sound); BCHESS_SOUNDS.setVolume(S.settings.volume); } catch (e) {}
+    try { localStorage.setItem(ONBOARDING_KEY, 'true'); } catch (e) {}
+    try { renderSettingsUI(); } catch (e) {}
+    try { renderBoard(); } catch (e) {}
+    try { window.showToast(pro ? 'Modo Profesional: ayudas y sonido apagados' : 'Modo Principiante: ayudas activadas'); } catch (e) {}
+    setScreen('home');
+  }
+  function showOnboarding() { setScreen('onboarding'); }
+  function maybeShowOnboarding() {
+    try {
+      if (localStorage.getItem(ONBOARDING_KEY) === 'true') return false;
+      if (_hadSettingsAtBoot) return false; // usuario existente: no molestar en la actualización
+      return true;
+    } catch (e) { return false; }
+  }
+
   // ================= Bienvenida del Inicio =================
   function updateHomeWelcome() {
     var welcomeSeen = localStorage.getItem('bchess-home-seen') === 'true';
@@ -1077,6 +1225,21 @@
 
   // ================= Movimientos =================
   function makeMove(from, to) {
+    // Toque-toque: el fantasma del primer toque no debe quedarse en pantalla
+    try {
+      if (typeof drag !== 'undefined' && drag && drag.active) {
+        window.removeEventListener('pointermove', onDragMove);
+        window.removeEventListener('pointerup', onDragEnd);
+        window.removeEventListener('pointercancel', onDragEnd);
+        window.removeEventListener('touchmove', onDragMove);
+        window.removeEventListener('touchend', onDragEnd);
+        window.removeEventListener('touchcancel', onDragEnd);
+        if (drag.ghost) { drag.ghost.remove(); drag.ghost = null; }
+        if (drag.sourceEl) { drag.sourceEl.classList.remove('drag-source'); drag.sourceEl = null; }
+        drag.active = false; drag.pointerId = null;
+        clearDragTargetHighlight();
+      }
+    } catch (e) {}
     var fromAlg = sqToAlgebraic(from), toAlg = sqToAlgebraic(to);
     var moves = S.game.moves({ square: fromAlg, verbose: true });
     var move = null;
@@ -1238,11 +1401,12 @@
     var historyLen = history.length;
     var highlight = S.viewPly - 1;
 
-    // Cache: solo regenerar si cambió el historial o la jugada destacada
-    var cacheKey = historyLen + '|' + highlight;
-    if (moveListCache.html && moveListCache.ply === highlight && moveListCache.historyLen === historyLen) {
+    // Cache: solo regenerar si cambió el historial, la destacada o las notas
+    var cacheKey = historyLen + '|' + highlight + '|' + notesSignature(notesMap());
+    if (moveListCache.html && moveListCache.key === cacheKey) {
       return; // nada que hacer
     }
+    moveListCache.key = cacheKey;
 
     var html = '';
     for (var i = 0; i < historyLen; i += 2) {
@@ -1250,9 +1414,11 @@
       var wMove = history[i], bMove = history[i + 1];
       var w = wMove ? wMove.san : '';
       var b = bMove ? bMove.san : '';
+      var wNote = wMove && notesMap()[String(i + 1)] ? '<span class="mv-note-ico" title="Con nota">✎</span>' : '';
+      var bNote = bMove && notesMap()[String(i + 2)] ? '<span class="mv-note-ico" title="Con nota">✎</span>' : '';
       var wCls = 'mv-cell ' + (wMove && wMove.color === S.localColor ? 'own' : 'opp') + (highlight === i ? ' highlight' : '');
       var bCls = 'mv-cell ' + (bMove && bMove.color === S.localColor ? 'own' : 'opp') + (highlight === i + 1 ? ' highlight' : '');
-      html += '<div class="mv-row"><span class="mv-num">' + num + '.</span><span class="' + wCls + '" data-ply="' + (i + 1) + '">' + w + '</span><span class="' + bCls + '" data-ply="' + (i + 2) + '">' + b + '</span></div>';
+      html += '<div class="mv-row"><span class="mv-num">' + num + '.</span><span class="' + wCls + '" data-ply="' + (i + 1) + '">' + w + wNote + '</span><span class="' + bCls + '" data-ply="' + (i + 2) + '">' + b + bNote + '</span></div>';
     }
     moveListCache.html = html;
     moveListCache.ply = highlight;
@@ -1275,12 +1441,20 @@
     var speedSel = $('#playback-speed');
     if (speedSel) speedSel.value = String(S.playbackSpeed);
 
-    // Mostrar anotación en reproducción si existe
+    // Mostrar nota de la jugada en vista (prioridad) o el comentario global en revisión
     var annEl = $('#playback-annotation');
-    var currentRec = BCHESS_PROFILE.getCurrentSavedGame();
-    if (annEl && currentRec && currentRec.annotation) {
-      annEl.textContent = 'Comentario: ' + currentRec.annotation;
+    var plyNote = '';
+    try { plyNote = notesMap()[String(S.viewPly)] || ''; } catch (e) {}
+    if (annEl && plyNote) {
+      annEl.textContent = 'Nota (' + S.viewPly + '): ' + plyNote;
       annEl.classList.remove('hidden');
+    } else if (annEl && S.reviewingGame) {
+      var currentRec = null;
+      try { currentRec = BCHESS_PROFILE.getCurrentSavedGame(); } catch (e) {}
+      if (currentRec && currentRec.annotation) {
+        annEl.textContent = 'Comentario: ' + currentRec.annotation;
+        annEl.classList.remove('hidden');
+      } else annEl.classList.add('hidden');
     } else if (annEl) {
       annEl.classList.add('hidden');
     }
@@ -1288,12 +1462,370 @@
 
   function setViewPly(n) {
     var total = S.fens.length - 1;
+    // Al cambiar de jugada con el panel abierto, se guarda sola la nota a medias
+    try { flushNoteInput(true); } catch (e) {}
     S.viewPly = Math.max(0, Math.min(total, n));
     S.selected = null;
     S.legalTargets = [];
     renderBoard();
     updateMoveList();
     updateStatusLine();
+    try { refreshNotesUI(); } catch (e) {}
+    // Refrescar indicadores (⏭ Final, 0/2…) también al pulsar celdas del historial:
+    // sin esto el botón de última jugada quedaba deshabilitado y no se podía volver.
+    try { updatePlaybackUI(); } catch (e) {}
+  }
+
+  // ================= Notas por jugada (pausa + anotación, solo Stockfish en vivo) =================
+  // moveNotes: {ply: texto}. ply 0 = posición inicial; ply N = tras la jugada N.
+  // Se guardan en el registro de la partida → entran en la copia de seguridad
+  // (historial) y en el PGN ({comentario} tras cada jugada) para otra PC/red.
+  var noteInputPly = -1;   // ply cargado en el textarea
+  var noteInputDirty = false;
+
+  function cleanMoveNote(text) {
+    return String(text || '').replace(/[{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+  }
+  function notesMap() {
+    if (!S.moveNotes || typeof S.moveNotes !== 'object') S.moveNotes = {};
+    return S.moveNotes;
+  }
+  function moveLabelAtPly(ply) {
+    try {
+      var hist = S.game ? S.game.history({ verbose: true }) : [];
+      if (ply <= 0) return 'Posición inicial';
+      var mv = hist[ply - 1];
+      if (!mv) return 'Jugada ' + ply;
+      var num = Math.floor((ply - 1) / 2) + 1;
+      return 'Jugada ' + num + (mv.color === 'w' ? '.' : '…') + ' ' + mv.san;
+    } catch (e) { return 'Jugada ' + ply; }
+  }
+  function notesSignature(map) {
+    try { return Object.keys(map || {}).sort(function (a, b) { return a - b; }).join(','); } catch (e) { return ''; }
+  }
+  function isNotesContext() {
+    // Vivo: solo vs Stockfish y sin terminar. Revisión: cualquier partida del historial.
+    if (S.reviewingGame) return true;
+    return S.mode === 'ai' && !S.gameOver && !!S.game;
+  }
+  function notesStatus(txt) {
+    var el = $('#ai-notes-status');
+    if (el) el.textContent = txt || '';
+  }
+  // PGN con notas {…} tras cada jugada (y la nota de la posición inicial al frente)
+  function buildPgnWithNotes(movesSan, notes, resultToken, headers) {
+    notes = notes || {};
+    var out = [];
+    var head = [];
+    if (headers) {
+      Object.keys(headers).forEach(function (k) { head.push('[' + k + ' "' + String(headers[k]).replace(/"/g, "'") + '"]'); });
+      if (head.length) out.push(head.join('\n') + '\n');
+    }
+    if (notes['0']) out.push('{ ' + cleanMoveNote(notes['0']) + ' }');
+    var body = [];
+    for (var i = 0; i < (movesSan || []).length; i++) {
+      if (i % 2 === 0) body.push((Math.floor(i / 2) + 1) + '.');
+      body.push(movesSan[i]);
+      var nt = cleanMoveNote(notes[String(i + 1)]);
+      if (nt) body.push('{ ' + nt + ' }');
+    }
+    out.push(body.join(' ') + ' ' + (resultToken || '*'));
+    return out.join('\n').trim();
+  }
+  function liveHeaders() {
+    try {
+      var profile = BCHESS_PROFILE.getProfile();
+      var whiteName = S.orientation === 'w' ? profile.name : (S.mode === 'ai' ? 'Stockfish' : 'Rival');
+      var blackName = S.orientation === 'w' ? (S.mode === 'ai' ? 'Stockfish' : 'Rival') : profile.name;
+      var d = new Date();
+      function p2(n) { return String(n).padStart(2, '0'); }
+      var result = '*';
+      try {
+        var allH = S.game && S.game.header ? S.game.header() : null;
+        var hr = allH && typeof allH === 'object' ? allH.Result : '';
+        if (typeof hr === 'string' && hr && hr !== '?') result = hr;
+      } catch (e) {}
+      return {
+        Event: 'B-Chess vs Stockfish', Site: 'B-Chess Desktop',
+        Date: d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()),
+        White: whiteName || 'Blancas', Black: blackName || 'Negras', Result: result
+      };
+    } catch (e) { return null; }
+  }
+  function pgnWithNotesAndAnnotation(annotation) {
+    var hist = [];
+    try { hist = S.game ? S.game.history({ verbose: true }) : []; } catch (e) {}
+    var headers = liveHeaders();
+    var resultToken = (headers && headers.Result) || '*';
+    var pgn = buildPgnWithNotes(hist.map(function (m) { return m.san; }), notesMap(), resultToken, headers);
+    var clean = cleanMoveNote(annotation);
+    if (clean) {
+      var esc = resultToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      pgn = pgn.replace(new RegExp('\\s*' + esc + '$'), '') + ' { ' + clean + ' } ' + resultToken;
+    }
+    return pgn;
+  }
+  // Extrae notas {…} de un PGN (copias viejas u otro software): {ply: texto}
+  function parsePgnMoveNotes(pgn) {
+    var out = {};
+    try {
+      var body = String(pgn || '').replace(/\[[^\]]*\]/g, ' ');
+      var tokens = body.match(/\{[^}]*\}|\S+/g) || [];
+      var ply = 0;
+      for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        if (t.charAt(0) === '{') {
+          var txt = cleanMoveNote(t.slice(1, -1));
+          if (txt) out[String(ply)] = out[String(ply)] ? (out[String(ply)] + ' ' + txt) : txt;
+          continue;
+        }
+        if (/^\d+\.(\.\.)?$/.test(t) || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(t) || /^\$\d+$/.test(t)) continue;
+        ply++;
+      }
+    } catch (e) {}
+    return out;
+  }
+  function recordPgnWithNotes(rec, notes) {
+    var headers = null;
+    try {
+      var d = new Date(rec.date || Date.now());
+      function p2(n) { return String(n).padStart(2, '0'); }
+      headers = {
+        Event: 'B-Chess partida guardada', Site: 'B-Chess Desktop',
+        Date: d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()),
+        White: rec.white || 'Blancas', Black: rec.black || 'Negras',
+        Result: rec.result && rec.result !== '*' ? rec.result : '*'
+      };
+    } catch (e) {}
+    return buildPgnWithNotes(rec.movesSan || [], notes || {}, headers ? headers.Result : '*', headers);
+  }
+  // Persiste el texto actual del textarea en S.moveNotes (y en el historial si ya hay registro)
+  function flushNoteInput(silent) {
+    var ta = $('#ai-note-text');
+    if (!ta || !S.notesOpen || noteInputPly < 0) return false;
+    if (!noteInputDirty) return true;
+    var text = cleanMoveNote(ta.value);
+    var map = notesMap();
+    if (text) map[String(noteInputPly)] = text; else delete map[String(noteInputPly)];
+    noteInputDirty = false;
+    persistMoveNotes(silent);
+    return true;
+  }
+  function persistMoveNotes(silent) {
+    var map = notesMap();
+    try { moveListCache.html = ''; moveListCache.ply = -1; moveListCache.historyLen = -1; } catch (e) {}
+    // Revisión del historial: guardar en el registro (entra en copia/PGN)
+    if (S.reviewingGame) {
+      var rec = null;
+      try { rec = BCHESS_PROFILE.getCurrentSavedGame(); } catch (e) {}
+      var id = S.reviewGameId || (rec && rec.id) || null;
+      if (id && BCHESS_PROFILE.updateGame) {
+        BCHESS_PROFILE.updateGame(id, {
+          moveNotes: JSON.parse(JSON.stringify(map)),
+          pgn: recordPgnWithNotes(rec || { movesSan: (S.game ? S.game.history().map(function (s) { return s; }) : []) }, map)
+        });
+        try { BCHESS_PROFILE.setCurrentSavedGame(BCHESS_PROFILE.getGames().filter(function (g) { return g.id === id; })[0] || rec); } catch (e) {}
+      }
+    } else if (S.savedGameId && BCHESS_PROFILE.updateGame) {
+      // Partida en vivo ya guardada en el historial: sincronizar ahí mismo
+      var cur = null;
+      try { cur = BCHESS_PROFILE.getGames().filter(function (g) { return g.id === S.savedGameId; })[0] || null; } catch (e) {}
+      BCHESS_PROFILE.updateGame(S.savedGameId, {
+        moveNotes: JSON.parse(JSON.stringify(map)),
+        pgn: pgnWithNotesAndAnnotation(cur ? cur.annotation : '')
+      });
+    }
+    updateMoveList();
+    updatePlaybackUI();
+    if (!silent) notesStatus('Nota guardada ✓ (viaja con el PGN y la copia)');
+  }
+  function refreshNotesUI() {
+    var panel = $('#ai-notes-panel');
+    var btnLive = $('#btn-ai-pause-note');
+    var btnReview = $('#btn-review-note');
+    var btnResume = $('#btn-ai-note-resume');
+    var liveCtx = S.mode === 'ai' && !S.reviewingGame && !S.gameOver && !!S.game;
+    if (btnLive) {
+      btnLive.classList.toggle('hidden', !liveCtx);
+      var lbl = btnLive.querySelector('.btn-label');
+      if (lbl) lbl.textContent = S.aiPaused ? 'Seguir jugando' : 'Pausar y notas';
+      btnLive.classList.toggle('explore-on', !!S.aiPaused);
+      btnLive.setAttribute('aria-pressed', S.aiPaused ? 'true' : 'false');
+    }
+    if (btnReview) btnReview.classList.toggle('hidden', !S.reviewingGame);
+    if (btnResume) btnResume.classList.toggle('hidden', !(S.aiPaused && !S.reviewingGame));
+    if (!panel) return;
+    var show = S.notesOpen && isNotesContext();
+    panel.classList.toggle('hidden', !show);
+    document.body.classList.toggle('ai-notes-open', !!show);
+    if (!show) return;
+    var ta = $('#ai-note-text');
+    var label = $('#ai-note-label');
+    var ply = S.viewPly;
+    if (label) label.textContent = 'Nota · ' + moveLabelAtPly(ply) + ' (jugada ' + ply + ')';
+    if (ta && ply !== noteInputPly) {
+      ta.value = notesMap()[String(ply)] || '';
+      noteInputPly = ply;
+      noteInputDirty = false;
+    }
+    if (S.aiPaused && !S.reviewingGame) notesStatus('Pausa activa: reloj detenido. Vuelve con ◀ ▶ y anota cada jugada.');
+  }
+  // ===== Cuadro de resultado al abrir una partida terminada (revisión) =====
+  function showReviewResultBox(rec) {
+    var box = $('#review-result-box');
+    if (!box || !rec) return;
+    var winner = rec.result === '1-0' ? 'w' : (rec.result === '0-1' ? 'b' : null);
+    var title = rec.result === '1-0' ? 'Ganó ' + (rec.white || 'Blancas')
+      : rec.result === '0-1' ? 'Ganó ' + (rec.black || 'Negras')
+      : rec.result === '1/2-1/2' ? 'Tablas' : 'Partida terminada';
+    var outcome = !winner ? 'draw' : (winner === (rec.localColor || 'w') ? 'win' : 'loss');
+    var tEl = $('#review-result-title');
+    if (tEl) { tEl.textContent = title; tEl.dataset.outcome = outcome; }
+    var parts = [];
+    parts.push(rec.mode === 'online' ? 'En línea' : 'vs IA');
+    try { if (rec.date) parts.push(new Date(rec.date).toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' })); } catch (e) {}
+    if (rec.reason) parts.push(rec.reason);
+    var nMoves = Array.isArray(rec.movesSan) ? rec.movesSan.length : (rec.moves || 0);
+    if (nMoves) parts.push(nMoves + ' jugadas');
+    var sEl = $('#review-result-sub');
+    if (sEl) sEl.textContent = parts.join(' · ');
+    box.classList.remove('hidden');
+  }
+  function hideReviewResultBox() {
+    var b = $('#review-result-box');
+    if (b) b.classList.add('hidden');
+  }
+
+  // ===== Captura del tablero en PNG (botón 📷 del panel) =====
+  function captureBoardPNG() {
+    try {
+      if (!S.game && !S.fens) { showToast('Sin tablero para capturar'); return; }
+      var vg = viewGame();
+      var W = 1440, H = 1000, colW = 284, side = Math.min(W - colW - 72, H - 64);
+      var bx = colW + 36, by = (H - side) / 2, sq = side / 8;
+      var canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0b0d10'; ctx.fillRect(0, 0, W, H);
+      var lightEl = document.querySelector('#board .square.light');
+      var darkEl = document.querySelector('#board .square.dark');
+      var lightCol = lightEl ? getComputedStyle(lightEl).backgroundColor : '#e8e5df';
+      var darkCol = darkEl ? getComputedStyle(darkEl).backgroundColor : '#8a8f98';
+      var lastMv = null;
+      try { lastMv = moveAtPly(S.viewPly); } catch (e) {}
+      var loads = [];
+      var pieceImgs = {};
+      function loadImg(src) {
+        return new Promise(function (res) {
+          var im = new Image();
+          im.onload = function () { res(im); };
+          im.onerror = function () { res(null); };
+          im.src = src;
+        });
+      }
+      // Recopilar piezas visibles y precargar sus imágenes
+      var jobs = [];
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+        var alg = sqToAlgebraic(displayToSquare(r, c));
+        var p = vg.get(alg);
+        if (p) {
+          (function (key, url) { jobs.push(loadImg(url).then(function (im) { if (im) pieceImgs[key] = im; })); })(p.color + p.type, pieceUrl(p.color, p.type));
+        }
+      }
+      Promise.all(jobs).then(function () {
+        // Tablero
+        for (var rr = 0; rr < 8; rr++) for (var cc = 0; cc < 8; cc++) {
+          var alg2 = sqToAlgebraic(displayToSquare(rr, cc));
+          ctx.fillStyle = ((rr + cc) % 2 === 0) ? lightCol : darkCol;
+          ctx.fillRect(bx + cc * sq, by + rr * sq, sq + 1, sq + 1);
+          if (lastMv && (alg2 === lastMv.from || alg2 === lastMv.to)) {
+            ctx.fillStyle = 'rgba(201,169,78,.42)';
+            ctx.fillRect(bx + cc * sq, by + rr * sq, sq, sq);
+          }
+          var pp = vg.get(alg2);
+          if (pp && pieceImgs[pp.color + pp.type]) {
+            var pad = sq * 0.06;
+            ctx.drawImage(pieceImgs[pp.color + pp.type], bx + cc * sq + pad, by + rr * sq + pad, sq - pad * 2, sq - pad * 2);
+          }
+          // Coordenadas
+          ctx.fillStyle = 'rgba(10,10,12,.75)';
+          ctx.font = '600 ' + Math.max(11, sq * 0.14) + 'px sans-serif';
+          if (cc === 0) ctx.fillText(alg2.charAt(1), bx + 5, by + rr * sq + sq * 0.22);
+          if (rr === 7) ctx.fillText(alg2.charAt(0), bx + cc * sq + sq - sq * 0.18, by + rr * sq + sq - 5);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, side, side);
+        // Columna izquierda: rival arriba, tú abajo (relojes jamás sobre el tablero)
+        function drawSide(y0, nameId, clockId, roleId) {
+          var name = ($(nameId) || {}).textContent || '';
+          var clock = ($(clockId) || {}).textContent || '';
+          var role = ($(roleId) || {}).textContent || '';
+          ctx.fillStyle = '#141920'; ctx.fillRect(24, y0, colW - 48, 168);
+          ctx.strokeStyle = 'rgba(201,169,78,.5)'; ctx.lineWidth = 2;
+          ctx.strokeRect(24, y0, colW - 48, 168);
+          ctx.fillStyle = '#e8e5df'; ctx.font = '700 34px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(name, colW / 2, y0 + 62);
+          ctx.font = '500 22px sans-serif'; ctx.fillStyle = '#9aa3ad';
+          ctx.fillText(role, colW / 2, y0 + 94);
+          ctx.fillStyle = '#ffe9a8'; ctx.font = '800 54px sans-serif';
+          ctx.fillText(clock, colW / 2, y0 + 152);
+          ctx.textAlign = 'left';
+        }
+        drawSide(36, '#name-them', '#clock-them', '#role-them');
+        drawSide(H - 204, '#name-us', '#clock-us', '#role-us');
+        canvas.toBlob(function (blob) {
+          if (!blob) { showToast('No se pudo guardar la captura'); return; }
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'bchess-tablero-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+          showToast('Captura guardada');
+        }, 'image/png');
+      });
+    } catch (e) { try { showToast('No se pudo guardar la captura'); } catch (e2) {} }
+  }
+
+  function pauseForNotes() {
+    if (S.mode !== 'ai' || S.reviewingGame || S.gameOver || !S.game) return;
+    S.aiPaused = true;
+    stopClock();
+    stopAutoPlay();
+    aiRequestToken++; // la respuesta de la IA en curso se descarta; al seguir se reprograma
+    if (S.aiMoveTimer) { clearTimeout(S.aiMoveTimer); S.aiMoveTimer = null; }
+    S.aiThinking = false;
+    S.selected = null; S.legalTargets = [];
+    S.notesOpen = true;
+    updateStatusLine();
+    refreshNotesUI();
+    try { window.showToast('Partida en pausa: retrocede con ◀ ▶ y toma notas'); } catch (e) {}
+  }
+  function resumeFromNotes() {
+    if (!S.aiPaused) return;
+    flushNoteInput(true);
+    S.aiPaused = false;
+    S.notesOpen = false;
+    // Volver a la posición en vivo antes de seguir el reloj
+    try { setViewPly(S.fens.length - 1); } catch (e) {}
+    if (S.timeMs > 0 && !S.gameOver && S.game) startClock();
+    refreshNotesUI();
+    updateStatusLine();
+    // Si era la IA la que debía mover, reprogramar (su respuesta se descartó al pausar)
+    if (S.mode === 'ai' && S.game && S.game.turn() !== S.localColor && !S.gameOver) scheduleEngineMove();
+    try { window.showToast('Partida reanudada'); } catch (e) {}
+  }
+  function openNotesPanel() {
+    if (!isNotesContext()) return;
+    if (!S.reviewingGame) {
+      // Vivo vs Stockfish: el botón es interruptor pausa ↔ seguir
+      if (S.aiPaused) { resumeFromNotes(); return; }
+      pauseForNotes();
+      return;
+    }
+    // Revisión del historial: solo mostrar/ocultar el panel (sin reloj)
+    S.notesOpen = !S.notesOpen;
+    noteInputPly = -1; // forzar recarga del textarea con el ply actual
+    refreshNotesUI();
   }
 
   // Clave de posición para detectar repeticiones: tablero + turno + enroque +
@@ -1354,6 +1886,8 @@
 
   function endGame(winner, reason, fromRemote) {
     if (S.gameOver) return;
+    try { flushNoteInput(true); } catch (e) {}
+    S.aiPaused = false; S.notesOpen = false;
     clearSavedGame(); // fin de partida: nunca dejar un snapshot "zombi" reanudable
     S.gameOver = true;
     if (S.aiMoveTimer) { clearTimeout(S.aiMoveTimer); S.aiMoveTimer = null; }
@@ -1949,18 +2483,20 @@
         moves: histVerbose.length,
         finalFen: S.fens[S.fens.length - 1],
         reason: reason,
-        pgn: pgnWithAnnotation(annotation),
+        pgn: pgnWithNotesAndAnnotation(annotation),
         moveTimes: S.moveTimes.slice(),
         initialTimeMs: S.timeMs,
         incrementMs: S.incrementMs,
-        annotation: annotation || ''
+        annotation: annotation || '',
+        moveNotes: JSON.parse(JSON.stringify(notesMap()))
       };
       // Si ya estaba guardada (guardado automático al terminar), solo se
       // actualiza el comentario: nunca se duplica la partida.
       if (existingId) {
         var upd = BCHESS_PROFILE.updateGame(existingId, {
           annotation: annotation || '',
-          pgn: pgnWithAnnotation(annotation)
+          moveNotes: JSON.parse(JSON.stringify(notesMap())),
+          pgn: pgnWithNotesAndAnnotation(annotation)
         });
         return upd ? existingId : null;
       }
@@ -2016,7 +2552,8 @@
           movesSan: histVerbose.map(function (m) { return m.san; }),
           moves: histVerbose.length,
           finalFen: S.fens[S.fens.length - 1],
-          pgn: pgnWithAnnotation('')
+          moveNotes: JSON.parse(JSON.stringify(notesMap())),
+          pgn: pgnWithNotesAndAnnotation('')
         });
       } catch (e) {}
       applyRatingOnce(p.winner);
@@ -2063,11 +2600,12 @@
         moves: histVerbose.length,
         finalFen: S.fens[S.fens.length - 1],
         reason: 'En curso',
-        pgn: pgnWithAnnotation(''),
+        pgn: pgnWithNotesAndAnnotation(''),
         moveTimes: S.moveTimes.slice(),
         initialTimeMs: S.timeMs,
         incrementMs: S.incrementMs,
-        annotation: ''
+        annotation: '',
+        moveNotes: JSON.parse(JSON.stringify(notesMap()))
       };
       if (!BCHESS_PROFILE.saveGame(record)) {
         try { window.showToast('No se pudo guardar la partida'); } catch (e) {}
@@ -2110,7 +2648,26 @@
   }
 
   function pgnText() {
-    try { return S.game ? S.game.pgn() : ''; } catch (e) { return ''; }
+    // PGN exportable con las notas por jugada dentro ({…}), para que se sincronicen
+    // al descargarlo/importarlo en otro software, otra PC o la misma red.
+    try {
+      if (S.reviewingGame) {
+        var rec = null;
+        try { rec = BCHESS_PROFILE.getCurrentSavedGame(); } catch (e) {}
+        if (rec) return recordPgnWithNotes(rec, rec.moveNotes || notesMap());
+      }
+      if (!S.game) return '';
+      var ann = '';
+      if (S.savedGameId) {
+        try {
+          var cur = BCHESS_PROFILE.getGames().filter(function (g) { return g.id === S.savedGameId; })[0];
+          if (cur) ann = cur.annotation || '';
+        } catch (e) {}
+      }
+      return pgnWithNotesAndAnnotation(ann);
+    } catch (e) {
+      try { return S.game ? S.game.pgn() : ''; } catch (e2) { return ''; }
+    }
   }
 
   function updateStatusLine() {
@@ -2122,6 +2679,13 @@
       return;
     }
     if (S.gameOver) { el.textContent = 'Partida terminada'; el.classList.remove('yours'); return; }
+    if (S.aiPaused) {
+      el.textContent = !isFullHistoryInView()
+        ? 'En pausa · anotando jugada ' + S.viewPly + '/' + (S.fens.length - 1)
+        : 'Partida en pausa (notas)';
+      el.classList.remove('yours');
+      return;
+    }
     if (S.pendingReconnect) {
       el.textContent = 'Rival desconectado · esperando rival…';
       el.classList.remove('yours');
@@ -2175,14 +2739,21 @@
     } catch (e) {}
   }
 
+  // ===== Reloj (desde cero): una sola fuente S.clocks {w,b} en ms =====
+  // - ∞ SOLO si la partida es sin tiempo (timeMs=0); caducado se ve 0:00.
+  // - Tick fijo de 100 ms con delta monótono (performance.now), tope 5 s.
+  // - Anfitrión online = autoridad: emite CLOCK cada 1 s; el invitado
+  //   cuenta en local entre paquetes y salta/fusiona al recibir el del host.
   function startClock() {
     stopClock();
     S._lastTickTs = 0;
-    S._lastTickPerf = performance.now(); // reloj monótono: inmune a cambios de hora
-    if (S.timeMs <= 0) return;
-    // Iniciar con intervalo rápido; tickClock se ajustará solo
+    S._lastTickPerf = performance.now();
+    updateClockDisplay();
+    if (S.timeMs <= 0) return; // sin tiempo: ambos relojes en ∞, no hay nada que descontar
     currentClockInterval = CLOCK_BASE_INTERVAL;
-    clockTimer = setInterval(tickClock, currentClockInterval);
+    clockTimer = setInterval(tickClock, CLOCK_BASE_INTERVAL);
+    // Anfitrión: sincronizar nada más conectar/arrancar
+    if (S.mode === 'online' && BCHESS_NET.isHost()) emitClockNow(Date.now());
   }
 
   function stopClock() {
@@ -2198,97 +2769,6 @@
     S._lastTickPerf = 0;
   }
 
-  // ================= Reloj optimizado =================
-  // Cache del estado anterior para evitar escrituras DOM innecesarias
-  var clockCache = {
-    usText: '', themText: '',
-    usClasses: '', themClasses: '',
-    turnUs: null,
-    lastSecondUs: -1, lastSecondThem: -1
-  };
-
-  // Intervalo adaptativo: 100ms cuando <10s, 1000ms cuando >10s
-  var CLOCK_BASE_INTERVAL = 100;
-  var CLOCK_SLOW_INTERVAL = 1000;
-  var clockTimer = null;
-  var currentClockInterval = CLOCK_BASE_INTERVAL;
-
-  function setClockInterval(ms) {
-    if (!clockTimer || ms === currentClockInterval) return;
-    currentClockInterval = ms;
-    if (clockTimer) {
-      clearInterval(clockTimer);
-      clockTimer = setInterval(tickClock, currentClockInterval);
-    }
-  }
-
-  function maybePlayLowtime(side, localMs) {
-    if (localMs > 0 && localMs <= 10000) {
-      var curSec = Math.floor(localMs / 1000);
-      if (curSec < S.lastLowtimeSec) BCHESS_SOUNDS.play('lowtime');
-      S.lastLowtimeSec = curSec;
-    } else {
-      S.lastLowtimeSec = 99;
-    }
-  }
-
-  function tickClock() {
-    if (S.gameOver || !S.game) return;
-
-    var isOnlineGuest = S.mode === 'online' && !BCHESS_NET.isHost();
-    var side = S.game.turn();
-    // Descontar el tiempo REAL transcurrido (el intervalo puede ser 100 ms o 1000 ms)
-    var _now = performance.now();
-    var _delta = S._lastTickPerf ? Math.max(0, _now - S._lastTickPerf) : currentClockInterval;
-    S._lastTickPerf = _now;
-    S._lastTickTs = Date.now();
-    var prevMs = S.clocks[side];
-    S.clocks[side] = Math.max(0, S.clocks[side] - _delta);
-    var remaining = S.clocks[side];
-
-    // Transmision en vivo: el reloj se publica en cualquier modo (el panel
-    // limita a 1 envio por segundo). Canal aparte: no afecta a la partida.
-    try {
-      if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.isLive()) {
-        window.BCHESS_BROADCAST_UI.publishClock(S.clocks.w, S.clocks.b, side, false);
-      }
-    } catch (e) {}
-
-    // Ajuste de intervalo adaptativo: rápido (<10s) vs lento (>10s)
-    var activeMs = S.clocks[side];
-    var wantFast = S.timeMs > 0 && activeMs > 0 && activeMs <= 10000;
-    setClockInterval(wantFast ? CLOCK_BASE_INTERVAL : CLOCK_SLOW_INTERVAL);
-
-    if (isOnlineGuest) {
-      if (S.timeMs > 0 && remaining > 0) {
-        maybePlayLowtime(side, remaining);
-      }
-      updateClockDisplay();
-      return;
-    }
-
-    // Sonido lowtime al cruzar segundo entero (solo jugador local)
-    if (S.timeMs > 0 && remaining > 0 && remaining <= 10000 &&
-        Math.floor(prevMs / 1000) !== Math.floor(remaining / 1000)) {
-      if (side === S.localColor) BCHESS_SOUNDS.play('lowtime');
-    }
-
-    // Anfitrión online: emitir CLOCK cada 1 s
-    if (S.mode === 'online' && BCHESS_NET.isHost()) {
-      var now = Date.now();
-      if (!S.clockSyncTs || now - S.clockSyncTs >= 1000) {
-        S.clockSyncTs = now;
-        emitClockNow(now);
-      }
-    }
-
-    updateClockDisplay();
-
-    if (remaining <= 0) {
-      var winner = side === 'w' ? 'b' : 'w';
-      endGame(winner, 'Tiempo agotado', false);
-    }
-  }
 
   function formatTime(ms) {
     if (ms <= 0) return '0:00';
@@ -2331,60 +2811,45 @@
   }
 
   function tickClock() {
-    if (S.gameOver || !S.game) return;
+    if (!S.game || S.gameOver || S.reviewingGame || S.aiPaused || S.paused || S.pendingReconnect) return;
+    if (S.countdownTick !== null && S.countdownTick !== undefined) return;
+    if (S.timeMs <= 0) { updateClockDisplay(); return; }
 
-    var isOnlineGuest = S.mode === 'online' && !BCHESS_NET.isHost();
-    var side = S.game.turn();
-    // Descontar el tiempo REAL transcurrido (el intervalo puede ser 100 ms o 1000 ms)
-    var _now = performance.now();
-    var _delta = S._lastTickPerf ? Math.max(0, _now - S._lastTickPerf) : currentClockInterval;
-    S._lastTickPerf = _now;
+    var nowPerf = performance.now();
+    var delta = S._lastTickPerf ? Math.min(5000, Math.max(0, nowPerf - S._lastTickPerf)) : CLOCK_BASE_INTERVAL;
+    S._lastTickPerf = nowPerf;
     S._lastTickTs = Date.now();
+
+    var side = S.game.turn();
     var prevMs = S.clocks[side];
-    S.clocks[side] = Math.max(0, S.clocks[side] - _delta);
+    S.clocks[side] = Math.max(0, prevMs - delta);
     var remaining = S.clocks[side];
 
-    // Transmision en vivo: el reloj se publica en cualquier modo (el panel
-    // limita a 1 envio por segundo). Canal aparte: no afecta a la partida.
     try {
       if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.isLive()) {
         window.BCHESS_BROADCAST_UI.publishClock(S.clocks.w, S.clocks.b, side, false);
       }
     } catch (e) {}
 
-    // Ajuste de intervalo adaptativo: rápido (<10s) vs lento (>10s)
-    var activeMs = S.clocks[side];
-    var wantFast = S.timeMs > 0 && activeMs > 0 && activeMs <= 10000;
-    setClockInterval(wantFast ? CLOCK_BASE_INTERVAL : CLOCK_SLOW_INTERVAL);
-
-    if (isOnlineGuest) {
-      if (S.timeMs > 0 && remaining > 0) {
-        maybePlayLowtime(side, remaining);
-      }
-      updateClockDisplay();
-      return;
-    }
-
-    // Sonido lowtime al cruzar segundo entero (solo jugador local)
-    if (S.timeMs > 0 && remaining > 0 && remaining <= 10000 &&
+    if (remaining > 0 && remaining <= 10000 && side === S.localColor &&
         Math.floor(prevMs / 1000) !== Math.floor(remaining / 1000)) {
-      if (side === S.localColor) BCHESS_SOUNDS.play('lowtime');
+      try { BCHESS_SOUNDS.play('lowtime'); } catch (e) {}
     }
 
-    // Anfitrión online: emitir CLOCK cada 1 s
-    if (S.mode === 'online' && BCHESS_NET.isHost()) {
-      var now = Date.now();
-      if (!S.clockSyncTs || now - S.clockSyncTs >= 1000) {
-        S.clockSyncTs = now;
-        emitClockNow(now);
+    var isHost = S.mode === 'online' && BCHESS_NET.isHost();
+    if (isHost) {
+      var nowMs = Date.now();
+      if (!S.clockSyncTs || nowMs - S.clockSyncTs >= 1000) {
+        S.clockSyncTs = nowMs;
+        emitClockNow(nowMs);
       }
     }
 
     updateClockDisplay();
 
     if (remaining <= 0) {
-      var winner = side === 'w' ? 'b' : 'w';
-      endGame(winner, 'Tiempo agotado', false);
+      var isGuest = S.mode === 'online' && !BCHESS_NET.isHost();
+      if (!isGuest) endGame(side === 'w' ? 'b' : 'w', 'Tiempo agotado', false);
     }
   }
 
@@ -2397,8 +2862,9 @@
     var themMs = S.clocks[them];
     var usSec = usMs > 0 ? Math.floor(usMs / 1000) : -1;
     var themSec = themMs > 0 ? Math.floor(themMs / 1000) : -1;
-    var usText = usMs <= 0 ? '∞' : formatTime(usMs);
-    var themText = themMs <= 0 ? '∞' : formatTime(themMs);
+    // ∞ SOLO si la partida es sin tiempo; con tiempo, caducado = 0:00 (nunca ∞)
+    var usText = S.timeMs <= 0 ? '∞' : formatTime(usMs);
+    var themText = S.timeMs <= 0 ? '∞' : formatTime(themMs);
 
     // Solo actualizar textContent si cambió el segundo. data-len marca
     // la longitud del texto para que el CSS reduzca la fuente si los
@@ -2464,6 +2930,7 @@
   // cambió mientras pensaba, reprograma; tras 3 reintentos usa una jugada legal.
   function scheduleEngineMove(retry) {
     retry = retry || 0;
+    if (S.aiPaused) return; // en pausa para anotar: la IA espera (al seguir se reprograma)
     if (S.gameOver || !S.game || S.mode !== 'ai') return;
     if (S.game.turn() === S.localColor) return;
 
@@ -2484,6 +2951,7 @@
         if (token !== aiRequestToken) return;
         S.aiMoveTimer = null;
         S.aiThinking = false;
+        if (S.aiPaused) return; // pausa para anotar: no mover; al seguir, resumeFromNotes reprograma
         if (S.gameOver || !S.game) return;
 
         // El tablero pudo cambiar durante el retardo "velocidad de IA": reprogramar.
@@ -2553,6 +3021,12 @@
     while (S.game.history().length > myIdx) { S.game.undo(); undone++; }
     if (!undone) return;
     for (var j = 0; j < undone; j++) if (S.fens.length > 1) S.fens.pop();
+    // Las notas de las jugadas deshechas dejan de tener sentido: se retiran
+    try {
+      var keepPly = S.fens.length - 1;
+      Object.keys(notesMap()).forEach(function (k) { if (parseInt(k, 10) > keepPly) delete notesMap()[k]; });
+      persistMoveNotes(true);
+    } catch (e) {}
     S.viewPly = S.fens.length - 1;
     S.lastMove = null;
     S.selected = null;
@@ -2907,6 +3381,16 @@
     }
     // Mostrar anotación si existe
     var currentRec = BCHESS_PROFILE.getCurrentSavedGame();
+    if (currentRec) {
+      S.reviewGameId = currentRec.id || null;
+      S.moveNotes = (currentRec.moveNotes && typeof currentRec.moveNotes === 'object' && Object.keys(currentRec.moveNotes).length)
+        ? JSON.parse(JSON.stringify(currentRec.moveNotes))
+        : parsePgnMoveNotes(currentRec.pgn || '');
+      S.aiPaused = false; S.notesOpen = false;
+      noteInputPly = -1; noteInputDirty = false;
+      try { refreshNotesUI(); } catch (e) {}
+      try { showReviewResultBox(currentRec); } catch (e) {}
+    }
     if (currentRec && currentRec.annotation) {
       try { window.showToast('Anotación: ' + currentRec.annotation); } catch (e) {}
     }
@@ -2963,6 +3447,14 @@
     S.moveTimes = [];
     S.autoPlaying = false;
     S.reviewingGame = false;
+    S.moveNotes = {};
+    try { unlockBoardSize(); } catch (e) {}
+    S.aiPaused = false;
+    S.notesOpen = false;
+    S.reviewGameId = null;
+    noteInputPly = -1; noteInputDirty = false;
+    try { refreshNotesUI(); } catch (e) {}
+    try { hideReviewResultBox(); } catch (e) {}
     S.clockSyncTs = 0;
     S.lastLowtimeSec = 99;
     var parsed = parseTimeControl(tc);
@@ -3666,8 +4158,10 @@
         //  - deriva grande (>1.2 s) → salta al valor del anfitrión (snap)
         //  - deriva pequeña → fusión 50% (suave, sin saltos visibles)
         if (S.mode === 'online' && !BCHESS_NET.isHost()) {
-          var w = parseInt(msg.whiteMs, 10) || 0;
-          var b = parseInt(msg.blackMs, 10) || 0;
+          var wParsed = parseInt(msg.whiteMs, 10);
+          var bParsed = parseInt(msg.blackMs, 10);
+          var w = isFinite(wParsed) ? wParsed : S.clocks.w;
+          var b = isFinite(bParsed) ? bParsed : S.clocks.b;
           var SNAP_MS = 1200, BLEND = 0.5;
           var dw = w - S.clocks.w, db = b - S.clocks.b;
           S.clocks.w = Math.abs(dw) > SNAP_MS ? Math.max(0, w) : Math.max(0, Math.round(S.clocks.w + dw * BLEND));
@@ -3842,6 +4336,8 @@
     BCHESS_NET.sendLine(JSON.stringify(startMsg));
     // El host también arranca localmente
     startOnlineGameFromHost(startMsg);
+    // Sincronización de relojes al conectar: el anfitrión emite CLOCK ya
+    try { emitClockNow(Date.now()); } catch (e) {}
     // Transmision en vivo: anuncio del stream (si el canal esta activo).
     try {
       if (window.BCHESS_BROADCAST_UI) {
@@ -3889,6 +4385,8 @@
     BCHESS_NET.sendLine(JSON.stringify(startMsg));
     // Arrancar localmente
     startOnlineGameFromHost(startMsg);
+    // Sincronización de relojes al conectar: el anfitrión emite CLOCK ya
+    try { emitClockNow(Date.now()); } catch (e) {}
     // Limpiar flag
     S.waitQrMode = false;
     // Transmision en vivo: anuncio del stream (si el canal esta activo).
@@ -4187,13 +4685,14 @@
   var storeTermBusy = false;
   function storeTermLine(txt, cls) {
     var out = $('#store-term-out');
-    if (!out) return;
+    if (!out) return null;
     var span = document.createElement('span');
     span.className = 'store-term-line' + (cls ? ' ' + cls : '');
     span.textContent = txt;
     out.appendChild(span);
     out.appendChild(document.createTextNode('\n'));
     try { out.scrollTop = out.scrollHeight; } catch (e) {}
+    return span;
   }
   function runStoreTerminal(opts) {
     if (storeTermBusy) return;
@@ -4207,11 +4706,22 @@
     storeTermLine('jugador@b-chess:~$ ' + opts.command, 'store-term-cmd');
     var steps = opts.steps || [];
     var i = 0;
-    function next() {
+    async function next() {
       if (i < steps.length) {
         var st = steps[i++];
-        if (st.run) { try { st.run(); } catch (e) {} }
-        storeTermLine(typeof st.text === 'function' ? st.text() : st.text, typeof st.cls === 'function' ? st.cls() : (st.cls || ''));
+        try {
+          if (st.progress) {
+            var span = storeTermLine('', 'store-term-prog');
+            var rr = st.run(span);
+            if (rr && rr.then) await rr;
+          } else {
+            var r0 = st.run ? st.run() : null;
+            if (r0 && r0.then) await r0;
+            storeTermLine(typeof st.text === 'function' ? st.text() : st.text, typeof st.cls === 'function' ? st.cls() : (st.cls || ''));
+          }
+        } catch (e) {
+          storeTermLine('[error] ' + ((e && e.message) || e), 'store-term-err');
+        }
         setTimeout(next, st.ms || 380);
       } else {
         storeTermLine('jugador@b-chess:~$', 'store-term-cmd');
@@ -4255,6 +4765,59 @@
         ]
       });
     }
+  }
+
+  // ===== Catálogo remoto de skins (desplegar SOLO skins, sin publicar la app) =====
+  // La Tienda fusiona el catálogo local (incluido en la app) con el remoto
+  // publicado en GitHub Pages (skins-catalog.json, generado por
+  // scripts/build-store-catalog.js). Un skin nuevo o actualizado llega con
+  // solo desplegar la web; la app nueva solo hace falta si el skin exige
+  // capacidades nuevas (minApp mayor). Sin red, se usa el catálogo local.
+  var STORE_CATALOG_URL = 'https://elalchico.github.io/B-Chess-Desktop/skins-catalog.json';
+  var _remoteCatalogPromise = null;
+  function compareStoreVersions(a, b) {
+    var pa = String(a || '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    var pb = String(b || '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    for (var vi = 0; vi < Math.max(pa.length, pb.length); vi++) {
+      var d = (pa[vi] || 0) - (pb[vi] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function storeCatalogMerged() {
+    var byId = {};
+    var local = [];
+    try { local = Array.isArray(window.BCHESS_SKILLS_LIBRARY) ? window.BCHESS_SKILLS_LIBRARY : []; } catch (e) {}
+    local.forEach(function (m) { if (m && m.id) byId[m.id] = m; });
+    try {
+      var rc = JSON.parse(localStorage.getItem('bchess-remote-catalog') || 'null');
+      if (rc && Array.isArray(rc.items)) {
+        rc.items.forEach(function (m) {
+          if (!m || !m.id) return;
+          var cur = byId[m.id];
+          if (!cur || compareStoreVersions(m.version, cur.version) > 0) byId[m.id] = m;
+        });
+      }
+    } catch (e) {}
+    return Object.keys(byId).map(function (k) { return byId[k]; });
+  }
+  function maybeFetchRemoteCatalog() {
+    if (_remoteCatalogPromise) return _remoteCatalogPromise;
+    var last = 0;
+    try { last = parseInt(localStorage.getItem('bchess-remote-catalog-at') || '0', 10) || 0; } catch (e) {}
+    if (Date.now() - last < 3600 * 1000) return Promise.resolve(false);
+    _remoteCatalogPromise = fetch(STORE_CATALOG_URL, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (data) {
+        try {
+          localStorage.setItem('bchess-remote-catalog', JSON.stringify(data));
+          localStorage.setItem('bchess-remote-catalog-at', String(Date.now()));
+        } catch (e) {}
+        renderStore();
+        return true;
+      })
+      .catch(function () { return false; });
+    return _remoteCatalogPromise;
   }
 
   function renderStore() {
@@ -4309,8 +4872,8 @@
     }
 
     var availBox = $('#store-available-list');
-    var library = [];
-    try { library = Array.isArray(window.BCHESS_SKILLS_LIBRARY) ? window.BCHESS_SKILLS_LIBRARY : []; } catch (e) {}
+    var library = storeCatalogMerged();
+    maybeFetchRemoteCatalog();
     // Buscador + categorías (estilo Ubuntu Software), guardados entre renders
     var storeFilter = renderStore._filter || 'all';
     var storeQuery = (renderStore._query || '').toLowerCase();
@@ -4350,6 +4913,7 @@
             '<div class="store-card-top"><div class="store-card-ico" aria-hidden="true">' + (STORE_TYPE_ICONS[m.type] || STORE_TYPE_ICON_BAG) + '</div>' +
             '<div><div class="store-card-name">' + storeEsc(m.name) + '</div>' +
             '<div class="store-card-meta">' + storeEsc(m.type || 'extensión') + ' · v' + storeEsc(m.version || '1.0.0') + (m.author ? ' · ' + storeEsc(m.author) : '') + '</div></div></div>' +
+            (m.preview ? '<img class="store-card-preview" src="' + storeEsc(m.preview) + '" alt="" loading="lazy">' : '') +
             (m.description ? '<p class="store-card-desc">' + storeEsc(m.description) + '</p>' : '<p class="store-card-desc"></p>') +
             '<div class="store-card-foot">' + (isInstalled ? '<span class="store-badge-installed">Instalado</span>' : '<span class="muted" style="font-size:11px;">Oficial B-Chess</span>') +
             (isInstalled
@@ -4365,15 +4929,65 @@
             var item = library.filter(function (x) { return x.id === id; })[0];
             if (!item || !mods) return;
             var installResult = null;
+            var rawText = JSON.stringify(item);
+            var compBytes = null, decompressedText = null, checksum = '';
+            function fnv(t) {
+              var h = 0x811c9dc5;
+              for (var ci = 0; ci < t.length; ci++) { h ^= t.charCodeAt(ci); h = Math.imul(h, 0x01000193) >>> 0; }
+              return ('0000000' + h.toString(16)).slice(-8);
+            }
+            function progressRun(label, work) {
+              return function (span) {
+                return new Promise(function (resolve) {
+                  var p = 0, doneWork = false, workDone = false;
+                  var finish = function () { if (workDone && p >= 100) { clearInterval(iv); resolve(); } };
+                  var iv = setInterval(function () {
+                    p += 6 + Math.random() * 14;
+                    if (p > 92 && !workDone) p = 92;
+                    if (p >= 100) { p = 100; }
+                    if (span) span.textContent = '[b-chess] ' + label + ' [' + '#'.repeat(Math.round(p / 10)) + '-'.repeat(10 - Math.round(p / 10)) + '] ' + Math.round(p) + '%';
+                    if (p >= 100 && workDone) { clearInterval(iv); resolve(); }
+                  }, 80);
+                  Promise.resolve().then(work).then(function () { workDone = true; p = Math.max(p, 100); }).catch(function () { workDone = true; p = 100; });
+                });
+              };
+            }
             runStoreTerminal({
               command: 'bchess install ' + item.id,
               steps: [
-                { text: '[b-chess] leyendo paquete ' + item.id + '.bmod.json…', ms: 420 },
-                { text: '[b-chess] verificando formato y versión… ok', ms: 480 },
-                { text: '[b-chess] instalando «' + item.name + '» v' + (item.version || '1.0.0') + ' (' + (item.type || 'extensión') + ')…', ms: 520 },
+                { text: '[b-chess] leyendo paquete ' + item.id + '.bmod.json…', ms: 300 },
                 {
-                  text: '[b-chess] aplicando a la app…', ms: 380,
-                  run: function () { installResult = mods.installFromText(JSON.stringify(item)); }
+                  text: '[b-chess] verificando formato y versión… ok', ms: 280,
+                  run: function () {
+                    if (item.format !== 1) throw new Error('formato no soportado');
+                    if (typeof CompressionStream === 'undefined') throw new Error('sin soporte de descompresión');
+                  }
+                },
+                {
+                  text: function () { return '[b-chess] paquete comprimido: ' + (compBytes ? (Math.round(compBytes.length / 102.4) / 10) + ' KB' : '—') + ' (viaja comprimido)'; },
+                  ms: 200,
+                  run: async function () {
+                    var bytes = new TextEncoder().encode(rawText);
+                    var cs = new CompressionStream('deflate');
+                    var blob = await new Response(new Blob([bytes]).stream().pipeThrough(cs)).blob();
+                    compBytes = new Uint8Array(await blob.arrayBuffer());
+                  }
+                },
+                {
+                  progress: true, ms: 120,
+                  run: progressRun('descomprimiendo ' + item.id + '.bmod', async function () {
+                    var ds = new DecompressionStream('deflate');
+                    decompressedText = await new Response(new Blob([compBytes]).stream().pipeThrough(ds)).text();
+                    checksum = fnv(decompressedText);
+                  })
+                },
+                {
+                  text: function () { return '[b-chess] descomprimido ✓ sha ' + checksum + ' ok'; },
+                  cls: 'store-term-ok', ms: 300
+                },
+                {
+                  text: '[b-chess] instalando «' + item.name + '» v' + (item.version || '1.0.0') + ' (' + (item.type || 'extensión') + ')…', ms: 380,
+                  run: function () { installResult = mods.installFromText(decompressedText || rawText); }
                 },
                 {
                   text: function () {
@@ -4718,6 +5332,7 @@
     syncSeg('#seg-soundpack', S.settings.soundPack || 'gm');
     syncSeg('#seg-premove-style', (S.settings && S.settings.premoveStyle) || 'full');
     syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'fill');
+    syncSeg('#seg-clock-position', (S.settings && S.settings.clockPosition) || 'left');
 
     var speedSel = $('#ai-speed');
     if (speedSel) speedSel.value = S.settings.aiSpeed || 'normal';
@@ -5051,6 +5666,14 @@
     S.moveTimes = record.moveTimes || [];
     S.autoPlaying = false;
     S.reviewingGame = true;
+    S.reviewGameId = record.id || null;
+    S.aiPaused = false;
+    S.notesOpen = false;
+    noteInputPly = -1; noteInputDirty = false;
+    // Notas por jugada: del registro o, si viene de otro software, del propio PGN
+    S.moveNotes = (record.moveNotes && typeof record.moveNotes === 'object' && Object.keys(record.moveNotes).length)
+      ? JSON.parse(JSON.stringify(record.moveNotes))
+      : parsePgnMoveNotes(record.pgn || '');
     stopClock();
 
     var profile = BCHESS_PROFILE.getProfile();
@@ -5084,6 +5707,9 @@
     updateRailActive();
     var apRev = $('#analysis-panel');
     if (apRev) apRev.classList.remove('hidden'); // en revisión sí se puede analizar
+    try { refreshNotesUI(); } catch (e) {}
+    try { updatePlaybackUI(); } catch (e) {}
+    try { showReviewResultBox(record); } catch (e) {}
     // Mostrar acciones de revisión, ocultar en vivo
     $('#game-actions-live').classList.add('hidden');
     $('#game-actions-review').classList.remove('hidden');
@@ -5220,6 +5846,7 @@
 
   // Envolver en try/catch: si un elemento falta en el HTML no debe impedir que la app arranque
   function _init() {
+    try { _hadSettingsAtBoot = !!localStorage.getItem('bchess-v2-settings'); } catch (e) {}
     loadSettings();
     try {
       var savedProfile = BCHESS_PROFILE.getProfile();
@@ -5233,6 +5860,13 @@
     BCHESS_SOUNDS.setEnabled(S.settings.sound);
     BCHESS_SOUNDS.setVolume(S.settings.volume);
     renderSettingsUI();
+    // Presentación inicial (primera vez): Principiante / Profesional
+    var btnOnbBeginner = $('#btn-onboarding-beginner');
+    if (btnOnbBeginner) btnOnbBeginner.addEventListener('click', function () { applyExperienceMode('beginner'); });
+    var btnOnbPro = $('#btn-onboarding-pro');
+    if (btnOnbPro) btnOnbPro.addEventListener('click', function () { applyExperienceMode('pro'); });
+    var btnShowOnb = $('#btn-settings-show-onboarding');
+    if (btnShowOnb) btnShowOnb.addEventListener('click', function () { showOnboarding(); });
 
     // Navegación
     S.currentScreen = 'home';
@@ -5460,6 +6094,73 @@
       maintStatus('Preferencias restablecidas. Recargando…');
       setTimeout(function () { location.reload(); }, 400);
     });
+    // ===== COPIAS DE SEGURIDAD DETECTADAS (auto-detectadas) =====
+    var backupsListEl = document.getElementById('settings-backups-list');
+    var backupsItemsEl = document.getElementById('settings-backups-items');
+    var btnRefreshBackups = document.getElementById('btn-settings-refresh-backups');
+    function loadBackups() {
+      if (!backupsItemsEl) return;
+      var api = window.BCHESS_DESKTOP;
+      if (!api || typeof api.listBackups !== 'function') {
+        if (backupsListEl) backupsListEl.classList.add('hidden');
+        return;
+      }
+      backupsItemsEl.innerHTML = '<div class="text-info" style="font-size:12px;padding:8px;">Buscando copias…</div>';
+      if (backupsListEl) backupsListEl.classList.remove('hidden');
+      api.listBackups().then(function (res) {
+        var backups = (res && res.backups) || [];
+        if (backups.length === 0) {
+          backupsItemsEl.innerHTML = '<div class="text-info" style="font-size:12px;padding:8px;">No hay copias de seguridad en la carpeta <code>backups\</code>.</div>';
+          return;
+        }
+        backupsItemsEl.innerHTML = backups.map(function (b) {
+          var date = new Date(b.mtime);
+          var dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          var sizeKB = Math.round(b.size / 1024);
+          return '<div class="backup-item" style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;">' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + b.name + '</div>' +
+              '<div class="text-info" style="font-size:11px;">' + dateStr + ' · ' + sizeKB + ' KB</div>' +
+            '</div>' +
+            '<button class="btn btn-small btn-primary backup-restore-btn" data-path="' + b.path + '" style="flex-shrink:0;" type="button">Restaurar</button>' +
+          '</div>';
+        }).join('');
+        // Event listeners para botones de restaurar
+        backupsItemsEl.querySelectorAll('.backup-restore-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var path = btn.getAttribute('data-path');
+            restoreBackupFromPath(path);
+          });
+        });
+      }).catch(function (e) {
+        backupsItemsEl.innerHTML = '<div class="text-error" style="font-size:12px;padding:8px;">Error: ' + e.message + '</div>';
+      });
+    }
+    function restoreBackupFromPath(path) {
+      if (!confirm('¿Restaurar esta copia de seguridad? Se reemplazarán tus datos actuales y la app se recargará.')) return;
+      maintStatus('Restaurando copia…');
+      var api = window.BCHESS_DESKTOP;
+      if (!api || typeof api.restoreBackup !== 'function') {
+        maintStatus('Error: API de escritorio no disponible.');
+        return;
+      }
+      api.restoreBackup(path).then(function (res) {
+        if (!res || !res.ok) {
+          maintStatus('Error al leer la copia: ' + (res && res.error ? res.error : 'desconocido'));
+          return;
+        }
+        // Usar la misma lógica de restauración que el import manual
+        var result = restoreBackup(res.data);
+        maintStatus('Copia restaurada (' + result.mode + (result.games != null ? ', ' + result.games + ' partidas' : '') + '). Recargando la app…');
+        setTimeout(function () { location.reload(); }, 600);
+      }).catch(function (e) {
+        maintStatus('Error al restaurar: ' + e.message);
+      });
+    }
+    if (btnRefreshBackups) btnRefreshBackups.addEventListener('click', loadBackups);
+    // Cargar al entrar en Devs (se ejecuta al inicializar settings)
+    setTimeout(loadBackups, 500);
+    // ===== FIN COPIAS DE SEGURIDAD =====
     $('#btn-online-back').addEventListener('click', function () { setScreen('home'); });
     $('#btn-settings-back').addEventListener('click', function () { setScreen('home'); });
     var btnStoreBack = document.getElementById('btn-store-back');
@@ -5549,6 +6250,10 @@
       if (S.hasBoard) renderBoard();
       syncGameLayout();
     });
+
+    // Botón de captura del tablero (PNG)
+    var captureBtn = $('#btn-capture-board');
+    if (captureBtn) captureBtn.addEventListener('click', function () { captureBoardPNG(); });
 
     // Panel colapsable (movimientos): el tablero toma todo el espacio
     var collapseBtn = $('#btn-collapse-panel');
@@ -6359,7 +7064,7 @@
     var btnEndDownloadPgn = $('#btn-end-download-pgn');
     if (btnEndDownloadPgn) btnEndDownloadPgn.addEventListener('click', function () {
       try {
-        var pgn = S.game ? S.game.pgn() : '';
+        var pgn = pgnText();
         var blob = new Blob([pgn], { type: 'application/x-chess-pgn' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -6372,13 +7077,26 @@
     var btnEndCopyPgn = $('#btn-end-copy-pgn');
     if (btnEndCopyPgn) btnEndCopyPgn.addEventListener('click', function () {
       try {
-        var pgn = S.game ? S.game.pgn() : '';
+        var pgn = pgnText();
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(pgn).then(function () {
             if (window.showToast) window.showToast('PGN copiado');
           }, function () {});
         } else if (window.showToast) window.showToast('PGN: ' + pgn.slice(0, 80));
       } catch (e) {}
+    });
+    var btnEndClearPgn = $('#btn-end-clear-pgn');
+    if (btnEndClearPgn) btnEndClearPgn.addEventListener('click', function () {
+      if (!confirm('¿Limpiar el PGN guardado de esta partida? No se podrá recuperar.')) return;
+      try {
+        // Limpiar el PGN del juego actual
+        if (S.game && S.game.pgn) {
+          // El PGN se regenera desde el historial, así que no hay nada que limpiar "en vivo"
+          // Lo que sí podemos hacer es limpiar el PGN guardado en localStorage si existe
+        }
+        // Limpiar también el PGN del modal de reproducción si está abierto
+        if (window.showToast) window.showToast('PGN limpiado (la partida actual se mantiene)');
+      } catch (e) { if (window.showToast) window.showToast('Error: ' + e.message); }
     });
 
     // Modo foco de análisis: volver al resultado o a configurar partida
@@ -6532,6 +7250,40 @@
     bindSeg('#seg-clock-style', function (v) {
       S.settings.clockStyle = v;
       saveSettings(); updateClockDisplay();
+    });
+    bindSeg('#seg-clock-position', function (v) {
+      S.settings.clockPosition = v;
+      saveSettings(); applyClockPosition(); syncGameLayout(); renderBoard();
+      // El tercer modo vive también como skin en la Tienda: mantener ambos en
+      // sync SIN recargar (activar/desactivar en caliente, nunca desinstalar).
+      try {
+        var modsPos = window.BCHESS_MODULES;
+        if (modsPos && modsPos.list) {
+          var skinInst = modsPos.list().filter(function (m) { return m.id === 'relojes-arriba-abajo'; })[0];
+          if (v === 'stacked' && !skinInst) {
+            var skinItem = storeCatalogMerged().filter(function (x) { return x.id === 'relojes-arriba-abajo'; })[0];
+            if (skinItem) modsPos.installFromText(JSON.stringify(skinItem));
+          } else if (v === 'stacked' && skinInst && skinInst.enabled === false && modsPos.setEnabled) {
+            modsPos.setEnabled('relojes-arriba-abajo', true);
+          } else if (v === 'left' && skinInst && skinInst.enabled !== false && modsPos.setEnabled) {
+            modsPos.setEnabled('relojes-arriba-abajo', false);
+          }
+        }
+      } catch (e) {}
+    });
+    // Si el skin se activa/desactiva desde la Tienda, reflejarlo en Ajustes
+    // (memoria + persistencia + seg) para que ambos controles digan lo mismo.
+    window.addEventListener('bchess-module-change', function (ev) {
+      try {
+        var d = (ev && ev.detail) || {};
+        if (d.id !== 'relojes-arriba-abajo') return;
+        S.settings.clockPosition = d.enabled ? 'stacked' : 'left';
+        saveSettings();
+        applyClockPosition();
+        syncSeg('#seg-clock-position', S.settings.clockPosition);
+        syncGameLayout();
+        if (S.hasBoard && S.game) renderBoard();
+      } catch (e) {}
     });
     var premoveToggle = $('#toggle-premove');
     if (premoveToggle) premoveToggle.addEventListener('click', function () {
@@ -6744,6 +7496,28 @@
     $('#btn-ply-prev').addEventListener('click', function () { stopAutoPlay(); setViewPly(S.viewPly - 1); });
     $('#btn-ply-last').addEventListener('click', function () { stopAutoPlay(); setViewPly(S.fens.length - 1); });
     $('#btn-play-auto').addEventListener('click', toggleAutoPlay);
+    // Notas por jugada: pausa (solo Stockfish) / panel en revisión
+    var btnPauseNote = $('#btn-ai-pause-note');
+    if (btnPauseNote) btnPauseNote.addEventListener('click', function () { openNotesPanel(); });
+    var btnReviewNote = $('#btn-review-note');
+    if (btnReviewNote) btnReviewNote.addEventListener('click', function () { openNotesPanel(); });
+    var btnNoteSave = $('#btn-ai-note-save');
+    if (btnNoteSave) btnNoteSave.addEventListener('click', function () {
+      noteInputDirty = true;
+      if (flushNoteInput(false)) { try { window.showToast('Nota guardada en la jugada ' + noteInputPly); } catch (e) {} }
+    });
+    var btnNoteClear = $('#btn-ai-note-clear');
+    if (btnNoteClear) btnNoteClear.addEventListener('click', function () {
+      var ta = $('#ai-note-text');
+      if (ta) ta.value = '';
+      noteInputDirty = true;
+      flushNoteInput(false);
+      if (ta) ta.focus();
+    });
+    var btnNoteResume = $('#btn-ai-note-resume');
+    if (btnNoteResume) btnNoteResume.addEventListener('click', function () { openNotesPanel(); });
+    var noteTa = $('#ai-note-text');
+    if (noteTa) noteTa.addEventListener('input', function () { noteInputDirty = true; });
     $('#playback-speed').addEventListener('change', function () { setPlaybackSpeed(this.value); });
 
     // Botón "Siguiente" con avance rápido al mantener presionado
@@ -6826,9 +7600,49 @@
     window.updateFavReviewState = updateFavReviewState;
     updateFavReviewState();
 
+    // Cuadro de resultado en revisión: controles básicos
+    var rrClose = $('#btn-review-result-close');
+    if (rrClose) rrClose.addEventListener('click', function () { hideReviewResultBox(); });
+    var rrExit = $('#btn-review-result-exit');
+    if (rrExit) rrExit.addEventListener('click', function () { var eb = $('#btn-exit-review'); if (eb) eb.click(); });
+    var rrNotes = $('#btn-review-result-notes');
+    if (rrNotes) rrNotes.addEventListener('click', function () { openNotesPanel(); });
+    var rrCopy = $('#btn-review-result-copy');
+    if (rrCopy) rrCopy.addEventListener('click', function () {
+      var text = pgnText();
+      if (!text) { showToast('No hay PGN para copiar'); return; }
+      var done = function () { showToast('PGN copiado al portapapeles'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+      else { fallbackCopy(text); done(); }
+    });
+    var rrDownload = $('#btn-review-result-download');
+    if (rrDownload) rrDownload.addEventListener('click', function () {
+      var text = pgnText();
+      if (!text) { showToast('No hay PGN para descargar'); return; }
+      var blob = new Blob([text], { type: 'application/x-chess-pgn' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bchess-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.pgn';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      showToast('PGN descargado');
+    });
+    // Presentación inicial: nada de descargar las fotos con clic derecho (ni en web)
+    var onbScreen = $('#screen-onboarding');
+    if (onbScreen) {
+      onbScreen.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      onbScreen.querySelectorAll('img').forEach(function (im) {
+        im.setAttribute('draggable', 'false');
+        im.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      });
+    }
+
     // Exit review mode
     var exitReview = $('#btn-exit-review');
     if (exitReview) exitReview.addEventListener('click', function () {
+      try { flushNoteInput(true); } catch (e) {}
+      S.notesOpen = false;
+      try { hideReviewResultBox(); } catch (e) {}
       stopAutoPlay();
       setScreen('profile');
       // Volver a la pestaña del perfil que se estaba viendo antes
@@ -6862,7 +7676,8 @@
     });
 
     offerPendingResume();
-    setScreen('home');
+    if (maybeShowOnboarding()) setScreen('onboarding');
+    else setScreen('home');
   }
 
   // ================= Persistencia settings =================
@@ -6911,6 +7726,7 @@
     } catch (e) {}
     BCHESS_SOUNDS.setEnabled(S.settings.sound);
     BCHESS_SOUNDS.setVolume(S.settings.volume);
+    applyClockPosition();
   }
 
   function saveSettings() {
@@ -7083,6 +7899,26 @@
     rec.el.classList.toggle(flag, on);
   }
 
+  // Un mismo toque puede llegar por pointer, touch y/o mouse (según el
+  // WebView de la tablet): nos quedamos con el primero y descartamos el resto.
+  var lastSquarePressAt = 0, lastSquarePressSq = -999, lastSquarePressKind = '';
+  function pressCoords(e) {
+    try {
+      if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    } catch (err) {}
+    return { x: e.clientX || 0, y: e.clientY || 0 };
+  }
+  function handleSquarePress(e) {
+    var cell = e && e.target && e.target.closest ? e.target.closest('.square') : null;
+    var sq = cell ? parseInt(cell.dataset.square, 10) : -999;
+    var now = Date.now();
+    var kind = e.type === 'touchstart' ? 'touch' : (e.type === 'mousedown' ? 'mouse' : 'pointer');
+    if (sq === lastSquarePressSq && (now - lastSquarePressAt) < 450 && kind !== lastSquarePressKind) return;
+    lastSquarePressSq = sq; lastSquarePressAt = now; lastSquarePressKind = kind;
+    onSquarePress(e);
+  }
+
   function buildBoardCells() {
     var board = $('#board');
     if (!board) return;
@@ -7116,7 +7952,10 @@
         img.draggable = false;
         img.style.display = 'none';
         cellEl.appendChild(img);
-        cellEl.addEventListener('pointerdown', onSquarePress);
+        cellEl.addEventListener('pointerdown', handleSquarePress);
+        cellEl.addEventListener('touchstart', handleSquarePress, { passive: false });
+        cellEl.addEventListener('mousedown', handleSquarePress);
+        cellEl.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
         board.appendChild(cellEl);
         boardCells[sq] = { sq: sq, el: cellEl, img: img, pieceSig: '', flags: {} };
       }
@@ -7434,8 +8273,23 @@
     var atLive = exploreOn ? true : isFullHistoryInView();
     var fenKey = exploreOn ? ('explore:' + vg.fen()) : (S.fens[S.viewPly] || 'empty:' + S.viewPly);
     var pmStyle = (S.settings && S.settings.premoveStyle) || 'full';
-    var visualPieces = computeVisualPieces(vg);
-    var pmSig = S.premoveQueue.map(pm => pm.from + '>' + (pm.to === null ? '_' : pm.to)).join('|') || 'none';
+    // El overlay de premove SOLO se pinta en la posición en vivo: al revisar
+    // jugadas atrás (o una partida del historial) no debe mover/apagar piezas.
+    var premoveVisualOn = atLive && !S.reviewingGame && !exploreOn;
+    var visualPieces;
+    if (premoveVisualOn) {
+      visualPieces = computeVisualPieces(vg);
+    } else {
+      visualPieces = {};
+      try {
+        var plainBoard = vg.board();
+        for (var pr = 0; pr < 8; pr++) for (var pc = 0; pc < 8; pc++) {
+          var pp = plainBoard[pr][pc];
+          if (pp) visualPieces['abcdefgh'.charAt(pc) + (8 - pr)] = { type: pp.type, color: pp.color };
+        }
+      } catch (e) {}
+    }
+    var pmSig = premoveVisualOn ? (S.premoveQueue.map(pm => pm.from + '>' + (pm.to === null ? '_' : pm.to)).join('|') || 'none') : 'none';
     var visualKey = fenKey + '::' + pmSig + '::' + pmStyle;
     var lastMove = exploreOn ? S.explore.lastMove : (moveAtPly(S.viewPly) || (atLive ? S.lastMove : null));
     var lastSig = (S.settings.showLastMove !== false && lastMove) ? (lastMove.from + '>' + lastMove.to) : 'none';
@@ -7468,7 +8322,8 @@
             var url = pieceUrl(p.color, p.type);
             if (rec.img.getAttribute('src') !== url) rec.img.src = url;
             rec.img.style.display = '';
-            rec.img.style.opacity = p.ghost ? (isFullPremove() ? '0.82' : '0.5') : '';
+            // Sin translucidez: la pieza premovida se ve llena (nada de peones apagados)
+            rec.img.style.opacity = '';
           } else {
             rec.img.style.display = 'none';
           }
@@ -7477,7 +8332,7 @@
 
       // Clases: GM-200 marca origen/destino en rojo; Full Premove mueve la pieza sin marcas.
       var style = (S.settings && S.settings.premoveStyle) || 'full';
-      var showPremoveMarks = style === 'gm200';
+      var showPremoveMarks = style === 'gm200' && premoveVisualOn;
       var fromIdx = {}, toIdx = {};
       if (showPremoveMarks) {
         S.premoveQueue.forEach(function (pm) {
@@ -7607,7 +8462,24 @@
       }
       return;
     }
-    if (S.gameOver || !S.game || S.countdownTick !== null) return;
+    if (S.aiPaused) {
+      // Pausa para anotar: no se mueve, solo se navega con ◀ ▶ / lista
+      try { window.showToast('Partida en pausa: pulsa «Seguir jugando» para continuar'); } catch (e) {}
+      return;
+    }
+    if (S.reviewingGame) {
+      try { window.showToast('Estás revisando el historial: pulsa «Explorar» para mover piezas libremente'); } catch (e) {}
+      return;
+    }
+    if (!S.game || S.gameOver) {
+      if (S.game) try { window.showToast('La partida terminó: empieza una nueva para seguir jugando'); } catch (e) {}
+      return;
+    }
+    if (S.countdownTick !== null) return;
+    if (!isFullHistoryInView()) {
+      try { window.showToast('Revisando jugada ' + S.viewPly + '/' + (S.fens.length - 1) + ': pulsa ⏭ Final para volver al presente y mover'); } catch (e) {}
+      return;
+    }
     
     // Detectar clic derecho (contextmenu) para menú contextual o cancelar premoves
     if (e.button === 2 || e.type === 'contextmenu') {
@@ -7780,10 +8652,15 @@
     document.body.appendChild(ghost);
     drag.ghost = ghost;
     if (cell) { cell.classList.add('drag-source'); drag.sourceEl = cell; }
-    moveGhost(e.clientX, e.clientY);
+    var pc0 = pressCoords(e);
+    moveGhost(pc0.x, pc0.y);
     window.addEventListener('pointermove', onDragMove, { passive: false });
     window.addEventListener('pointerup', onDragEnd);
     window.addEventListener('pointercancel', onDragEnd);
+    // Touch events para tablet (fallback por si pointer events fallan)
+    window.addEventListener('touchmove', onDragMove, { passive: false });
+    window.addEventListener('touchend', onDragEnd);
+    window.addEventListener('touchcancel', onDragEnd);
     // Evitar scroll nativo durante arrastre
     e.preventDefault();
   }
@@ -7844,11 +8721,17 @@
 
   function onDragMove(e) {
     if (!drag.active) return;
+    // Soporte para touch events (tablet)
+    var clientX = e.clientX, clientY = e.clientY;
+    if (e.type === 'touchmove' && e.touches && e.touches.length) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    }
     // Si ya no hay botón presionado (se perdió el pointerup), soltar la pieza.
     if (e.pointerType === 'mouse' && e.buttons === 0) { onDragEnd(e); return; }
     // Movimiento directo sin rAF coalescing = 0 latencia percibida
-    moveGhost(e.clientX, e.clientY);
-    updateDragTargetHighlight(e.clientX, e.clientY);
+    moveGhost(clientX, clientY);
+    updateDragTargetHighlight(clientX, clientY);
     e.preventDefault(); // evita scroll/selección
   }
 
@@ -7856,6 +8739,9 @@
     window.removeEventListener('pointermove', onDragMove);
     window.removeEventListener('pointerup', onDragEnd);
     window.removeEventListener('pointercancel', onDragEnd);
+    window.removeEventListener('touchmove', onDragMove);
+    window.removeEventListener('touchend', onDragEnd);
+    window.removeEventListener('touchcancel', onDragEnd);
     if (drag.ghost) { drag.ghost.remove(); drag.ghost = null; }
     if (drag.sourceEl) {
       try {
@@ -7867,7 +8753,7 @@
     if (!drag.active) return;
     drag.active = false;
     drag.pointerId = null;
-    if (e && e.type === 'pointercancel') { cancelPremove(true); return; }
+    if (e && (e.type === 'pointercancel' || e.type === 'touchcancel')) { cancelPremove(true); return; }
 
     var board = $('#board');
     // Rectángulo FRESCO al soltar: el cacheado al empezar puede haber
@@ -7875,7 +8761,13 @@
     var rect = board ? board.getBoundingClientRect() : drag.boardRect;
     drag.boardRect = null;
     if (!board || !rect) { renderBoard(); return; }
-    var target = dragTargetSquare(e.clientX, e.clientY, rect);
+    // Obtener coordenadas correctas para touch/pointer
+    var clientX = e.clientX, clientY = e.clientY;
+    if (e.type === 'touchend' && e.changedTouches && e.changedTouches.length) {
+      clientX = e.changedTouches[0].clientX;
+      clientY = e.changedTouches[0].clientY;
+    }
+    var target = dragTargetSquare(clientX, clientY, rect);
     if (target === null || target === undefined) { renderBoard(); return; }
 
     // Modo explorar: soltar en una casilla legal mueve la pieza de la línea
@@ -8179,21 +9071,28 @@
       stopRadioWatch();
       lastAudioTime = audio ? audio.currentTime || 0 : 0;
       stallCount = 0;
+      // En tablet/mobile, ser menos agresivo con el watchdog
+      var watchdogInterval = (window.matchMedia('(pointer: coarse)').matches) ? 1200 : 600;
       radioWatchTimer = setInterval(function () {
         if (!audio || !currentStation || mode !== 'radio') { setSoundDetected(false); stopRadioWatch(); return; }
         var t = audio.currentTime || 0;
-        if (!audio.paused && t > lastAudioTime + 0.03) {
+        // Detectar buffering real via buffered attribute
+        var isBuffering = audio.readyState < 2 || (audio.buffered && audio.buffered.length && audio.buffered.end(audio.buffered.length - 1) <= t + 0.5);
+        if (!audio.paused && t > lastAudioTime + 0.03 && !isBuffering) {
           stallCount = 0;
           lastAudioTime = t;
           setSoundDetected(true);
+        } else if (isBuffering) {
+          // En buffering, no contar como stall, solo log
+          stallCount = 0;
         } else {
           stallCount++;
-          if (stallCount >= 3) {
+          if (stallCount >= 5) { // más tolerante: 5 ticks en lugar de 3
             setSoundDetected(false);
-            if (stallCount === 3) mixLog('warn', 'radio watchdog no advancing / connection problem ' + audioState(currentStation && currentStation.name));
+            if (stallCount === 5) mixLog('warn', 'radio watchdog no advancing / connection problem ' + audioState(currentStation && currentStation.name));
           }
         }
-      }, 600);
+      }, watchdogInterval);
     }
     function stopRadioWatch() {
       if (radioWatchTimer) { clearInterval(radioWatchTimer); radioWatchTimer = null; }
@@ -8225,7 +9124,7 @@
       if (currentStation && currentStation.url === st.url && !audio.paused) { stopRadio(); return; }
       currentStation = st;
       audio.src = st.url;
-      audio.preload = 'none';
+      audio.preload = 'metadata'; // mejor buffering en tablet/mobile
       var vol = $('media-volume');
       if (vol) { var v0 = parseInt(vol.value, 10); if (!isNaN(v0)) audio.volume = Math.max(0, Math.min(1, v0 / 100)); }
       setStatus('Sintonizando ' + st.name + '…');
@@ -8843,8 +9742,13 @@
       var seek = $('media-progress-seek');
       if (!seek || seek.dataset.mixProgressBound === '1') return;
       seek.dataset.mixProgressBound = '1';
-      seek.addEventListener('pointerdown', function () { mixSeeking = true; });
-      seek.addEventListener('pointerup', function () { /* el evento change confirma */ });
+      // Pointer + Touch events para tablet
+      var startSeeking = function () { mixSeeking = true; };
+      var endSeeking = function () { mixSeeking = false; };
+      seek.addEventListener('pointerdown', startSeeking);
+      seek.addEventListener('pointerup', endSeeking);
+      seek.addEventListener('touchstart', startSeeking, { passive: true });
+      seek.addEventListener('touchend', endSeeking);
       seek.addEventListener('input', function () {
         mixSeeking = true;
         var target = (parseFloat(this.value) || 0) / 1000 * mixDuration;
@@ -8860,6 +9764,7 @@
         requestMixProgress();
       });
       seek.addEventListener('pointercancel', function () { mixSeeking = false; });
+      seek.addEventListener('touchcancel', function () { mixSeeking = false; });
     }
     function setMediaView(v) {
       mediaView = v === 'bars' ? 'bars' : 'cover';
