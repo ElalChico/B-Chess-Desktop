@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261209v">
+  <link rel="stylesheet" href="css/app.css?v=20261210b">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
@@ -1371,6 +1371,7 @@
           <!-- ===== Cuadro de resultado al abrir una partida terminada (revisión) ===== -->
           <div id="review-result-box" class="review-result-box hidden" data-dev="review-result-box" role="status">
             <button id="btn-review-result-close" class="icon-btn review-result-close" type="button" aria-label="Cerrar">×</button>
+            <div id="review-mate-alert" class="end-mate-alert hidden" aria-hidden="true"></div>
             <div id="review-result-title" class="review-result-title">Partida terminada</div>
             <div id="review-result-sub" class="review-result-sub"></div>
             <div class="review-result-actions">
@@ -1592,7 +1593,7 @@
             <header class="media-head">
               <span class="media-head-eyebrow">B-Chess</span>
               <h2 class="screen-title media-title" data-dev="multimedia-title">Multimedia</h2>
-              <p class="media-sub">Tu espacio para escuchar mientras juegas: radio en vivo y tu mix.</p>
+              <p class="media-sub">Tu espacio para escuchar mientras juegas: radios latinas en directo y tus playlists.</p>
             </header>
             <div class="media-tabs" role="tablist" aria-label="Multimedia">
               <button class="media-tab selected" type="button" role="tab" aria-selected="true" data-media-tab="radio" data-dev="media-tab-radio">Radio</button>
@@ -1662,7 +1663,20 @@
 
             <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
               <div class="media-stations-head">
-                <span id="media-stations-status" class="muted">Comprobando emisoras en vivo…</span>
+                <label class="media-radio-filter" for="media-radio-genre">Género
+                  <select id="media-radio-genre" class="media-view-select">
+                    <option value="latin">Latino (todos)</option>
+                    <option value="salsa">Salsa</option>
+                    <option value="cumbia">Cumbia</option>
+                    <option value="reggaeton">Reggaetón</option>
+                    <option value="bachata">Bachata</option>
+                    <option value="tango">Tango</option>
+                    <option value="merengue">Merengue</option>
+                    <option value="folklore">Folklore</option>
+                    <option value="latin pop">Pop latino</option>
+                  </select>
+                </label>
+                <span id="media-stations-status" class="muted" role="status">Buscando radios en el directorio público…</span>
                 <button id="btn-media-refresh-stations" class="btn btn-ghost btn-small" type="button">Revisar emisoras</button>
               </div>
               <div id="media-stations" class="media-stations"></div>
@@ -1670,8 +1684,17 @@
             </div>
 
             <div id="media-pane-mix" class="media-pane hidden" data-dev="media-pane-mix">
-              <div id="media-mix-empty" class="media-yt-empty">Pulsa «Escuchar» y suena tu playlist: pensada para jugar.</div>
-              <iframe id="media-mix-frame" class="media-yt-frame hidden" title="Mix" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+              <form id="media-playlist-form" class="media-playlist-form">
+                <label for="media-playlist-url">Playlist pública de YouTube</label>
+                <div class="media-playlist-input-row">
+                  <input id="media-playlist-url" type="text" inputmode="url" autocomplete="url" spellcheck="false"
+                    placeholder="https://www.youtube.com/playlist?list=…" aria-describedby="media-playlist-help">
+                  <button class="btn btn-primary btn-small" type="submit">Reproducir lista</button>
+                </div>
+                <small id="media-playlist-help">Pega el enlace de una playlist pública. El video se reproduce en el reproductor oficial de YouTube.</small>
+              </form>
+              <div id="media-mix-empty" class="media-yt-empty">Pega una playlist pública y pulsa «Reproducir lista» o el botón ▶.</div>
+              <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
               <p id="media-mix-status" class="media-status" role="status"></p>
               <section id="media-up-next" class="media-up-next hidden" aria-label="Siguientes pistas">
                 <div class="media-up-next-head">
@@ -2170,7 +2193,7 @@
   <script src="js/tournament/tournament-ui.js?v=20261209c"></script>
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
-  <script src="js/app.js?v=20261209m"></script>
+  <script src="js/app.js?v=20261210c"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──

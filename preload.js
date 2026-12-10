@@ -1,4 +1,5 @@
 'use strict';
+if (process.isMainFrame) {
 const { contextBridge, ipcRenderer } = require('electron');
 
 // En preload (contexto aislado) `require('electron').app` NO existe: `app` solo está
@@ -66,6 +67,9 @@ desktopApi.getMainLog = function () {
 };
 desktopApi.openExternal = function (url) {
   return ipcRenderer.invoke('open-external', String(url || ''));
+};
+desktopApi.getMediaPlayerUrl = function () {
+  return ipcRenderer.invoke('media-player-url');
 };
 desktopApi.saveBackupFile = function (content, name) {
   return ipcRenderer.invoke('backup-save', { content: String(content || ''), name: String(name || 'B-Chess-backup.json') });
@@ -168,3 +172,4 @@ contextBridge.exposeInMainWorld('BCHESS_LAN', {
   downloadUpdate: desktopApi.downloadUpdate,
   quitAndInstall: desktopApi.quitAndInstall
 });
+}

@@ -5374,6 +5374,9 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 }
 @media (max-width: 560px) {
   #screen-multimedia.media-screen { margin: -10px -8px -16px; padding: 8px 12px 10px; }
+  .media-playlist-input-row { flex-wrap: wrap; }
+  .media-playlist-input-row input { flex-basis: 100%; }
+  .media-yt-frame { min-height: 200px; }
 }
 .media-shell { width: 100%; max-width: none; margin: 0; padding: 0; box-sizing: border-box; }
 .media-head { text-align: center; margin-bottom: 5px; }
@@ -5464,6 +5467,8 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-volume { width: 110px; }
 
 .media-stations-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.media-radio-filter { display: inline-flex; align-items: center; gap: 7px; color: #9aa79c; font-size: 11px; }
+.media-stations-head #media-stations-status { flex: 1 1 220px; }
 .media-station-checking { opacity: .55; cursor: default; }
 .media-station-checking:hover { border-color: rgba(255,255,255,.12); }
 .media-stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 6px; }
@@ -5516,14 +5521,17 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-up-next-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; }
 .media-up-next-meta { color: var(--muted); font-family: var(--font-mono); font-size: 9px; }
 .media-up-next-empty { grid-column: 1 / -1; margin: 0; padding: 8px; color: var(--muted); font-size: 11px; }
-.media-yt-empty { padding: 16px 14px; border: 1px dashed rgba(207,166,79,.5); border-radius: 14px; text-align: center; color: #cfc8b8; background: rgba(207,166,79,.05); font-size: 12px; }
-.media-yt-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: #000; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
-/* La playlist suena SIN mostrar el video: iframe diminuto pero renderizado (audio only).
-   Nunca display:none: el reproductor necesita estar renderizado para sonar. */
-.media-yt-frame.is-audio-only {
-  position: absolute; width: 4px; height: 4px; opacity: 0.01;
-  pointer-events: none; border: 0; box-shadow: none; aspect-ratio: auto;
+.media-playlist-form { display: grid; gap: 6px; margin-bottom: 8px; color: var(--text); font-size: 11px; font-weight: 800; }
+.media-playlist-input-row { display: flex; gap: 7px; }
+.media-playlist-input-row input {
+  min-width: 0; flex: 1 1 auto; padding: 8px 10px; border: 1px solid var(--line-2);
+  border-radius: 9px; background: var(--panel-2); color: var(--text); font: 11px var(--font-body);
 }
+.media-playlist-input-row input:focus { outline: 2px solid var(--media-accent, var(--accent)); outline-offset: 1px; }
+.media-playlist-form small { color: var(--muted); font-size: 10px; font-weight: 500; }
+.media-yt-empty { padding: 16px 14px; border: 1px dashed rgba(207,166,79,.5); border-radius: 14px; text-align: center; color: #cfc8b8; background: rgba(207,166,79,.05); font-size: 12px; }
+.media-yt-frame { display: block; width: 100% !important; height: auto !important; min-height: 220px; aspect-ratio: 16 / 9; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: #000; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
+.media-yt-frame.hidden { display: none !important; }
 .media-player-card { position: relative; }
 .media-cover-img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
@@ -7562,60 +7570,50 @@ body.fullscreen.full-board .board-column {
   grid-column: 2 !important; grid-row: 1 / span 2 !important;
 }
 
-/* ===== Cuadro de resultado: estilo consola Sega (16-bit, bordes duros) ===== */
+/* ===== Cuadro de resultado (revisión): MISMO aspecto que el modal final =====
+   Degradado por resultado + pieza animada (end-mate-alert) + botones
+   normales de la app. Antes era una caja Sega 16-bit distinta; unificada
+   para que solo haya un diseño de resultado en toda la app. */
 .review-result-box {
   position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
-  width: min(540px, 94vw); z-index: 80; padding: 22px 18px 14px;
-  background: #000000; color: #ffffff;
-  border: 3px solid #ffffff; border-radius: 4px;
-  box-shadow: 8px 8px 0 #0040c8, 8px 8px 0 3px #000000;
+  width: min(540px, 94vw); z-index: 80; padding: 16px 18px 14px;
+  color: var(--text);
+  border: 1px solid var(--line-2); border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.55);
   text-align: center; overflow: hidden;
 }
-.review-result-box::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 12px;
-  background: repeating-conic-gradient(#ffffff 0% 25%, #000000 0% 50%) 0 0 / 18px 18px;
-  border-bottom: 3px solid #ffffff;
-}
-.review-result-box::after {
-  content: '16-BIT';
-  position: absolute; bottom: 5px; right: 10px;
-  font-family: "Cascadia Mono", Consolas, monospace; font-size: 9px; font-weight: 800;
-  letter-spacing: 3px; color: #7ee2a8;
-}
+.review-result-box.outcome-win  { background: linear-gradient(160deg, #122019 0%, #0b100d 52%, #070908 100%) !important; }
+.review-result-box.outcome-loss { background: linear-gradient(160deg, #211114 0%, #120b0d 52%, #090708 100%) !important; }
+.review-result-box.outcome-draw { background: linear-gradient(160deg, #1c1a13 0%, #11100c 52%, #080807 100%) !important; }
+.review-result-box .end-mate-alert { background: #000000; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; text-align: left; }
+/* (sin banda Sega ni etiqueta 16-BIT: mismo diseño que el modal final) */
 .review-result-box.hidden { display: none !important; }
 .review-result-title {
-  font-family: "Cascadia Mono", Consolas, monospace;
-  font-size: 23px; font-weight: 900; font-style: italic;
-  text-transform: uppercase; letter-spacing: 1px;
-  text-shadow: 3px 3px 0 #0040c8;
+  font-size: 19px; font-weight: 800; letter-spacing: .2px;
 }
-.review-result-title[data-outcome="win"] { color: #ffe600; }
-.review-result-title[data-outcome="loss"] { color: #ff3b30; }
-.review-result-title[data-outcome="draw"] { color: #ffffff; }
+.review-result-title[data-outcome="win"] { color: #8fd0a0; }
+.review-result-title[data-outcome="loss"] { color: #f0927f; }
+.review-result-title[data-outcome="draw"] { color: #c9a94e; }
 .review-result-sub {
-  margin-top: 5px; font-family: "Cascadia Mono", Consolas, monospace;
-  font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; color: #b9c6d4;
+  margin-top: 4px; font-size: 12px; color: var(--muted);
 }
-.review-result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
-/* Botones tipo mando: duros, con sombra desplazada y colores por acción */
-.review-result-actions .btn {
-  font-family: "Cascadia Mono", Consolas, monospace !important;
-  text-transform: uppercase; letter-spacing: .8px; font-weight: 800;
-  border: 2px solid #ffffff !important; border-radius: 3px !important;
-  box-shadow: 4px 4px 0 #000000 !important; color: #ffffff !important;
-  transition: transform .08s ease, box-shadow .08s ease !important;
-}
-.review-result-actions .btn:nth-child(1) { background: #0040c8 !important; }
-.review-result-actions .btn:nth-child(2) { background: #c80000 !important; }
-.review-result-actions .btn:nth-child(3) { background: #e8a800 !important; color: #1a1405 !important; }
-.review-result-actions .btn:nth-child(4) { background: #00a300 !important; }
-.review-result-actions .btn:hover { filter: brightness(1.15); transform: translate(1px, 1px); box-shadow: 3px 3px 0 #000000 !important; }
-.review-result-actions .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #000000 !important; }
+.review-result-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+/* Botones normales de la app (sin colores por acción, como el modal final) */
 .review-result-close {
-  position: absolute; top: 20px; right: 8px;
-  border: 2px solid #ffffff !important; border-radius: 3px !important; background: #c80000 !important;
-  color: #ffffff !important; font-weight: 900; box-shadow: 3px 3px 0 #000000 !important;
+  position: absolute; top: 10px; right: 10px; z-index: 3;
+  width: 30px; height: 30px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); border: 1px solid var(--line-2);
+  color: var(--text); font-weight: 800; font-size: 16px; line-height: 1;
 }
+.review-result-close:hover { border-color: var(--ok); }
+
+/* ===== Gestos: el navegador no roba el gesto de borde; en el tablero, nada de atrás por gesto ===== */
+html, body { overscroll-behavior-x: none; }
+#screen-game.active { overscroll-behavior: none; }
+body:has(#screen-game.active) { overscroll-behavior: none; }
+body:has(#screen-game.active) .game-main,
+body:has(#screen-game.active) .board-column { touch-action: none; }
 
 /* ===== Insignias de presentación: grandes y sin descarga con clic derecho ===== */
 .onboarding-badge { width: 150px; height: 150px; -webkit-touch-callout: none; user-select: none; }
@@ -7755,3 +7753,121 @@ body.clock-stacked:not(.full-board) #screen-game.active .player-bar .player-info
   width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block;
   border-radius: 10px; border: 1px solid var(--line); margin: 2px 0 4px; background: #000;
 }
+
+/* ===== Barras de jugador UNIFICADAS: foto + nombre + reloj, en TODOS los modos =====
+   Antes cada modo tenía su receta y el resultado variaba: en «arriba y abajo»
+   el reloj quedaba pegado al nombre con medio barra vacía, en pantallas
+   estrechas la foto desaparecía y el nombre se recortaba. Esta sección
+   final manda sobre las anteriores y fija una composición única:
+   [foto] [nombre (+rol)] ......... [reloj]   en barras horizontales, y
+   [foto / nombre / reloj] centrados en las columnas laterales estrechas. */
+#screen-game .player-bar {
+  align-items: center;
+  overflow: visible;
+}
+#screen-game .player-bar .avatar {
+  display: flex !important;
+  flex: 0 0 auto;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background-size: cover; background-position: center;
+  overflow: hidden;
+}
+#screen-game .player-bar .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#screen-game .player-bar .player-info {
+  display: block !important;
+  flex: 1 1 auto; min-width: 0;
+  text-align: left;
+}
+#screen-game .player-bar .player-name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#screen-game .player-bar .player-name {
+  display: block !important;
+  flex: 0 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#screen-game .player-bar .player-role { display: block !important; }
+#screen-game .player-bar .clock-stack {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+#screen-game .player-bar .clock {
+  min-width: 88px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* Barras horizontales (clásico arriba/abajo y vertical de móvil/tablet):
+   foto izquierda, nombre a continuación, reloj pegado al borde derecho. */
+body.clock-stacked:not(.full-board) #screen-game .player-bar,
+body:not(.clock-stacked):not(.full-board) #screen-game.portrait-stack .player-bar { flex-direction: row; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .avatar { width: 40px; height: 40px; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .clock-stack { margin-left: auto; }
+/* Columnas laterales (normal, pantalla completa y tablero completo):
+   composición vertical centrada foto → nombre → reloj, columna un poco
+   más ancha para que el nombre y el reloj respiren. */
+#screen-game.active .game-main { grid-template-columns: 148px minmax(0, 1fr) !important; }
+#screen-game.active #card-them, #screen-game.active #card-us { width: 148px !important; max-width: 148px !important; }
+body.fullscreen.full-board #screen-game.active .game-main { grid-template-columns: 158px minmax(0, 1fr) !important; }
+body.fullscreen.full-board #screen-game.active #card-them,
+body.fullscreen.full-board #screen-game.active #card-us { width: 158px !important; max-width: 158px !important; }
+#screen-game .player-bar { flex-direction: column; justify-content: center; gap: 6px; text-align: center; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar { flex-direction: row; text-align: left; }
+#screen-game.active .player-bar .avatar { width: 48px !important; height: 48px !important; }
+body.clock-stacked:not(.full-board) #screen-game.active .player-bar .avatar { width: 38px !important; height: 38px !important; }
+#screen-game .player-bar .player-info { text-align: center; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .player-info { text-align: left !important; }
+#screen-game .player-bar .player-name-line { justify-content: center; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .player-name-line { justify-content: flex-start !important; }
+#screen-game .player-bar .clock-stack { margin-left: 0; align-items: center; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .clock-stack { margin-left: auto !important; margin-right: 0; align-items: flex-end; }
+#screen-game .player-bar .clock { margin-inline: auto; min-width: 96px !important; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .clock { margin-left: auto; margin-right: 0; min-width: 104px !important; }
+/* Pantallas estrechas: la foto NO desaparece; se compacta todo. */
+@media (max-width: 560px) {
+  #screen-game .player-bar .avatar { display: flex !important; width: 36px !important; height: 36px !important; }
+  #screen-game .player-bar .player-name { font-size: 14px; }
+  #screen-game .player-bar .clock { min-width: 74px !important; font-size: 16px; }
+}
+
+/* ===== Relojes: MISMO verde cuando está activo (ambos lados) y ROJO al agotarse =====
+   Había dos conflictos: una sección posterior ponía mi reloj activo en un
+   verde apagado (#256b3f) mientras el rival quedaba en verde vivo (#00ca02)
+   siempre (también inactivo), y esa misma sección ganaba al rojo de
+   warn/lowtime cuando el reloj estaba activo. Esta sección final unifica. */
+#screen-game .clock.active {
+  background: #00ca02 !important;
+  color: #062012 !important;
+  border-color: #00a303 !important;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.12) !important;
+}
+#screen-game .clock.active::before { background: #062012 !important; }
+/* Rival inactivo: neutro oscuro como el mío (nada de verde permanente) */
+#screen-game #clock-them:not(.active):not(.warn):not(.lowtime):not(.critical) {
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+  border-color: #333333 !important;
+  background-image: none !important;
+}
+/* Rival inactivo con estilo Marco: recupera su imagen de marco */
+#screen-game #clock-them.clock-frame:not(.active):not(.warn):not(.lowtime):not(.critical) {
+  background: url('../img/reloj-frame.webp') center/100% 100% no-repeat !important;
+  color: #f0e2c0 !important;
+  border: none !important;
+}
+/* Poco tiempo (≤30s warn · ≤10s critical): ROJO siempre, incluso activo */
+#screen-game .clock.warn,
+#screen-game .clock.lowtime,
+#screen-game .clock.critical,
+#screen-game .clock.active.warn,
+#screen-game .clock.active.lowtime,
+#screen-game .clock.active.critical {
+  background: #ff3b3b !important;
+  color: #1c0505 !important;
+  border-color: #ff3b3b !important;
+  box-shadow: none !important;
+}
+#screen-game .clock.warn::before,
+#screen-game .clock.lowtime::before,
+#screen-game .clock.critical::before { background: #1c0505 !important; }
+#screen-game .clock.warn.lowtime { animation: blink-low 1s infinite !important; }
+#screen-game .clock.critical.lowtime { animation: blink-low .5s infinite !important; }

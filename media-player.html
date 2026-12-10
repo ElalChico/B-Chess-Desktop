@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B-Chess YouTube player</title>
+  <style>
+    html, body, #yt-player { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
+    #yt-player { position: absolute; inset: 0; }
+  </style>
+</head>
+<body>
+  <div id="yt-player"></div>
+  <script>
+    (function () {
+      'use strict';
+      var CHANNEL = 'bchess-youtube-player';
+      var player = null;
+      var playerReady = false;
+      var pendingCommands = [];
+      var lastPlaylistSignature = null;
+
+      function send(type, data) {
+        var message = { channel: CHANNEL, type: type };
+        if (data) Object.keys(data).forEach(function (key) { message[key] = data[key]; });
+        window.parent.postMessage(message, '*');
+      }
+
+      function report() {
+        if (!player) return;
+        try {
+          var video = player.getVideoData() || {};
+          var playlist = player.getPlaylist();
+          if (!Array.isArray(playlist)) playlist = [];
+          var signature = playlist.join(',');
+          var snapshot = {
+            currentTime: Number(player.getCurrentTime()) || 0,
+            duration: Number(player.getDuration()) || 0,
+            playlistIndex: Number(player.getPlaylistIndex()),
+            video: { video_id: video.video_id || '', title: video.title || '' }
+          };
+          if (signature !== lastPlaylistSignature) {
+            snapshot.playlist = playlist;
+            lastPlaylistSignature = signature;
+          }
+          send('snapshot', snapshot);
+        } catch (error) {
+          send('diagnostic', { message: error.message || String(error) });
+        }
+      }
+
+      function runCommand(message) {
+        if (!message || typeof message.command !== 'string') return;
+        if (!playerReady) {
+          pendingCommands.push(message);
+          return;
+        }
+        var args = Array.isArray(message.args) ? message.args : [];
+        try {
+          switch (message.command) {
+            case 'loadPlaylist':
+              if (args[0] && args[0].list) {
+                lastPlaylistSignature = null;
+                player.loadPlaylist({ listType: 'playlist', list: args[0].list, index: args[0].index || 0 });
+              }
+              break;
+            case 'requestSnapshot':
+              lastPlaylistSignature = null;
+              report();
+              break;
+            case 'playVideo':
+            case 'pauseVideo':
+            case 'stopVideo':
+            case 'nextVideo':
+            case 'previousVideo':
+            case 'playVideoAt':
+            case 'seekTo':
+            case 'setVolume':
+              if (typeof player[message.command] === 'function') player[message.command].apply(player, args);
+              break;
+          }
+        } catch (error) {
+          send('diagnostic', { message: error.message || String(error) });
+        }
+      }
+
+      window.addEventListener('message', function (event) {
+        if (event.source !== window.parent || !event.data || event.data.channel !== CHANNEL) return;
+        runCommand(event.data);
+      });
+
+      window.onYouTubeIframeAPIReady = function () {
+        player = new window.YT.Player('yt-player', {
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            controls: 1,
+            playsinline: 1,
+            rel: 0,
+            origin: window.location.origin
+          },
+          events: {
+            onReady: function (event) {
+              var frame = event.target.getIframe();
+              frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+              frame.setAttribute('allowfullscreen', '');
+              frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+              playerReady = true;
+              send('ready');
+              pendingCommands.splice(0).forEach(runCommand);
+              report();
+              setInterval(report, 500);
+            },
+            onStateChange: function (event) {
+              send('state', { state: event.data });
+              report();
+            },
+            onError: function (event) {
+              send('error', { code: event.data });
+            },
+            onAutoplayBlocked: function () {
+              send('autoplay-blocked');
+            }
+          }
+        });
+      };
+
+      var api = document.createElement('script');
+      api.src = 'https://www.youtube.com/iframe_api';
+      api.async = true;
+      document.head.appendChild(api);
+    }());
+  </script>
+</body>
+</html>

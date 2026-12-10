@@ -3,12 +3,15 @@ const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const net = require('net');
+const http = require('http');
 const fs = require('fs');
 const os = require('os');
 
 let mainWindow = null;
 let updateCheckTimer = null;
 let updateCheckInProgress = false;
+let mediaPlayerServer = null;
+let mediaPlayerUrl = '';
 
 // ================= Log de auto-update en disco =================
 // Los errores del actualizador no aparecen en consola porque la app se abre
@@ -45,6 +48,66 @@ function readMainLog(limit) {
     var lines = fs.readFileSync(file, 'utf8').split('\n');
     return lines.slice(-(limit || 300)).join('\n');
   } catch (e) { return ''; }
+}
+
+function startMediaPlayerServer() {
+  return new Promise(function (resolve, reject) {
+    const playerPath = path.join(__dirname, 'media-player.html');
+    mediaPlayerServer = http.createServer(function (req, res) {
+      let pathname = '';
+      try {
+        pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+      } catch (error) {
+        res.writeHead(400);
+        res.end();
+        return;
+      }
+
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || pathname !== '/') {
+        res.writeHead(404, { 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+
+      fs.readFile(playerPath, function (error, content) {
+        if (error) {
+          res.writeHead(500, { 'Cache-Control': 'no-store' });
+          res.end('No se pudo cargar el reproductor multimedia.');
+          appendLog('[media][error] No se pudo leer media-player.html: ' + error.message);
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin'
+        });
+        if (req.method === 'HEAD') res.end();
+        else res.end(content);
+      });
+    });
+
+    mediaPlayerServer.once('error', function (error) {
+      mediaPlayerServer = null;
+      reject(error);
+    });
+    mediaPlayerServer.listen(0, '127.0.0.1', function () {
+      const address = mediaPlayerServer.address();
+      mediaPlayerUrl = 'http://127.0.0.1:' + address.port + '/';
+      appendLog('[media] Puente local de YouTube listo en ' + mediaPlayerUrl);
+      resolve(mediaPlayerUrl);
+    });
+  });
+}
+
+function stopMediaPlayerServer() {
+  if (!mediaPlayerServer) return;
+  const server = mediaPlayerServer;
+  mediaPlayerServer = null;
+  mediaPlayerUrl = '';
+  server.close(function (error) {
+    if (error) appendLog('[media][warn] No se pudo cerrar el servidor local: ' + error.message);
+  });
 }
 
 // Errores del proceso principal: se escriben en main.log y se reenvían al
@@ -589,6 +652,11 @@ ipcMain.handle('lan-disconnect', async function () {
   return true;
 });
 
+ipcMain.handle('media-player-url', async function () {
+  if (!mediaPlayerUrl) throw new Error('El reproductor multimedia local no está disponible.');
+  return mediaPlayerUrl;
+});
+
 // ================= Relay de transmision B3 =================
 // Servidor WebSocket que reparte la transmision en vivo entre APK, web y
 // escritorio. Es un canal INDEPENDIENTE del juego: si falla, la partida sigue.
@@ -636,7 +704,13 @@ ipcMain.handle('broadcast-relay-info', async function () {
 
 // ================= App lifecycle =================
 app.whenReady().then(function () {
-  createWindow();
+  return startMediaPlayerServer().catch(function (error) {
+    appendLog('[media][error] No se pudo iniciar el puente local de YouTube: ' + error.message);
+    return null;
+  }).then(function () {
+    createWindow();
+  });
+}).then(function () {
   startBroadcastRelay();
   // Configurar auto-updater DESPUÉS de que la ventana esté lista
   mainWindow.once('ready-to-show', function () {
@@ -655,6 +729,8 @@ app.on('window-all-closed', function () {
     broadcastRelay = null;
   }
 });
+
+app.on('will-quit', stopMediaPlayerServer);
 
 app.on('activate', function () {
   if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -462,6 +462,67 @@
   }
   window.BCHESS_GO_BACK = goBack;
 
+  // ===== Navegación por gestos (como Android) =====
+  // En pestañas/pantallas: gesto desde el borde (izquierdo→derecha o
+  // derecho→izquierda) = Volver, igual que el botón/gesto atrás de Android.
+  // En el TABLERO está DESACTIVADA a propósito: al arrastrar una pieza cerca
+  // del borde, el gesto sacaría de la partida/app. Ahí solo se sale con los
+  // botones de la app (rail, Nueva, Salir revisión…), nunca con el gesto.
+  function gestureNavEnabled() {
+    try {
+      if (S.currentScreen === 'game' || document.querySelector('#screen-game.active')) return false;
+      if (document.querySelector('.modal.show')) return false;
+      return !!((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0);
+    } catch (e) { return false; }
+  }
+  var _edgeSwipe = null;
+  document.addEventListener('touchstart', function (e) {
+    _edgeSwipe = null;
+    if (!gestureNavEnabled() || !e.touches || e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var w = window.innerWidth || document.documentElement.clientWidth || 0;
+    var fromLeft = t.clientX <= 26;
+    var fromRight = t.clientX >= w - 26;
+    if (!fromLeft && !fromRight) return;
+    var target = e.target;
+    if (target && target.closest && target.closest('input, textarea, select, [data-no-gesture-nav]')) return;
+    _edgeSwipe = { x: t.clientX, y: t.clientY, fromLeft: fromLeft, t: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    var sw = _edgeSwipe; _edgeSwipe = null;
+    if (!sw || !gestureNavEnabled()) return;
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) return;
+    var dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    if (Date.now() - sw.t > 600) return;
+    if (Math.abs(dy) > 60 || Math.abs(dx) < 70) return;
+    if (sw.fromLeft && dx <= 0) return;
+    if (!sw.fromLeft && dx >= 0) return;
+    if (canGoBack()) goBack();
+  }, { passive: true });
+  // En partida: atrapar el atrás nativo (historial) para que el gesto/botón
+  // atrás de Android NO saque de la app; se sale solo con botones de la app.
+  window.addEventListener('popstate', function () {
+    try {
+      if (S.currentScreen === 'game' || document.querySelector('#screen-game.active')) {
+        try { history.pushState({ bchessGame: true }, '', location.href); } catch (e) {}
+        return;
+      }
+      if (canGoBack()) goBack();
+    } catch (e) {}
+  });
+  // Botón/gesto atrás nativo en el APK (Capacitor): misma regla.
+  try {
+    var capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (capApp && capApp.addListener) {
+      capApp.addListener('backButton', function () {
+        if (S.currentScreen === 'game') return; // en el tablero no sale: solo con botones de la app
+        if (canGoBack()) goBack();
+        else if (capApp.exitApp) capApp.exitApp();
+      });
+    }
+  } catch (e) {}
+
   function setScreen(name) {
     var featForScreen = { store: 'tienda', multimedia: 'multimedia', broadcast: 'transmitir' }[name];
     if (featForScreen && !featureEnabled(featForScreen)) {
@@ -478,6 +539,11 @@
       }
     }
     S.currentScreen = name;
+    // Trampa de historial en partida: empuja un estado para que el gesto/
+    // botón atrás de Android (popstate) no saque de la partida ni de la app.
+    if (name === 'game' && prevScreen !== 'game') {
+      try { history.pushState({ bchessGame: true }, '', location.href); } catch (e) {}
+    }
     // Al salir del tablero (Perfil, Inicio, Ajustes…): fuera pantalla completa
     // y tablero completo para que vuelvan barra de herramientas y rail.
     if (name !== 'game') {
@@ -1681,6 +1747,38 @@
     var outcome = !winner ? 'draw' : (winner === (rec.localColor || 'w') ? 'win' : 'loss');
     var tEl = $('#review-result-title');
     if (tEl) { tEl.textContent = title; tEl.dataset.outcome = outcome; }
+    // Mismo aspecto que el modal final (degradado por resultado + pieza animada):
+    // una sola caja de resultado en toda la app, sin una variante Sega aparte.
+    box.classList.remove('outcome-win', 'outcome-loss', 'outcome-draw');
+    box.classList.add('outcome-' + outcome);
+    var mateAlert = $('#review-mate-alert');
+    if (mateAlert) {
+      if (rec.reason === 'Jaque mate' && winner) {
+        mateAlert.classList.remove('hidden');
+        var isWin = outcome === 'win';
+        var loserColor = winner === 'w' ? 'b' : 'w';
+        var kingUrl = pieceUrl(loserColor, 'k');
+        var trophySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+        var oppName = (rec.localColor || 'w') === 'w' ? (rec.black || 'Negras') : (rec.white || 'Blancas');
+        var nMat = Array.isArray(rec.movesSan) ? rec.movesSan.length : (rec.moves || 0);
+        mateAlert.innerHTML =
+          '<div class="mt-root">' +
+            '<div class="mt-left"><div class="mt-scene">' +
+              (isWin ? '<span class="mt-trophy">' + trophySvg + '</span>' : '') +
+              '<img class="mt-k' + (isWin ? ' win' : '') + '" src="' + kingUrl + '" alt="Rey ' + (isWin ? 'celebrando' : 'caído') + '">' +
+              '<span class="mt-ring' + (isWin ? ' win' : '') + '"></span>' +
+            '</div><div class="mt-floor"></div></div>' +
+            '<div class="mt-t">' +
+              '<b class="' + (isWin ? 'win' : '') + '">' + (isWin ? 'JAQUE MATE — VICTORIA' : 'JAQUE MATE — PARTIDA PERDIDA') + '</b>' +
+              '<small>mate en la jugada ' + Math.max(1, Math.ceil(nMat / 2)) + ' · vs ' + String(oppName || '').replace(/[<>&"]/g, '') + '</small>' +
+            '</div>' +
+          '</div>';
+        void mateAlert.offsetWidth; // reiniciar animación
+      } else {
+        mateAlert.classList.add('hidden');
+        mateAlert.innerHTML = '';
+      }
+    }
     var parts = [];
     parts.push(rec.mode === 'online' ? 'En línea' : 'vs IA');
     try { if (rec.date) parts.push(new Date(rec.date).toLocaleDateString('es', { day: '2-digit', month: 'short', year: 'numeric' })); } catch (e) {}
@@ -8912,59 +9010,30 @@
     var currentStation = null;
     var mode = 'radio'; // 'radio' | 'mix'
     var mixPlaying = false;
-    var mixLoadTimer = null;
-    var mixUnstartedTimer = null;
     var mixCurrentTime = 0;
     var mixDuration = 0;
     var mixPlaylist = []; // IDs de YouTube; el título se completa conforme sonó
     var mixPlaylistIndex = 0;
     var mixTrackTitles = {};
+    var mixTitleRequests = {};
     var mixSeeking = false;
     var mixProgressTimer = null;
-    // PLAYLIST DE LA APP: ID de la lista + su primer video.
-    //    La lista sola no se activa (Error 153): hay que entrar por el primer
-    //    video y la lista sigue sola en orden.
     var MIX_LIST_ID = 'PLuL6C-M2GzR6_3m-MUrMrDAJYVPM-OKj7';
-    var MIX_FIRST_VIDEO_ID = 'JTzeh-qm7Qc';
-    var MIX_FIRST_TITLE = 'UNTU - Only to Fall (Official Video)';
+    var MIX_PLAYLIST_KEY = 'bchess-v2-media-youtube-playlist';
+    var mixPlaylistId = MIX_LIST_ID;
+    var mixPlayerReady = false;
+    var mixPlayerPromise = null;
+    var mixLoadedPlaylistId = '';
     var STATIONS = [
-      { name: 'SomaFM Groove Salad', genre: 'Ambient · chill', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
-      { name: 'SomaFM Lush', genre: 'Indie suave', url: 'https://ice1.somafm.com/lush-128-mp3' },
-      { name: 'SomaFM Secret Agent', genre: 'Jazz espía instrumental', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
-      { name: 'SomaFM Deep Space One', genre: 'Ambient espacial', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
-      { name: 'SomaFM Illinois Lounge', genre: 'Lounge relajado', url: 'https://ice1.somafm.com/illstreet-128-mp3' },
-      { name: 'SomaFM Fluid', genre: 'Electrónica suave', url: 'https://ice1.somafm.com/fluid-128-mp3' },
-      { name: 'SomaFM Mission Control', genre: 'Ambient · concentración', url: 'https://ice1.somafm.com/missioncontrol-128-mp3' },
-      { name: 'SomaFM Sonic Universe', genre: 'Jazz moderno', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
-      { name: 'Clásica · WQXR', genre: 'Concierto para concentrarte', kind: 'classical', url: 'https://fm939.wqxr.org/wqxr' },
-      { name: 'Clásica · Radio Swiss', genre: 'Ambiente de ajedrez', kind: 'classical', url: 'https://stream.srg-ssr.ch/m/rs2/mp_128' }
+      { name: 'La Salsa Maestra', genre: 'Salsa', url: 'https://stream.zeno.fm/c1skkw28pfeuv' },
+      { name: 'Colombia Salsa Dura', genre: 'Salsa · Colombia', url: 'https://play10.tikast.com/proxy/colsalsadura?mp=/stream' },
+      { name: 'Top Salsa Radio', genre: 'Salsa · tropical', url: 'https://radio.dominiserver.com/proxy/topsalsaradio?mp=/stream' },
+      { name: 'Radio Panamericana', genre: 'Salsa · Perú', url: 'https://mdstrm.com/audio/6598b62dded1380470f4e539/icecast.audio' }
     ];
     var onlineStations = null; // se llena tras la comprobación en vivo
-    var stationsCheckedAt = 0;
-
-    function probeStation(st, timeoutMs) {
-      return new Promise(function (resolve) {
-        var done = false;
-        var probe = new Audio();
-        probe.preload = 'auto';
-        probe.muted = true;
-        var timer = setTimeout(function () { finish(false, 'timeout'); }, timeoutMs || 6000);
-        function finish(ok, reason) {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          if (!ok) mixLog('warn', 'probeStation failed ' + (st.name || '') + ' reason=' + (reason || 'unknown') + ' url=' + st.url + (probe.error ? ' errorCode=' + probe.error.code + (probe.error.message ? ' errorMessage=' + probe.error.message : '') : '') + ' networkState=' + probe.networkState + ' readyState=' + probe.readyState + ' online=' + (navigator.onLine !== false));
-          else mixLog('debug', 'probeStation ok ' + (st.name || '') + ' reason=' + (reason || 'canplay'));
-          try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (e) {}
-          resolve(ok);
-        }
-        probe.oncanplay = function () { finish(true, 'canplay'); };
-        probe.onplaying = function () { finish(true, 'playing'); };
-        probe.onerror = function () { finish(false, 'error'); };
-        probe.src = st.url;
-        try { var p = probe.play(); if (p && p.catch) p.catch(function (e) { /* canplay puede llegar igual; si no, error/timeout diagnostica */ mixLog('debug', 'probeStation play rejected ' + st.name + ' message=' + ((e && e.message) || e || '')); }); } catch (e) { finish(false, 'play exception ' + e); }
-      });
-    }
+    var stationCache = {};
+    var activeRadioGenre = 'latin';
+    var stationRequestId = 0;
 
     function renderStations(list, checking) {
       var box = $('media-stations');
@@ -8972,28 +9041,28 @@
       if (!box) return;
       box.innerHTML = '';
       if (checking) {
-        if (status) status.textContent = 'Comprobando emisoras en vivo…';
-        STATIONS.forEach(function (st) {
+        if (status) status.textContent = 'Buscando radios de ' + activeRadioGenre + ' en Radio Browser…';
+        for (var i = 0; i < 6; i++) {
           var d = document.createElement('div');
           d.className = 'media-station media-station-checking';
-          d.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '<img src="assets/pieces/lichess/cburnett/wn.svg" alt="">' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre">Comprobando…</span></span>';
-          d.querySelector('.media-station-name').textContent = st.name;
+          d.innerHTML = '<span class="media-station-disc" aria-hidden="true"></span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre">Buscando stream…</span></span>';
+          d.querySelector('.media-station-name').textContent = 'Radio ' + activeRadioGenre;
           box.appendChild(d);
-        });
+        }
         return;
       }
       onlineStations = list;
       if (status) {
         status.textContent = list.length
-          ? list.length + ' emisora' + (list.length === 1 ? '' : 's') + ' en vivo ahora'
-          : 'Ninguna emisora respondió. Revisa tu conexión y pulsa «Comprobar emisoras».';
+          ? list.length + ' radios HTTPS · directorio público Radio Browser'
+          : 'No se encontraron streams seguros para este género. Prueba otro filtro.';
       }
       list.forEach(function (st) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'media-station' + (currentStation && currentStation.url === st.url ? ' active' : '');
         b.setAttribute('data-url', st.url);
-        b.innerHTML = '<span class="media-station-disc' + (st.kind === 'classical' ? ' is-classical' : '') + '" aria-hidden="true">' + (st.kind === 'classical' ? '<img src="assets/pieces/lichess/cburnett/wn.svg" alt="">' : '') + '</span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+        b.innerHTML = '<span class="media-station-disc" aria-hidden="true"></span><span class="media-station-text"><span class="media-station-name"></span><span class="media-station-genre"></span></span><span class="media-station-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
         b.querySelector('.media-station-name').textContent = st.name;
         b.querySelector('.media-station-genre').textContent = st.genre;
         b.addEventListener('click', function () { playStation(st); });
@@ -9002,25 +9071,59 @@
     }
 
     function checkStations(force) {
+      var requestId = ++stationRequestId;
       var now = Date.now();
-      if (!force && onlineStations && onlineStations.length && now - stationsCheckedAt < 5 * 60 * 1000) {
-        renderStations(onlineStations, false);
-        return Promise.resolve(onlineStations);
+      var genre = activeRadioGenre || 'latin';
+      var cached = stationCache[genre];
+      if (!force && cached && now - cached.checkedAt < 15 * 60 * 1000) {
+        renderStations(cached.stations, false);
+        return Promise.resolve(cached.stations);
       }
       renderStations(null, true);
-      var results = [];
-      var pending = STATIONS.map(function (st) {
-        return probeStation(st).then(function (ok) {
-          if (ok) results.push(st);
+      var endpoint = 'https://all.api.radio-browser.info/json/stations/search?tag=' +
+        encodeURIComponent(genre) + '&limit=36&order=clickcount&reverse=true&hidebroken=true&is_https=true';
+      return fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (response) {
+        if (!response.ok) throw new Error('Radio Browser respondió HTTP ' + response.status);
+        return response.json();
+      }).then(function (rows) {
+        if (requestId !== stationRequestId) return onlineStations || [];
+        var seen = {};
+        var stations = (Array.isArray(rows) ? rows : []).filter(function (row) {
+          var url = String(row && row.url_resolved || '');
+          if (!/^https:\/\//i.test(url) || !row.name || seen[url]) return false;
+          if (genre === 'latin') {
+            var searchable = [row.name, row.tags, row.language, row.country].join(' ').toLowerCase();
+            if (!/(latin|latino|latina|espa[nñ]ol|spanish|salsa|cumbia|reggaeton|bachata|tango|merengue|folklore|folclore|tropical|vallenato|urbano|ranchera|mariachi|brasil|brazil|samba)/i.test(searchable)) return false;
+          }
+          seen[url] = true;
+          return true;
+        }).map(function (row) {
+          var tags = String(row.tags || '').split(',').map(function (tag) { return tag.trim(); }).filter(Boolean);
+          return {
+            name: String(row.name).trim(),
+            genre: tags.slice(0, 3).join(' · ') || genre,
+            url: String(row.url_resolved),
+            source: 'Radio Browser'
+          };
         });
-      });
-      return Promise.all(pending).then(function () {
-        // Mantener el orden original de la lista
-        var ordered = STATIONS.filter(function (st) { return results.indexOf(st) !== -1; });
-        stationsCheckedAt = Date.now();
-        mixLog('info', 'checkStations total=' + STATIONS.length + ' available=' + ordered.length + ' removed=' + (STATIONS.length - ordered.length) + ' online=' + (navigator.onLine !== false));
-        renderStations(ordered, false);
-        return ordered;
+        if (!stations.length && genre === 'latin') stations = STATIONS.slice();
+        stationCache[genre] = { stations: stations, checkedAt: Date.now() };
+        mixLog('info', 'Radio Browser genre=' + genre + ' stations=' + stations.length);
+        renderStations(stations, false);
+        return stations;
+      }).catch(function (error) {
+        if (requestId !== stationRequestId) return onlineStations || [];
+        mixLog('warn', 'Radio Browser no disponible para ' + genre + ': ' + (error && error.message || error));
+        var fallback = genre === 'latin' || genre === 'salsa' ? STATIONS.slice() : [];
+        if (fallback.length) {
+          stationCache[genre] = { stations: fallback, checkedAt: Date.now() };
+          renderStations(fallback, false);
+          var fallbackStatus = $('media-stations-status');
+          if (fallbackStatus) fallbackStatus.textContent = 'Directorio temporalmente no disponible; emisoras de respaldo.';
+        } else {
+          renderStations([], false);
+        }
+        return fallback;
       });
     }
 
@@ -9040,8 +9143,9 @@
       var btn = $('btn-media-toggle');
       if (btn) {
         btn.innerHTML = playing ? MEDIA_ICON_STOP : MEDIA_ICON_PLAY;
-        btn.setAttribute('aria-label', playing ? 'Detener' : 'Reproducir');
-        btn.title = playing ? 'Detener' : 'Reproducir';
+        var activeLabel = mode === 'mix' ? 'Pausar' : 'Detener';
+        btn.setAttribute('aria-label', playing ? activeLabel : 'Reproducir');
+        btn.title = playing ? activeLabel : 'Reproducir';
       }
       var cover = $('media-cover');
       if (cover) cover.classList.toggle('is-playing', !!playing);
@@ -9168,11 +9272,12 @@
     }
 
     var mixWatchTimer = null;
-    var lastMixState = null;
     var mixErrorStreak = 0;
     var mixLastErrorAt = 0;
-    var youtubeApiReady = false;
     var mixPlayer = null; // YT.Player instance
+    var mixDesktopFrame = null;
+    var mixDesktopPlayerOrigin = '';
+    var mixDesktopState = { currentTime: 0, duration: 0, playlist: [], playlistIndex: -1, video: null };
     var mediaLogBuffer = [];
     var MEDIA_LOG_LIMIT = 300;
     function renderMediaDiagnostics() {
@@ -9247,7 +9352,6 @@
     window.BCHESS_MEDIA_DIAGNOSTICS = { render: renderMediaDiagnostics, clear: clearMediaDiagnostics, logs: function () { return mediaLogBuffer.slice(); } };
     function armMixWatchdog() {
       stopMixWatchdog();
-      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
       // Watchdog más tolerante: 20s para carga inicial + API YouTube
       mixWatchTimer = setTimeout(function () {
         if (mode === 'mix' && mixPlaying && !soundDetected) {
@@ -9258,26 +9362,20 @@
     }
     function stopMixWatchdog() {
       if (mixWatchTimer) { clearTimeout(mixWatchTimer); mixWatchTimer = null; }
-      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
     }
 
-    // Espera a que la YouTube IFrame API esté lista
     function waitForYouTubeAPI() {
-      return new Promise(function (resolve) {
-        if (typeof window.YT !== 'undefined' && window.YT.loaded) {
-          youtubeApiReady = true;
-          resolve();
-          return;
-        }
-        var check = function () {
-          if (typeof window.YT !== 'undefined' && window.YT.loaded) {
-            youtubeApiReady = true;
+      return new Promise(function (resolve, reject) {
+        var started = Date.now();
+        var timer = setInterval(function () {
+          if (window.YT && typeof window.YT.Player === 'function') {
+            clearInterval(timer);
             resolve();
-          } else {
-            setTimeout(check, 100);
+          } else if (Date.now() - started > 15000) {
+            clearInterval(timer);
+            reject(new Error('La API de YouTube no respondió en 15 segundos.'));
           }
-        };
-        check();
+        }, 100);
       });
     }
 
@@ -9288,101 +9386,217 @@
       if (frame) return frame;
       var pane = $('media-pane-mix');
       if (!pane) return null;
-      frame = document.createElement('iframe');
+      frame = document.createElement('div');
       frame.id = 'media-mix-frame';
       frame.className = 'media-yt-frame hidden';
-      frame.title = 'Mix';
-      frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-      frame.setAttribute('allowfullscreen', '');
-      frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      frame.setAttribute('aria-label', 'Reproductor de YouTube');
       var status = $('media-mix-status');
       if (status && status.parentNode === pane) pane.insertBefore(frame, status);
       else pane.appendChild(frame);
       return frame;
     }
 
-    // Crea la instancia YT.Player con la lista como playerVars. NO se debe
-    // fijar frame.src a mano antes: YT reemplaza el iframe y se pierde la
-    // lista (síntoma: suena el primer video/miniatura, pero next/prev y la
-    // lista siguiente no funcionan porque el player no conoce la playlist).
+    function isDesktopMixPlayer() {
+      return !!(window.BCHESS_DESKTOP && typeof window.BCHESS_DESKTOP.getMediaPlayerUrl === 'function');
+    }
+
+    function postDesktopMixCommand(command, args) {
+      if (!mixDesktopFrame || !mixDesktopFrame.contentWindow || !mixDesktopPlayerOrigin) {
+        mixLog('warn', 'No se pudo enviar el comando de YouTube: puente local no disponible.');
+        return;
+      }
+      mixDesktopFrame.contentWindow.postMessage({
+        channel: 'bchess-youtube-player',
+        command: command,
+        args: args || []
+      }, mixDesktopPlayerOrigin);
+    }
+
+    function createDesktopMixPlayer(frame) {
+      return window.BCHESS_DESKTOP.getMediaPlayerUrl().then(function (playerUrl) {
+        var parsedUrl = new URL(playerUrl);
+        if (parsedUrl.protocol !== 'http:' || parsedUrl.hostname !== '127.0.0.1') {
+          throw new Error('El reproductor local devolvió una dirección no permitida.');
+        }
+
+        var iframe = frame;
+        if (!iframe || iframe.tagName !== 'IFRAME') {
+          var replacement = document.createElement('iframe');
+          replacement.id = 'media-mix-frame';
+          replacement.className = 'media-yt-frame';
+          replacement.setAttribute('aria-label', 'Reproductor de YouTube');
+          if (iframe && iframe.parentNode) iframe.parentNode.replaceChild(replacement, iframe);
+          iframe = replacement;
+        }
+        iframe.title = 'Reproductor de YouTube';
+        iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        mixDesktopFrame = iframe;
+        mixDesktopPlayerOrigin = parsedUrl.origin;
+
+        return new Promise(function (resolve, reject) {
+          var settled = false;
+          var timeout = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            window.removeEventListener('message', onMessage);
+            reject(new Error('El reproductor de YouTube local no respondió.'));
+          }, 25000);
+
+          function onMessage(event) {
+            if (event.source !== iframe.contentWindow || event.origin !== mixDesktopPlayerOrigin) return;
+            var message = event.data;
+            if (!message || message.channel !== 'bchess-youtube-player') return;
+
+            if (message.type === 'ready') {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timeout);
+                mixPlayer = {
+                  loadPlaylist: function (options) { postDesktopMixCommand('loadPlaylist', [options]); },
+                  playVideo: function () { postDesktopMixCommand('playVideo'); },
+                  pauseVideo: function () { postDesktopMixCommand('pauseVideo'); },
+                  stopVideo: function () { postDesktopMixCommand('stopVideo'); },
+                  nextVideo: function () { postDesktopMixCommand('nextVideo'); },
+                  previousVideo: function () { postDesktopMixCommand('previousVideo'); },
+                  playVideoAt: function (index) { postDesktopMixCommand('playVideoAt', [index]); },
+                  seekTo: function (seconds, allowSeekAhead) { postDesktopMixCommand('seekTo', [seconds, allowSeekAhead]); },
+                  setVolume: function (volume) { postDesktopMixCommand('setVolume', [volume]); },
+                  requestSnapshot: function () { postDesktopMixCommand('requestSnapshot'); },
+                  getCurrentTime: function () { return mixDesktopState.currentTime; },
+                  getDuration: function () { return mixDesktopState.duration; },
+                  getPlaylist: function () { return mixDesktopState.playlist; },
+                  getPlaylistIndex: function () { return mixDesktopState.playlistIndex; },
+                  getVideoData: function () { return mixDesktopState.video; }
+                };
+                mixPlayerReady = true;
+                mixLog('info', 'Puente local de YouTube listo.');
+                var volume = $('media-volume');
+                if (volume) mixPlayer.setVolume(Math.max(0, Math.min(100, parseInt(volume.value, 10) || 0)));
+                resolve(mixPlayer);
+              }
+              return;
+            }
+
+            if (message.type === 'snapshot') {
+              mixDesktopState.currentTime = Math.max(0, Number(message.currentTime) || 0);
+              mixDesktopState.duration = Math.max(0, Number(message.duration) || 0);
+              mixDesktopState.playlist = Array.isArray(message.playlist) ? message.playlist.slice() : [];
+              mixDesktopState.playlistIndex = Number.isFinite(Number(message.playlistIndex))
+                ? Number(message.playlistIndex)
+                : -1;
+              mixDesktopState.video = message.video && typeof message.video === 'object'
+                ? message.video
+                : null;
+              refreshMixData();
+            } else if (message.type === 'state') {
+              handleYTStateChange({ data: Number(message.state) });
+            } else if (message.type === 'error') {
+              handleYTError({ data: Number(message.code) });
+            } else if (message.type === 'autoplay-blocked') {
+              mixLog('warn', 'YouTube bloqueó el inicio automático; hace falta pulsar reproducir en el video.');
+              setMixStatus('YouTube bloqueó el inicio automático. Pulsa reproducir en el video.');
+            } else if (message.type === 'diagnostic') {
+              mixLog('warn', 'Puente YouTube: ' + String(message.message || 'error desconocido'));
+            }
+          }
+
+          window.addEventListener('message', onMessage);
+          iframe.src = parsedUrl.href;
+        });
+      });
+    }
+
     function createMixPlayer() {
-      return new Promise(function (resolve, reject) {
-        var frame = ensureMixFrame();
-        if (!frame) return reject('iframe no existe');
-        if (mixPlayer) { try { mixPlayer.destroy(); } catch (e) {} mixPlayer = null; frame = ensureMixFrame(); }
-        var originValue = '';
-        try {
-          if (window.location.protocol === 'https:' || window.location.protocol === 'http:') originValue = window.location.origin;
-        } catch (e) {}
-        try {
-          mixLog('info', 'YT.Player creando con lista ' + MIX_LIST_ID + ' primer video ' + MIX_FIRST_VIDEO_ID);
-          mixPlayer = new window.YT.Player('media-mix-frame', {
-            videoId: MIX_FIRST_VIDEO_ID,
-            playerVars: {
-              listType: 'playlist',
-              list: MIX_LIST_ID,
-              autoplay: 1,
-              rel: 0,
-              playsinline: 1,
-              enablejsapi: 1,
-              origin: originValue || undefined
-            },
-            events: {
-              onReady: function (e) {
-                mixLog('info', 'YT.Player ready');
-                var nf = $('media-mix-frame');
-                if (nf) { nf.classList.remove('hidden'); nf.classList.add('is-audio-only'); }
-                try { e.target.playVideo(); } catch (err) { mixLog('warn', 'playVideo tras ready falló: ' + err); }
-                resolve(e.target);
-              },
-              onStateChange: function (e) {
-                handleYTStateChange(e);
-              },
-              onPlaybackQualityChange: function (e) { mixLog('debug', 'YT quality change: ' + e.data); },
-              onAutoplayBlocked: function () { mixLog('warn', 'YT autoplay blocked by browser or embed restrictions'); },
-              onError: function (e) { handleYTError(e); }
+      if (mixPlayerReady && mixPlayer) return Promise.resolve(mixPlayer);
+      if (mixPlayerPromise) return mixPlayerPromise;
+      var frame = ensureMixFrame();
+      if (!frame) return Promise.reject(new Error('No se encontró el reproductor de YouTube.'));
+
+      var creation = isDesktopMixPlayer()
+        ? createDesktopMixPlayer(frame)
+        : waitForYouTubeAPI().then(function () {
+          var originValue = '';
+          try {
+            if (window.location.protocol === 'https:' || window.location.protocol === 'http:') originValue = window.location.origin;
+          } catch (e) {}
+          return new Promise(function (resolve, reject) {
+            try {
+              mixLog('info', 'Creando reproductor oficial de YouTube para playlist=' + mixPlaylistId);
+              mixPlayer = new window.YT.Player(frame, {
+                width: '640',
+                height: '360',
+                playerVars: {
+                  autoplay: 1,
+                  controls: 1,
+                  playsinline: 1,
+                  rel: 0,
+                  origin: originValue || undefined
+                },
+                events: {
+                  onReady: function (e) {
+                    mixPlayerReady = true;
+                    mixLog('info', 'YT.Player ready');
+                    var playerFrame = e.target.getIframe();
+                    if (playerFrame) {
+                      playerFrame.id = 'media-mix-frame';
+                      playerFrame.classList.add('media-yt-frame');
+                      playerFrame.classList.toggle('hidden', !(mode === 'mix' && mixPlaying));
+                      playerFrame.classList.remove('is-audio-only');
+                      playerFrame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+                      playerFrame.setAttribute('allowfullscreen', '');
+                      playerFrame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                    }
+                    var vol = $('media-volume');
+                    if (vol) e.target.setVolume(Math.max(0, Math.min(100, parseInt(vol.value, 10) || 0)));
+                    resolve(e.target);
+                  },
+                  onStateChange: handleYTStateChange,
+                  onPlaybackQualityChange: function (e) { mixLog('debug', 'YT quality change: ' + e.data); },
+                  onAutoplayBlocked: function () {
+                    mixLog('warn', 'YouTube bloqueó la reproducción automática; hace falta una acción en el reproductor.');
+                    setMixStatus('YouTube bloqueó el inicio automático. Pulsa reproducir en el video.');
+                  },
+                  onError: handleYTError
+                }
+              });
+            } catch (error) {
+              reject(error);
             }
           });
-        } catch (err) {
-          reject(err);
-        }
+        });
+
+      mixPlayerPromise = creation.then(function (player) {
+        mixPlayerPromise = null;
+        return player;
+      }, function (error) {
+        mixPlayerPromise = null;
+        mixPlayer = null;
+        mixPlayerReady = false;
+        throw error;
       });
+      return mixPlayerPromise;
     }
 
     function handleYTStateChange(e) {
       var state = e.data;
-      // -1 = unstarted, 0 = ended, 1 = playing, 2 = paused, 3 = buffering, 5 = video cued
       mixLog('debug', 'YT state: ' + state);
-      if (state === 1) { // PLAYING
+      if (state === 1) {
         stopMixWatchdog();
         if (Date.now() - mixLastErrorAt > 10000) mixErrorStreak = 0;
         setSoundDetected(true);
         setPlayingUI(true);
-        // Pedir progreso y playlist
-        if (mixPlayer) {
-          mixPlayer.getDuration();
-          mixPlayer.getCurrentTime();
-          mixPlayer.getPlaylist();
-          mixPlayer.getPlaylistIndex();
-          mixPlayer.getVideoData();
-        }
-      } else if (state === 3) { // BUFFERING
+        refreshMixData();
+      } else if (state === 3) {
         setSoundDetected(false);
         setPlayingUI(true);
-      } else if (state === 0 || state === 2) { // ENDED or PAUSED
+      } else if (state === 0 || state === 2) {
         setSoundDetected(false);
         setPlayingUI(false);
-      } else if (state === -1) { // UNSTARTED
+      } else if (state === -1 || state === 5) {
         setSoundDetected(false);
         setPlayingUI(false);
-        if (!mixUnstartedTimer) {
-          mixUnstartedTimer = setTimeout(function () {
-            if (mode === 'mix' && mixPlaying && !soundDetected) {
-              mixLog('warn', 'Playlist en estado unstarted por más de 10s, reintentando...');
-              if (mixPlayer) mixPlayer.nextVideo();
-            }
-          }, 10000);
-        }
       }
     }
 
@@ -9414,38 +9628,19 @@
       }, 700);
     }
 
-    // Comandos al reproductor por postMessage (protocolo oficial del widget).
-    // La vía YT.Player se usa solo si llegó a onReady de verdad; si no, el
-    // iframe cargado con src + postMessage sigue siendo controlable.
-    function mixPostCommand(func, args) {
-      var fr = $('media-mix-frame');
-      if (!fr || !fr.contentWindow) return false;
-      try {
-        fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), 'https://www.youtube.com');
-        return true;
-      } catch (e) { return false; }
-    }
-
-    // Polling de progreso: pide datos por postMessage; las respuestas
-    // llegan como infoDelivery en onMixStateMessage (playlist, índice,
-    // título, tiempos). Así next/prev/lista funcionan aunque YT.Player
-    // nunca llegue a onReady (p. ej. embeds bloqueados o file://).
-    function armMixProgressPoll() {
-      if (mixProgressTimer) clearInterval(mixProgressTimer);
-      mixProgressTimer = setInterval(function () {
-        if (mode !== 'mix' || !mixPlaying) return;
-        mixPostCommand('getCurrentTime');
-        mixPostCommand('getDuration');
-        mixPostCommand('getPlaylist');
-        mixPostCommand('getPlaylistIndex');
-        mixPostCommand('getVideoData');
-        renderMixUpNext();
-      }, 700);
-      mixPostCommand('getPlaylist');
-      mixPostCommand('getPlaylistIndex');
-    }
-    function stopMixProgressPoll() {
-      if (mixProgressTimer) { clearInterval(mixProgressTimer); mixProgressTimer = null; }
+    function parsePlaylistId(value) {
+      var raw = String(value || '').trim();
+      if (!raw) return '';
+      var id = raw;
+      if (/^https?:\/\//i.test(raw)) {
+        try {
+          var url = new URL(raw);
+          var host = url.hostname.toLowerCase();
+          if (host !== 'youtu.be' && !/(^|\.)youtube\.com$/.test(host)) return '';
+          id = url.searchParams.get('list') || '';
+        } catch (e) { return ''; }
+      }
+      return /^[A-Za-z0-9_-]{10,128}$/.test(id) ? id : '';
     }
 
     function playMix() {
@@ -9454,62 +9649,57 @@
       var frame = ensureMixFrame();
       var empty = $('media-mix-empty');
       if (!frame) return;
-      if (!MIX_LIST_ID) {
-        setMixStatus('La playlist de la app aún no tiene lista definida en el código.');
-        setNowPlaying('Playlist', 'Tu playlist está en camino', 'Muy pronto suena aquí, sin tocar nada.', 'P');
+      var input = $('media-playlist-url');
+      var requestedId = parsePlaylistId(input && input.value);
+      if (!requestedId) {
+        setMixStatus('Pega un enlace o ID válido de una playlist pública de YouTube.');
         setPlayingUI(false);
+        if (input) input.focus();
         return;
       }
-      // Carga fiable: src directo con lista + control por postMessage.
-      // (Crear YT.Player sobre este iframe provocaba que nunca llegara a
-      // ready en varios entornos y next/prev quedaban sin función.)
-      var originParam = '';
-      try {
-        var loc = window.location;
-        if (loc.protocol === 'https:' || loc.protocol === 'http:') {
-          originParam = '&origin=' + encodeURIComponent(loc.origin);
-        }
-      } catch (e) {}
-      frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(MIX_FIRST_VIDEO_ID) +
-        '?list=' + encodeURIComponent(MIX_LIST_ID) +
-        '&index=1&autoplay=1&rel=0&enablejsapi=1&playsinline=1' + originParam;
+      mixPlaylistId = requestedId;
+      try { localStorage.setItem(MIX_PLAYLIST_KEY, mixPlaylistId); } catch (e) {}
       frame.classList.remove('hidden');
-      frame.classList.add('is-audio-only');
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
       mixErrorStreak = 0;
       setSoundDetected(false);
-      lastMixState = null;
       mixCurrentTime = 0;
       mixDuration = 0;
       mixPlaylist = [];
       mixPlaylistIndex = 0;
       renderMixUpNext();
-      showMixThumb(MIX_FIRST_VIDEO_ID, MIX_FIRST_TITLE);
-      mixLog('info', 'Reproduciendo playlist desde el primer video ' + MIX_FIRST_VIDEO_ID + ' (lista ' + MIX_LIST_ID + ')');
+      mixLog('info', 'Cargando playlist pública ' + mixPlaylistId);
       setMixStatus('Cargando playlist…');
-      setNowPlaying('Playlist', MIX_FIRST_TITLE || 'Tu playlist para jugar', 'Lista de reproducción de B-Chess.', 'P');
+      setNowPlaying('Playlist', 'Preparando playlist…', 'Reproductor oficial de YouTube.', 'P');
       setPlayingUI(true);
-      mixPlayer = null;
       armMixWatchdog();
-      armMixProgressPoll();
-      setMixStatus('Sonando tu playlist.');
-      // Watchdog adicional: si el iframe no carga en 25s, reintentar
-      if (mixLoadTimer) clearTimeout(mixLoadTimer);
-      mixLoadTimer = setTimeout(function () {
-        if (mode === 'mix' && mixPlaying && !soundDetected) {
-          mixLog('warn', 'El iframe de la playlist no cargó en 25s, reintentando...');
-          setMixStatus('Reintentando carga de la playlist…');
-          playMix();
+      createMixPlayer().then(function (player) {
+        if (mode !== 'mix' || !mixPlaying) return;
+        if (mixLoadedPlaylistId !== mixPlaylistId) {
+          player.loadPlaylist({ listType: 'playlist', list: mixPlaylistId, index: 0 });
+          mixLoadedPlaylistId = mixPlaylistId;
+        } else {
+          player.playVideo();
         }
-      }, 25000);
+        if (typeof player.requestSnapshot === 'function') player.requestSnapshot();
+        armMixProgressPoll();
+        refreshMixData();
+        setMixStatus('Playlist cargada. Si no empieza, pulsa reproducir en el video.');
+      }).catch(function (error) {
+        mixLog('error', 'No se pudo iniciar YouTube: ' + (error && error.message || error));
+        if (mode !== 'mix') return;
+        mixPlaying = false;
+        setSoundDetected(false);
+        setPlayingUI(false);
+        setMixStatus('No se pudo cargar YouTube. Comprueba tu conexión y vuelve a intentar.');
+      });
     }
     function stopMix(updateUi) {
       mixLog('debug', 'mix stop mixPlaying=' + mixPlaying + ' player=' + !!mixPlayer);
       stopMixWatchdog();
       stopMixProgressPoll();
-      if (mixLoadTimer) { clearTimeout(mixLoadTimer); mixLoadTimer = null; }
-      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
+      if (mixPlayerReady && mixPlayer) mixPlayer.stopVideo();
       setSoundDetected(false);
       clearCoverThumb();
       mixCurrentTime = 0;
@@ -9517,13 +9707,11 @@
       mixPlaylist = [];
       mixPlaylistIndex = 0;
       mixSeeking = false;
-      // Sin YT.Player: basta vaciar el src (el iframe se reutiliza)
-      mixPlayer = null;
       var wrap = $('media-cover-progress-wrap');
       if (wrap) wrap.classList.add('hidden');
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
-      if (frame) { frame.src = 'about:blank'; frame.classList.add('hidden'); frame.classList.remove('is-audio-only'); }
+      if (frame) frame.classList.add('hidden');
       if (empty) empty.classList.remove('hidden');
       mixPlaying = false;
       renderMixProgress(0, 0, true);
@@ -9535,12 +9723,28 @@
       }
     }
     function stopAll() { 
-      if (mixLoadTimer) { clearTimeout(mixLoadTimer); mixLoadTimer = null; }
-      if (mixUnstartedTimer) { clearTimeout(mixUnstartedTimer); mixUnstartedTimer = null; }
       stopRadio(false); 
       stopMix(false); 
       setPlayingUI(false); 
       setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); 
+    }
+
+    function requestMixTrackTitle(videoId) {
+      if (!videoId || mixTrackTitles[videoId] || mixTitleRequests[videoId]) return;
+      mixTitleRequests[videoId] = true;
+      var source = 'https://www.youtube.com/watch?v=' + encodeURIComponent(videoId);
+      var endpoint = 'https://noembed.com/embed?url=' + encodeURIComponent(source);
+      fetch(endpoint, { headers: { Accept: 'application/json' } }).then(function (response) {
+        if (!response.ok) throw new Error('noembed respondió HTTP ' + response.status);
+        return response.json();
+      }).then(function (metadata) {
+        if (metadata && typeof metadata.title === 'string' && metadata.title.trim()) {
+          mixTrackTitles[videoId] = metadata.title.trim();
+          renderMixUpNext();
+        }
+      }).catch(function (error) {
+        mixLog('warn', 'No se pudo obtener el título de la pista ' + videoId + ': ' + (error && error.message || error));
+      });
     }
 
     function renderMixUpNext() {
@@ -9568,6 +9772,7 @@
 
       upcoming.forEach(function (videoId, offset) {
         var targetIndex = start + offset;
+        requestMixTrackTitle(videoId);
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'media-up-next-item';
@@ -9600,10 +9805,7 @@
     function mixCommand(func, args) {
       var a = args || [];
       if (func.indexOf('get') !== 0) mixLog('debug', 'mixCommand func=' + func + (a.length ? ' args=' + JSON.stringify(a) : ''));
-      // Vía preferente: postMessage al iframe (funciona sin YT.Player ready).
-      if (mixPostCommand(func, a)) return;
-      // Respaldo: instancia YT.Player si algún día está lista de verdad.
-      if (mixPlayer && typeof mixPlayer[func] === 'function') {
+      if (mixPlayerReady && mixPlayer && typeof mixPlayer[func] === 'function') {
         try { mixPlayer[func].apply(mixPlayer, a); return; } catch (e) { mixLog('error', 'mixCommand error: ' + e); return; }
       }
       mixLog('warn', 'mixCommand sin destino func=' + func);
@@ -9672,7 +9874,6 @@
       if (panel) panel.classList.toggle('hidden', !(mode === 'mix' && mixPlaying));
       var wrap = $('media-cover-progress-wrap');
       if (wrap) wrap.classList.toggle('hidden', !(mediaView === 'cover' && mode === 'mix' && mixPlaying));
-      renderMixUpNext();
     }
     function formatMediaTime(seconds) {
       var s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -9716,24 +9917,37 @@
       if (mixSeeking && !force) return;
       renderMixProgress(currentTime, duration, !!force);
     }
-    function requestMixProgress() {
-      mixCommand('getCurrentTime');
-      mixCommand('getDuration');
-    }
-    function requestMixPlaylist() {
-      mixCommand('getPlaylist');
-      mixCommand('getPlaylistIndex');
-      mixCommand('getVideoData');
+    function refreshMixData() {
+      if (!mixPlayerReady || !mixPlayer || mode !== 'mix' || !mixPlaying) return;
+      try {
+        updateMixProgress(mixPlayer.getCurrentTime(), mixPlayer.getDuration());
+        var playlist = mixPlayer.getPlaylist();
+        var oldPlaylist = mixPlaylist.join(',');
+        if (Array.isArray(playlist) && playlist.length) mixPlaylist = playlist.slice();
+        var changed = oldPlaylist !== mixPlaylist.join(',');
+        var oldIndex = mixPlaylistIndex;
+        var index = mixPlayer.getPlaylistIndex();
+        if (typeof index === 'number' && index >= 0) mixPlaylistIndex = index;
+        if (oldIndex !== mixPlaylistIndex) changed = true;
+        var video = mixPlayer.getVideoData();
+        if (video && video.video_id) {
+          if (video.title && mixTrackTitles[video.video_id] !== video.title) {
+            mixTrackTitles[video.video_id] = video.title;
+            changed = true;
+          }
+          showMixThumb(video.video_id, video.title);
+        }
+        if (changed) renderMixUpNext();
+      } catch (error) {
+        mixLog('warn', 'No se pudo actualizar el estado de YouTube: ' + (error && error.message || error));
+      }
     }
     function armMixProgressPoll() {
       if (mixProgressTimer) clearInterval(mixProgressTimer);
       mixProgressTimer = setInterval(function () {
-        if (mode !== 'mix' || !mixPlaying) return;
-        requestMixProgress();
-        requestMixPlaylist();
-      }, 500);
-      requestMixProgress();
-      requestMixPlaylist();
+        refreshMixData();
+      }, 1000);
+      refreshMixData();
     }
     function stopMixProgressPoll() {
       if (mixProgressTimer) { clearInterval(mixProgressTimer); mixProgressTimer = null; }
@@ -9761,7 +9975,7 @@
         mixSeeking = false;
         mixCommand('seekTo', [target, true]);
         renderMixProgress(target, mixDuration, true);
-        requestMixProgress();
+        refreshMixData();
       });
       seek.addEventListener('pointercancel', function () { mixSeeking = false; });
       seek.addEventListener('touchcancel', function () { mixSeeking = false; });
@@ -9780,111 +9994,16 @@
       var img = $('media-cover-img');
       if (img) {
         var src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg';
-        if (img.getAttribute('src') !== src) img.src = src;
-        updateCoverVisibility();
-        updateProgressVisibility();
+        if (img.getAttribute('src') !== src) {
+          img.src = src;
+          updateCoverVisibility();
+        }
       }
       if (title) {
         var t = $('media-now-title');
-        if (t) t.textContent = title;
+        if (t && t.textContent !== title) t.textContent = title;
         var s = $('media-now-sub');
         if (s) s.textContent = 'Playlist de B-Chess';
-      }
-    }
-
-    // El reproductor de la playlist reporta su estado real por postMessage:
-    // 1 = sonando (las barras se mueven), 2 = pausado, 0 = detenido, 3 = cargando.
-    // También reporta el video actual: de ahí sale la miniatura (portada).
-    function onMixStateMessage(e) {
-      if (!e || !e.data || mode !== 'mix') return;
-      var origin = String(e.origin || '');
-      if (origin.indexOf('youtube') === -1) return;
-      var data = null;
-      try { data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
-      if (!data) return;
-      if (data.event === 'onError') {
-        var code = data.data;
-        var errorMsg = 'Error interno en una pista de la playlist';
-        // Detectar errores comunes de YouTube por código
-        var errorMessages = {
-          2: 'Parámetro inválido en la solicitud',
-          5: 'El contenido solicitado no se puede reproducir en el reproductor HTML5',
-          100: 'Video no encontrado o eliminado',
-          101: 'El propietario no permite la reproducción incrustada',
-          150: 'El propietario no permite la reproducción incrustada (restricción)'
-        };
-        if (errorMessages[code]) {
-          errorMsg = errorMessages[code];
-        }
-        mixLog('error', 'Error en pista de playlist (código ' + code + '): ' + errorMsg + ' — paso a la siguiente.');
-        setMixStatus('Pista no disponible (' + errorMsg + '): pasando a la siguiente…');
-        setSoundDetected(false);
-        mixErrorStreak++;
-        mixLastErrorAt = Date.now();
-        if (mixErrorStreak >= 4) {
-          mixLog('error', 'Demasiados errores seguidos en la playlist: me detengo aquí.');
-          setMixStatus('Varias pistas fallaron seguidas. Pulsa Play para reintentar la playlist.');
-          setPlayingUI(false);
-          return;
-        }
-        armMixWatchdog();
-        setTimeout(function () {
-          if (mode === 'mix' && mixPlaying) mixCommand('nextVideo');
-        }, 700);
-        return;
-      }
-      if (data.event !== 'infoDelivery' || !data.info) return;
-      if (data.info.video_id) showMixThumb(data.info.video_id, data.info.title);
-      var state = data.info.playerState;
-      // Progress update from YouTube player
-      if (data.info.currentTime !== undefined && data.info.duration !== undefined) {
-        updateMixProgress(data.info.currentTime, data.info.duration);
-      }
-      // Playlist + pista actual + título (para "Siguiente" y la barra seekable)
-      if (Array.isArray(data.info.playlist) && data.info.playlist.length) {
-        if (data.info.playlist.length !== mixPlaylist.length) mixLog('info', 'playlist recibida: ' + data.info.playlist.length + ' pistas');
-        mixPlaylist = data.info.playlist.slice();
-      }
-      if (typeof data.info.playlistIndex === 'number' && data.info.playlistIndex >= 0) {
-        mixPlaylistIndex = data.info.playlistIndex;
-      }
-      if (data.info.video_id && data.info.title) {
-        mixTrackTitles[data.info.video_id] = data.info.title;
-        var nowTitle = $('media-now-title');
-        if (mode === 'mix' && nowTitle && data.info.title) nowTitle.textContent = data.info.title;
-      }
-      renderMixUpNext();
-      if (state !== lastMixState) {
-        lastMixState = state;
-        var stateName = state === 1 ? 'SONANDO' : state === 3 ? 'cargando' : state === 2 ? 'pausado' : state === 0 ? 'detenido' : ('estado ' + state);
-        mixLog(state === 1 ? 'info' : 'debug', 'playlist: ' + stateName + (data.info.title ? ' — ' + data.info.title : ''));
-      }
-      if (state === 1) {
-        stopMixWatchdog();
-        if (Date.now() - mixLastErrorAt > 10000) mixErrorStreak = 0;
-        setSoundDetected(true);
-        setPlayingUI(true);
-      } else if (state === 3) {
-        // Loading state - si se queda mucho tiempo cargando, puede ser un error
-        setSoundDetected(false);
-        setPlayingUI(true);
-      } else if (state === 0 || state === 2) {
-        // 0 = ended, 2 = paused
-        setSoundDetected(false);
-        setPlayingUI(false);
-      } else if (state === -1) {
-        // Unstarted - si se queda así mucho tiempo, puede ser un error
-        setSoundDetected(false);
-        setPlayingUI(false);
-        // Si lleva más de 10s en unstarted, reintentar
-        if (!mixUnstartedTimer) {
-          mixUnstartedTimer = setTimeout(function () {
-            if (mode === 'mix' && mixPlaying && !soundDetected) {
-              mixLog('warn', 'Playlist en estado unstarted por más de 10s, reintentando...');
-              mixCommand('nextVideo');
-            }
-          }, 10000);
-        }
       }
     }
 
@@ -9907,7 +10026,8 @@
     function togglePlay() {
       if (mode === 'mix') {
         if (!mixPlaying) playMix();
-        else stopMix();
+        else if (soundDetected) mixCommand('pauseVideo');
+        else mixCommand('playVideo');
         return;
       }
       if (audio && currentStation && !audio.paused) stopRadio();
@@ -9915,7 +10035,7 @@
     }
 
     function isPlayingNow() {
-      return mixPlaying || !!(audio && currentStation && !audio.paused);
+      return mode === 'mix' ? !!soundDetected : !!(audio && currentStation && !audio.paused);
     }
 
     // Minirreproductor: sigue visible (y controlable) fuera de la pantalla Multimedia.
@@ -9937,7 +10057,7 @@
         var btn = $('btn-media-mini-toggle');
         if (btn) {
           btn.innerHTML = playing ? MEDIA_ICON_STOP : MEDIA_ICON_PLAY;
-          btn.setAttribute('aria-label', playing ? 'Detener' : 'Reproducir');
+          btn.setAttribute('aria-label', playing ? (mode === 'mix' ? 'Pausar' : 'Detener') : 'Reproducir');
         }
       } else {
         var idleBtn = $('btn-media-mini-toggle');
@@ -10028,7 +10148,6 @@
     function init() {
       if (inited) return;
       inited = true;
-      window.addEventListener('message', onMixStateMessage);
       var diagClear = $('btn-media-diag-clear');
       if (diagClear) diagClear.addEventListener('click', clearMediaDiagnostics);
       var diagCopy = $('btn-media-diag-copy');
@@ -10042,10 +10161,35 @@
       mixLog('info', 'multimedia diagnostic ready online=' + (navigator.onLine !== false));
       renderMediaDiagnostics();
       initMiniDrag();
-      // Emisoras: se comprueban en vivo y SOLO aparecen las que están sonando ahora
+      var genreSelect = $('media-radio-genre');
+      if (genreSelect) {
+        activeRadioGenre = genreSelect.value || 'latin';
+        genreSelect.addEventListener('change', function () {
+          activeRadioGenre = genreSelect.value || 'latin';
+          checkStations(true);
+        });
+      }
       checkStations(false);
       var refreshStationsBtn = $('btn-media-refresh-stations');
       if (refreshStationsBtn) refreshStationsBtn.addEventListener('click', function () { checkStations(true); });
+      var playlistInput = $('media-playlist-url');
+      if (playlistInput) {
+        var savedPlaylist = '';
+        try { savedPlaylist = localStorage.getItem(MIX_PLAYLIST_KEY) || ''; } catch (e) {}
+        var savedPlaylistId = parsePlaylistId(savedPlaylist);
+        if (savedPlaylistId) {
+          mixPlaylistId = savedPlaylistId;
+          playlistInput.value = savedPlaylist;
+        } else {
+          playlistInput.value = 'https://www.youtube.com/playlist?list=' + MIX_LIST_ID;
+        }
+      }
+      var playlistForm = $('media-playlist-form');
+      if (playlistForm) playlistForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        mode = 'mix';
+        playMix();
+      });
       var toggle = $('btn-media-toggle');
       if (toggle) toggle.addEventListener('click', togglePlay);
       var mediaPrev = $('btn-media-prev');
@@ -10100,6 +10244,7 @@
           Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (t) {
             var on = t === tab;
             t.classList.toggle('selected', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
             t.setAttribute('aria-pressed', on ? 'true' : 'false');
           });
           var radioPane = $('media-pane-radio');
