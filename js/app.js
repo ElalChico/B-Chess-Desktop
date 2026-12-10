@@ -9523,7 +9523,7 @@
           } catch (e) {}
           return new Promise(function (resolve, reject) {
             try {
-              mixLog('info', 'Creando reproductor oficial de YouTube para playlist=' + mixPlaylistId);
+              mixLog('info', 'Creando el reproductor de YouTube para playlist=' + mixPlaylistId);
               mixPlayer = new window.YT.Player(frame, {
                 width: '640',
                 height: '360',
