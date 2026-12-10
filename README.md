@@ -51,7 +51,7 @@ Hay dos canales y **los dos se conservan**: publicar una versión nueva nunca bo
 | **Web (demo)** | La demo en el navegador, sin instalar. | [https://elalchico.github.io/B-Chess-Desktop/](https://elalchico.github.io/B-Chess-Desktop/) |
 | **Web para tablet (demo)** | La misma web instalada como app en la tablet (PWA): sin barra del navegador y actualizada al abrir. | [Abrir en tablet e instalar](https://elalchico.github.io/B-Chess-Desktop/) |
 | **APK tablet (B-Chess Desktop)** | Esta misma web empaquetada como APK para tablet Android. Al abrirla, si hay una web más nueva publicada, avisa con un botón directo a la versión actual (que ya se actualiza sola). | [B-Chess-Desktop-Tablet.apk](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk) · [versión exacta](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.3/B-Chess-Desktop-Tablet-2.5.3.apk) |
-| **APK real (Android)** | La app nativa de Android (otro repo). | [B-Chess-latest.apk](https://github.com/ElalChico/B-Chess/releases/latest/download/B-Chess-latest.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
+| **APK real (Android)** | La app nativa de Android (otro repo). | [B-Chess-1.0.129.apk](https://github.com/ElalChico/B-Chess/releases/download/v1.0.129/B-Chess-1.0.129.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
 
 > **Hoy: v2.5.3 es la última versión y v2.3.3 se conserva como estable.**
 > `releases/latest` muestra siempre la más reciente; la estable queda en su enlace de arriba.
