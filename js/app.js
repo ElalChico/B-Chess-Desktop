@@ -9671,7 +9671,7 @@
       renderMixUpNext();
       mixLog('info', 'Cargando playlist pública ' + mixPlaylistId);
       setMixStatus('Cargando playlist…');
-      setNowPlaying('Playlist', 'Preparando playlist…', 'Reproductor oficial de YouTube.', 'P');
+      setNowPlaying('Playlist', 'Preparando playlist…', 'Playlist pública de YouTube', 'P');
       setPlayingUI(true);
       armMixWatchdog();
       createMixPlayer().then(function (player) {
