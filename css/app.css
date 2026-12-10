@@ -7871,3 +7871,15 @@ body.clock-stacked:not(.full-board) #screen-game .player-bar .clock { margin-lef
 #screen-game .clock.critical::before { background: #1c0505 !important; }
 #screen-game .clock.warn.lowtime { animation: blink-low 1s infinite !important; }
 #screen-game .clock.critical.lowtime { animation: blink-low .5s infinite !important; }
+
+/* ===== Reloj pegado a la punta derecha de la barra =====
+   En barras horizontales el reloj va flush al borde derecho (padding
+   mínimo); en las columnas laterales queda alineado a la derecha de la
+   tarjeta, no centrado. */
+body.clock-stacked:not(.full-board) #screen-game.active #card-them,
+body.clock-stacked:not(.full-board) #screen-game.active #card-us { padding-right: 6px !important; }
+body:not(.clock-stacked) #screen-game .player-bar .clock-stack {
+  align-self: flex-end;
+  margin-right: 2px;
+}
+body:not(.clock-stacked) #screen-game .player-bar .clock { margin-inline: 0 !important; }
