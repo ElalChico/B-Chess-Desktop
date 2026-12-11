@@ -1518,15 +1518,14 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
   width: 100%;
 }
 .side-rail .rail-btn {
-  width: 46px; height: 46px; min-width: 46px; min-height: 32px; max-width: 46px; max-height: 50px;
-  flex: 1 1 46px;
+  width: 46px; height: 46px; min-width: 46px; min-height: 46px;
+  flex: 1 1 0; max-height: 46px;
   display: flex; align-items: center; justify-content: center;
   margin: 0 auto;
   transition: none !important;
-  /* Completamente estático, sin animaciones de navegación */
+  /* Altura fija para evitar desbordamiento y superposición de botones */
   will-change: auto;
   backface-visibility: hidden;
-  box-sizing: border-box;
 }
 .side-rail svg {
   width: 22px; height: 22px; flex: 0 0 auto;
@@ -1631,7 +1630,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .rail-btn:disabled, .rail-btn.disabled { opacity: 0.32; cursor: default; background: transparent; color: var(--muted); border-color: transparent; }
 .rail-btn:disabled:hover, .rail-btn.disabled:hover { background: transparent; color: var(--muted); }
 .rail-btn:disabled .rail-tip, .rail-btn.disabled .rail-tip { display: none; }
-.rail-spacer { flex: 0 0 auto; min-height: 0; }
+.rail-spacer { flex: 1; }
 .rail-tip {
   position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
   background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text);
@@ -2440,6 +2439,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 #btn-show-welcome { font-size: 12px; padding: 10px 20px; }
 
 /* ===== Sidebar: profile at bottom, settings icon ===== */
+.side-rail { padding: 10px 6px 16px; }
 .rail-btn { position: relative; }
 .rail-btn[data-rail="settings"] { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
 .rail-btn[data-rail="profile"] { margin-bottom: 8px; }
@@ -6696,6 +6696,29 @@ body:has(#screen-home.active) #screens {
 #profile-bchess-badge.player-badge .bchess-badge-copy strong { color: #7dff9a; }
 #profile-bchess-badge.player-badge .bchess-badge-copy small { color: #9fe8b4; }
 
+/* ===== Rail visible siempre: el banner superior no lo tapa =====
+   Los botones empiezan DEBAJO de la franja superior (48px) y el rail
+   puede desplazar si la ventana es baja: ningún icono queda cortado.
+   Milimétrico: tamaño fijo 46x46, sin transforms ni saltos al pulsar,
+   activar o pasar el cursor (solo cambia fondo/borde, nunca el layout). */
+.side-rail {
+  padding-top: 58px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.side-rail::-webkit-scrollbar { width: 0; height: 0; }
+.side-rail .rail-btn,
+.rail-btn {
+  flex: 0 0 46px;
+  width: 46px; height: 46px; min-width: 46px; min-height: 46px; max-width: 46px; max-height: 46px;
+  box-sizing: border-box;
+  margin: 3px auto;
+  padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  transform: none !important;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
 .side-rail .rail-btn svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
 .rail-btn:hover,
 .rail-btn:focus,
@@ -7991,4 +8014,53 @@ body.clock-stacked:not(.full-board) #screen-game.active #card-us { padding-right
     max-height: min(30vh, 280px) !important;
     margin: 0 !important;
   }
+}
+
+/* ===== Rail fijo sin barra de desplazamiento =====
+   Los 11 botones deben caber siempre en la altura de la ventana: sin
+   scroll (la barra desaparece), sin cortes abajo y sin huecos enormes en
+   pantallas altas. Si la ventana es muy baja, los botones se comprimen. */
+.side-rail {
+  padding: 58px 4px 8px;
+  overflow: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  justify-content: flex-start;
+  gap: 1px;
+}
+.side-rail::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.side-rail .rail-btn,
+.side-rail .rail-btn[data-rail="board"] {
+  flex: 0 1 46px;
+  height: 46px;
+  min-height: 0;
+  max-height: 46px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+#side-rail .rail-btn[data-rail="board"] {
+  flex-basis: 54px;
+  height: 54px;
+  max-height: 54px;
+}
+.side-rail .rail-spacer { flex: 1 1 0; min-height: 0; }
+
+/* ===== FIX: avatares preset B-Chess SIN marco redondo =====
+   El marco circular solo aplica a fotos cargadas por el usuario (has-photo sin avatar-preset). */
+.profile-avatar.avatar-preset {
+  border-radius: 6px !important;
+  border: 1px solid var(--line-2) !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+/* ===== FIX: presets de avatar centrados (flex: cada fila se centra sola) ===== */
+.avatar-presets {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  margin-right: auto;
 }

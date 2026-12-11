@@ -2,7 +2,7 @@
 
 [![Versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 
-**B-Chess Desktop v2.5.4** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
+**B-Chess Desktop v2.5.5** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
 
 Versión web (GitHub Pages): https://elalchico.github.io/B-Chess-Desktop/
 
@@ -40,35 +40,32 @@ B-Chess existe en **cuatro formatos**. No son lo mismo: la **web y la web para t
 
 ## Descargas
 
-Hay dos canales y **los dos se conservan**: publicar una versión nueva nunca borra la estable.
+**Hay una sola versión: v2.5.5.** Es la versión estable y la única publicada; las anteriores se retiraron.
 
-| Canal | Qué recibes | Enlace |
-|-------|-------------|--------|
-| **Estable** (recomendada) | La versión probada y marcada como estable. Se queda publicada aunque salga una nueva. Hoy: **v2.3.3**. | [Instalador estable](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.3.3/B-Chess-Desktop-Setup.exe) · [Página](https://github.com/ElalChico/B-Chess-Desktop/releases/tag/v2.3.3) |
-| **Nueva versión** | La más reciente publicada (puede traer novedades todavía sin pulir). | [releases/latest](https://github.com/ElalChico/B-Chess-Desktop/releases/latest) |
-| **Instalador de nombre fijo** | Siempre el de la última publicación; el nombre del archivo nunca cambia. | [B-Chess-Desktop-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) |
-| **Instalador versionado exacto** | El de una versión concreta, sin ambigüedad. | [B-Chess-Desktop-2.5.4-Setup.exe](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.4/B-Chess-Desktop-2.5.4-Setup.exe) |
-| **Web (demo)** | La demo en el navegador, sin instalar. | [https://elalchico.github.io/B-Chess-Desktop/](https://elalchico.github.io/B-Chess-Desktop/) |
-| **Web para tablet (demo)** | La misma web instalada como app en la tablet (PWA): sin barra del navegador y actualizada al abrir. | [Abrir en tablet e instalar](https://elalchico.github.io/B-Chess-Desktop/) |
-| **APK tablet (B-Chess Desktop)** | Esta misma web empaquetada como APK para tablet Android. Al abrirla, si hay una web más nueva publicada, avisa con un botón directo a la versión actual (que ya se actualiza sola). | [B-Chess-Desktop-Tablet.apk](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk) · [versión exacta](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.4/B-Chess-Desktop-Tablet-2.5.4.apk) |
-| **APK real (Android)** | La app nativa de Android (otro repo). | [B-Chess-1.0.129.apk](https://github.com/ElalChico/B-Chess/releases/download/v1.0.129/B-Chess-1.0.129.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
+| Recurso | Descripción | Enlace |
+|---------|-------------|--------|
+| **Descargar B-Chess Desktop (Windows)** | Instalador Windows x64 (NSIS). Al instalar eliges **Base** o **Base + complementos**. | [Instalador 2.5.5](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.5/B-Chess-Desktop-2.5.5-Setup.exe) · [Nombre fijo (siempre el último)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) |
+| **APK para tablet (Android)** | **La misma web empaquetada como APK**: se abre a pantalla completa y **se actualiza sola cada vez que la abres** (su contenido vive en la web, no en el APK). Pensada solo para tablets que no aceptan el .exe, o para quien no quiera jugar en el navegador. | [B-Chess-Desktop-Tablet.apk](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk) · [versión exacta 2.5.5](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.5/B-Chess-Desktop-Tablet-2.5.5.apk) |
+| **Web (sin instalar nada)** | La misma app completa en el navegador. Datos en tu navegador. | [Abrir B-Chess Desktop en el navegador](https://elalchico.github.io/B-Chess-Desktop/) |
+| **APK real (Android, otra app)** | La app nativa de Android (Bluetooth, app del repo B-Chess). No es necesaria para usar B-Chess Desktop. | [B-Chess-1.0.129.apk](https://github.com/ElalChico/B-Chess/releases/download/v1.0.129/B-Chess-1.0.129.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
 
-> **Hoy: v2.5.4 es la última versión y v2.3.3 se conserva como estable.**
-> `releases/latest` muestra siempre la más reciente; la estable queda en su enlace de arriba.
+> **La APK de tablet ES la web**: mismo código y los mismos datos; no hace falta reinstalar cuando sale una versión nueva — basta con abrirla. También hay un botón directo **«APK para tablet»** dentro de la app (pantalla de actualización) para instalarla en cualquier momento.
+> **El .EXE se actualiza solo** (electron-updater); la web/PWA se actualiza al abrir o recargar; la APK al abrir la app.
 
 <p>
   <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe"><img alt="Descargar B-Chess Desktop" src="https://img.shields.io/badge/Descargar-B--Chess%20Desktop-blue?style=for-the-badge"></a>
+  <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk"><img alt="Descargar APK para tablet" src="https://img.shields.io/badge/Descargar%20APK-tablet-green?style=for-the-badge"></a>
 </p>
 
-### Assets de la release v2.5.4
+### Assets de la release v2.5.5
 
-1. `B-Chess-Desktop-2.5.4-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
+1. `B-Chess-Desktop-2.5.5-Setup.exe` — instalador Windows x64 (NSIS), nombre versionado.
 2. `B-Chess-Desktop-Setup.exe` — alias de nombre fijo, idéntico byte a byte; es el que usan los botones permanentes.
-3. `B-Chess-Desktop-2.5.4-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
+3. `B-Chess-Desktop-2.5.5-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
 4. `latest.yml` — manifiesto de actualización automática (versión, sha512, tamaño, URL del instalador).
-5. `B-Chess-Desktop-Tablet-2.5.4.apk` y `B-Chess-Desktop-Tablet.apk` — APK de tablet con esta versión (ver tabla de descargas).
+5. `B-Chess-Desktop-Tablet-2.5.5.apk` y `B-Chess-Desktop-Tablet.apk` — APK de tablet (equivale a la web; se autoactualiza al abrir).
 
-Requisitos: Windows 10/11 x64.
+Requisitos: Windows 10/11 x64 (instalador) · Android 8+ (APK tablet) · cualquier navegador moderno (web).
 
 ---
 
@@ -169,7 +166,7 @@ La caja de resultado al revisar una partida recuperada es la misma del final de 
 
 ### Web (GitHub Pages)
 
-Página servida desde `main`. Versión actual desplegada: **v2.5.4**. URL: https://elalchico.github.io/B-Chess-Desktop/
+Página servida desde `main`. Versión actual desplegada: **v2.5.5**. URL: https://elalchico.github.io/B-Chess-Desktop/
 
 ### Tablet (web demo instalada)
 

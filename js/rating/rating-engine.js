@@ -146,11 +146,6 @@ class Player {
     this.mu = glicko._ratingToMu(rating);
     this.phi = glicko._rdToPhi(rd);
     this.vol = vol;
-    this.gamesPlayed = 0; // para display rating durante calibración
-  }
-
-  incrementGames() {
-    this.gamesPlayed++;
   }
 
   getRating() {
@@ -165,18 +160,9 @@ class Player {
     return this.vol;
   }
 
-  // Rating conservador para mostrar (rating - 2*RD).
-  // Durante la calibración (RD > 100 o pocas partidas) usamos rating - RD
-  // para evitar la inflación artificial al bajar RD rápidamente.
+  // Rating conservador para mostrar (rating - 2*RD)
   getDisplayRating() {
-    const rd = this.getRd();
-    const rating = this.getRating();
-    // En calibración (RD alto o menos de 10 partidas): menos conservador
-    if (rd > 100 || this.gamesPlayed < 10) {
-      return Math.max(100, rating - rd);
-    }
-    // Estable: fórmula conservadora estándar (Lichess/Chess.com)
-    return Math.max(100, rating - 2 * rd);
+    return Math.max(100, this.getRating() - 2 * this.getRd());
   }
 
   // Expectativa de ganar contra otro jugador

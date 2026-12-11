@@ -2,14 +2,13 @@
  * scripts/publish-release.js
  *
  * Publica la release actual en GitHub y deja el repositorio con UNA SOLA
- * version: la actual.
+ * version: la actual (la unica publicada; las anteriores se eliminan siempre).
  *
  * Pasos:
  *   1. Verifica el encoding de todo el repo (npm run verify:encoding).
  *   2. Comprueba que la version es coherente en los 4 sitios donde vive.
- *   3. Sube los 4 assets obligatorios (instalador versionado, alias de nombre
- *      fijo, blockmap y latest.yml).
- *   4. Crea la release si no existe, o actualiza sus notas.
+ *   3. Crea la release si no existe, o actualiza sus notas y assets.
+ *   4. Marca la release como latest.
  *   5. BORRA todas las releases anteriores y todos los tags anteriores.
  *   6. Verifica el resultado contra la API de GitHub.
  *
@@ -150,22 +149,13 @@ if (DRY_RUN) {
   }
   log('release marcada como latest');
 
-  console.log('\n== 5. Borrado de releases y tags anteriores (conservando version stable) ==');
-  function isStableRelease(r) {
-    return !!(r && r.name && r.name.toLowerCase().includes('stable'));
-  }
+  console.log('\n== 5. Borrado de releases y tags anteriores (política: una sola versión) ==');
+  // El usuario quiere una única release pública: esta. Se borra TODO lo demás.
   const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
-  // Tags que deben sobrevivir: el tag de esta version + los tags de cualquier
-  // release marcada como "stable" + un tag reservado llamado "stable".
-  const keepTags = new Set([tag, 'stable']);
+  // Tags que deben sobrevivir: solo el tag de esta version.
+  const keepTags = new Set([tag]);
   for (const r of rels) {
     if (r.tag_name === tag) continue;
-    // Conservar la version marcada como "stable" si existe
-    if (isStableRelease(r)) {
-      log('conservando version stable: ' + r.tag_name);
-      if (r.tag_name) keepTags.add(r.tag_name);
-      continue;
-    }
     gh('api', '-X', 'DELETE', 'repos/' + REPO + '/releases/' + r.id);
     log('release borrada: ' + r.tag_name);
   }
@@ -177,30 +167,19 @@ if (DRY_RUN) {
 }
 
 // -------------------------------------------------------------- 6. verificacion
-function isStableRelease(r) {
-  return !!(r && r.name && r.name.toLowerCase().includes('stable'));
-}
 console.log('\n== 6. Verificacion final ==');
 const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
-// Una release stable (nombre que contiene "stable") es persistente y NO cuenta
-// contra la unica version actual; el resto debe ser exactamente `tag`.
-const versionReleases = rels.filter((r) => r.tag_name === tag || !isStableRelease(r));
-const publishedCurrentReleases = versionReleases.filter((r) => r.tag_name === tag);
-const extraVersionReleases = versionReleases.filter((r) => r.tag_name !== tag);
+const currentOnly = rels.filter((r) => r.tag_name !== tag);
 log('releases en GitHub: ' + rels.length + ' -> ' + rels.map((r) => r.tag_name).join(', '));
-log('releases de version (sin stable): ' + versionReleases.length + ' -> ' + versionReleases.map((r) => r.tag_name).join(', '));
-if (publishedCurrentReleases.length !== 1 || extraVersionReleases.length !== 0) {
-  fail('debe quedar exactamente una release de version (' + tag + '); stable persistente permitida');
+if (currentOnly.length !== 0) {
+  fail('debe quedar exactamente una release (' + tag + '); sobran: ' + currentOnly.map((r) => r.tag_name).join(', '));
 }
 const tagList = remoteTags();
 log('tags en GitHub: ' + tagList.length + ' -> ' + tagList.join(', '));
 if (!tagList.includes(tag)) fail('falta el tag ' + tag);
-// Permitir tag `stable` + tags de releases persistentes `stable`; nada más puede quedar.
-const stableReleaseTags = rels.filter((r) => isStableRelease(r) && r.tag_name).map((r) => r.tag_name);
-const allowedTags = new Set([tag, 'stable', ...stableReleaseTags]);
-const unexpectedTags = tagList.filter((t) => !allowedTags.has(t));
+const unexpectedTags = tagList.filter((t) => t !== tag);
 if (unexpectedTags.length !== 0) {
-  fail('tags anteriores sin borrar: ' + unexpectedTags.join(', ') + ' (se permite stable persistente)');
+  fail('tags anteriores sin borrar: ' + unexpectedTags.join(', '));
 }
 
 const latest = JSON.parse(gh('api', 'repos/' + REPO + '/releases/latest'));

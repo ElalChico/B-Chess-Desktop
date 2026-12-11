@@ -113,7 +113,7 @@
       name: 'Jugador', pieceSet: 'cburnett', boardTheme: 'dark',
       sound: true, volume: 80, engine: 'stockfish', difficulty: 5, soundPack: 'gm', aiSpeed: 'normal', aiWinStreak: 0,
     engineSource: 'local', engineDepth: 18,
-      premoveStyle: 'full', aiProgressEnabled: true,
+      premoveStyle: 'full', premoveCancel: 'all', aiProgressEnabled: true,
       colorAI: 'r', clockAI: '600+0', colorOnline: 'r', clockOnline: '300+0',
       settingsVersion: 5, homeProfileSummary: true, historyCollapsed: false,
       premove: true,
@@ -1362,7 +1362,8 @@
   }
 
   // ================= Movimientos =================
-  function makeMove(from, to) {
+  // keepQueue: true cuando la jugada no es legal pero la cola debe conservarse (modo "Solo la jugada imposible")
+  function makeMove(from, to, keepQueue) {
     // Toque-toque: el fantasma del primer toque no debe quedarse en pantalla
     try {
       if (typeof drag !== 'undefined' && drag && drag.active) {
@@ -1382,21 +1383,29 @@
     var moves = S.game.moves({ square: fromAlg, verbose: true });
     var move = null;
     for (var i = 0; i < moves.length; i++) if (moves[i].to === toAlg) { move = moves[i]; break; }
-    if (!move) { if (S.premoveQueue.length) showToast('Premove no ejecutable'); S.premoveQueue = []; S.selected = null; S.legalTargets = []; clearPremoveMarksDom(); return false; }
+    if (!move) {
+      if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] makeMove: move not in game.moves, premoveQueue=' + (S.premoveQueue ? S.premoveQueue.length : 0) + ' keepQueue=' + !!keepQueue); }
+      if (!keepQueue) { if (S.premoveQueue.length) showToast('Premove no ejecutable'); S.premoveQueue = []; } else { showToast('Premove descartado: jugada no disponible'); }
+      S.selected = null; S.legalTargets = []; clearPremoveMarksDom(); return false;
+    }
     if (move.promotion) {
       S.pendingPromotion = { from: from, to: to };
       showPromotionModal(move.color);
       return true;
     }
-    return executeMove(from, to, null);
+    return executeMove(from, to, null, keepQueue);
   }
 
-  function executeMove(from, to, promotion) {
+  function executeMove(from, to, promotion, keepQueue) {
     var fromAlg = sqToAlgebraic(from), toAlg = sqToAlgebraic(to);
     var beforeWhite = S.clocks.w;
     var beforeBlack = S.clocks.b;
     var result = S.game.move({ from: fromAlg, to: toAlg, promotion: promotion || undefined });
-    if (!result) { if (S.premoveQueue.length) showToast('Premove no ejecutable'); S.premoveQueue = []; S.selected = null; S.legalTargets = []; clearPremoveMarksDom(); return false; }
+    if (!result) {
+      if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] executeMove: chess.js rechazó la jugada, premoveQueue=' + S.premoveQueue.length + ' keepQueue=' + !!keepQueue); }
+      if (!keepQueue) { if (S.premoveQueue.length) showToast('Premove no ejecutable'); S.premoveQueue = []; } else { showToast('Premove descartado: jugada no disponible'); }
+      S.selected = null; S.legalTargets = []; clearPremoveMarksDom(); return false;
+    }
     afterMove(result, false, beforeWhite, beforeBlack);
     return true;
   }
@@ -1480,12 +1489,14 @@
       exploreNote('El adversario ya hizo su movimiento. Puedes seguir explorando o pulsar Continuar.');
       try { window.showToast('El adversario movió'); } catch (e) {}
     }
-    // Si el rival movió y nos deja en jaque, cancelar todos los premoves (lichess/chess.com behavior)
-    if (fromRemote && S.game.in_check() && S.premoveQueue.length > 0) {
+    // Si es TU turno y tu rey está en jaque, cancelar TODOS los premoves (obligatorio en ambos modos).
+    // Aplica también contra la IA (antes solo online): la cancelación por jaque nunca es opcional.
+    if (S.game.turn() === S.localColor && S.game.in_check() && S.premoveQueue.length > 0) {
       S.premoveQueue = [];
       S.selected = null;
       S.legalTargets = [];
       clearPremoveMarksDom();
+      showToast('Premove cancelado: estás en jaque');
       renderBoard();
     }
     renderBoard();
@@ -1517,8 +1528,10 @@
           guard++;
           var pm = S.premoveQueue[0];
           S.premoveQueue.shift();
-          if (pm.promotion) executeMove(pm.from, pm.to, pm.promotion);
-          else makeMove(pm.from, pm.to);
+          var keepQueue = (S.settings.premoveCancel === 'partial');
+          if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] executing premove: from=' + pm.from + ' to=' + pm.to + ' keepQueue=' + keepQueue); }
+          if (pm.promotion) executeMove(pm.from, pm.to, pm.promotion, keepQueue);
+          else makeMove(pm.from, pm.to, keepQueue);
         }
       }, 35);
     }
@@ -3591,6 +3604,8 @@
 
   // ================= Inicio de partidas =================
   function resetCommon(localColor, tc) {
+    // BCHESS_DEBUG: Log resetCommon with color and timer settings
+    if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] resetCommon: localColor=' + localColor + ' tc=' + tc + ' S.aiMoveTimer=' + S.aiMoveTimer); }
     S.game = new Chess();
     S.fens = [S.game.fen()];
     // Partida nueva: nada guardado de la anterior
@@ -3620,6 +3635,8 @@
     S.moveNotes = {};
     try { unlockBoardSize(); } catch (e) {}
     S.aiPaused = false;
+    // 🔑 FIX: Limpiar timer de movimiento de IA para evitar acumulación y congelación
+    if (S.aiMoveTimer) { clearTimeout(S.aiMoveTimer); S.aiMoveTimer = null; }
     S.notesOpen = false;
     S.reviewGameId = null;
     noteInputPly = -1; noteInputDirty = false;
@@ -3817,6 +3834,8 @@
     S.mode = 'ai';
     updateBackConfigBtn();
     S.onlineConnected = false;
+    // BCHESS_DEBUG: Log start of AI game
+    if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] startAIGame: mode=' + S.mode + ' colorAI=' + S.settings.colorAI + ' localColor=' + S.localColor); }
     var color = S.settings.colorAI;
     if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
     S.onlineConnected = false;
@@ -3828,8 +3847,14 @@
   }
 
   // Modal de color para nueva partida vs IA
+  // Solo se muestra cuando el usuario hace clic explícitamente en "Nueva Partida vs IA"
+  // No debe aparecer automáticamente al recargar la página
   function showNewGameColorModal() {
+    // Guard: no mostrar si el modal ya está visible (previene aparición accidental)
     var modal = $('#new-game-color-modal');
+    if (modal && modal.classList.contains('show')) { return; }
+    // Nota: el modal solo se muestra cuando el usuario hace clic en #btn-new-game con S.mode === 'ai'
+    // No aparece automáticamente al recargar ni sin interactuar.
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'new-game-color-modal';
@@ -5501,6 +5526,7 @@
     syncSeg('#seg-color-online', S.settings.colorOnline);
     syncSeg('#seg-soundpack', S.settings.soundPack || 'gm');
     syncSeg('#seg-premove-style', (S.settings && S.settings.premoveStyle) || 'full');
+    syncSeg('#seg-premove-cancel', (S.settings && S.settings.premoveCancel) || 'all');
     syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'fill');
     syncSeg('#seg-clock-position', (S.settings && S.settings.clockPosition) || 'left');
 
@@ -7425,6 +7451,10 @@
       S.settings.premoveStyle = v;
       saveSettings(); renderSettingsUI(); renderBoard();
     });
+    bindSeg('#seg-premove-cancel', function (v) {
+      S.settings.premoveCancel = v;
+      saveSettings(); renderSettingsUI();
+    });
     bindSeg('#seg-clock-style', function (v) {
       S.settings.clockStyle = v;
       saveSettings(); updateClockDisplay();
@@ -8038,6 +8068,8 @@
   }
 
   function isLocalTurn() {
+    // Protección contra S no definido en carga temprana
+    if (typeof S === 'undefined') return false;
     if (S.gameOver || !S.game) return false;
     if (!isFullHistoryInView()) return false;
     if (S.mode === 'online' && !S.onlineConnected) return false;
@@ -8232,8 +8264,10 @@
     if (!piece) return targets;
     var file = fromAlg.charCodeAt(0) - 97;
     var rank = fromAlg.charCodeAt(1) - 49;
+    // Fuera del tablero → null; casilla vacía → undefined; pieza → objeto.
+    // (Antes ambas devolvían undefined y la raya de los sliders moría en la primera casilla vacía.)
     function cellAt(f, r) {
-      if (f < 0 || f > 7 || r < 0 || r > 7) return undefined;
+      if (f < 0 || f > 7 || r < 0 || r > 7) return null;
       return visual['abcdefgh'.charAt(f) + (r + 1)];
     }
     function add(f, r) {
@@ -8270,12 +8304,9 @@
         for (var k = 1; k < 8; k++) {
           var f = file + d[0] * k, r = rank + d[1] * k;
           var occ = cellAt(f, r);
-          if (occ === undefined) break;      // fuera del tablero
-          if (occ) {
-            add(f, r);                       // captura o encime de la primera pieza
-            break;                           // no sigue más allá
-          }
-          add(f, r);
+          if (occ === null) break;           // fuera del tablero: parar la raya
+          add(f, r);                         // casilla en el tablero (vacía o pieza): candidata
+          if (occ) break;                    // pieza: capturar/tope, parar la raya aquí
         }
       });
     }
@@ -8310,12 +8341,20 @@
       return m;
     }
     lastVisualClone = clone;
-    // Solo forzar turno local si HAY premoves para aplicar.
-    // Sin premoves, el flip de turno invierte los colores de las piezas.
-    if (S.premoveQueue.length > 0) {
-      // El premove es SIEMPRE "mi" jugada: forzar mi turno en el clon (el rival ya movió
-      // conceptualmente). Sin esto, el primer premove nunca se aplicaba visualmente.
+    // El premove es SIEMPRE "mi" jugada: forzar mi turno en el clon (el rival ya movió
+    // conceptualmente). Sin esto, el primer premove nunca se aplicaba visualmente.
+    // FIX: solo flippear si el turno de la FEN actual difiere del color local.
+    // Anteriormente flipFenTurn siempre forzaba S.localColor sin verificar, causando
+    // inversión de colores (blanco↔negro) después de movimientos.
+    var fenParts = (clone.fen() || '').split(' ');
+    var currentTurn = fenParts[1] || 'w';
+    var targetTurn = S.localColor || 'w';
+    if (currentTurn !== targetTurn) {
+      // Turno del rival: flippear al color local y conservar ep (es la posición real)
       try { clone.load(flipFenTurn(clone.fen(), true)); } catch (e) { lastVisualClone = null; return m; }
+    } else {
+      // Ya es turno local: no flippear, limpiar ep para consistencia visual (no hay ep relevante en vista premove)
+      try { clone.load(flipFenTurn(clone.fen(), false)); } catch (e) { lastVisualClone = null; return m; }
     }
     var full = isFullPremove();
     var ghostSquares = {};
@@ -8334,13 +8373,15 @@
       } catch (e) { mv = null; }
       if (mv) {
         ghostSquares[mv.to] = true;
-        // Forzar turno al color local para el siguiente premove (entre tus jugadas no hay turno rival)
-        try { clone.load(flipFenTurn(clone.fen())); } catch (e) { return m; }
+        // Forzar turno al color local para el siguiente premove (entre tus jugadas no hay turno rival).
+        // Usar keepEp=false: las casillas de paso solo aplican a la posición real, no a la visual con premoves.
+        try { clone.load(flipFenTurn(clone.fen(), false)); } catch (e) { return m; }
       } else if (full) {
         // Full Premove: mover la pieza de verdad aunque la jugada aún no sea legal
         if (forcePlacePiece(clone, fromAlg, toAlg)) {
           ghostSquares[toAlg] = true;
-          try { clone.load(flipFenTurn(clone.fen())); } catch (e) { return m; }
+          // Usar keepEp=false para consistencia después de mover
+          try { clone.load(flipFenTurn(clone.fen(), false)); } catch (e) { return m; }
         }
       }
     }
@@ -8550,9 +8591,14 @@
 
   function flipFenTurn(fen, keepEp) {
     var parts = String(fen).split(' ');
-    // Forzar siempre al color local: un premove es MI pieza, no la rival.
-    // Si la FEN ya está en mi turno, no hay que flipetar: si está en turno rival, sí.
-    parts[1] = S.localColor || 'w';
+    // Solo flippear si el turno actual difiere del color local.
+    // Un premove es "mi pieza": si ya es mi turno, no hacer flip (evita corrupción de colores).
+    // Si es turno del rival, forcemos al color local.
+    var currentTurn = parts[1] || 'w';
+    var targetTurn = S.localColor || 'w';
+    if (currentTurn !== targetTurn) {
+      parts[1] = targetTurn;
+    }
     // La captura al paso solo se conserva en la posición INICIAL (la del rival real);
     // tras un premove propio, el campo ep ya no aplica a mi siguiente jugada.
     if (!keepEp) parts[3] = '-';
@@ -8617,6 +8663,8 @@
   }
 
   function onSquarePress(e) {
+    // Protección: si S no está definido aún (carga asíncrona), salir sin error
+    if (typeof S === 'undefined') { return; }
     e.preventDefault();
     // Modo explorar: mueve ambas piezas respetando turno/legalidad, sin tocar la partida.
     if (S.explore && S.explore.active) {
@@ -8692,8 +8740,12 @@
 
     // Si es turno local, comportamiento normal
     if (isLocalTurn()) {
+      // BCHESS_DEBUG: Log piece selection attempt
+      if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] onSquarePress: selected=' + S.selected + ' sq=' + sq + ' legalTargets=' + S.legalTargets.length + ' turn=' + S.game.turn() + ' isLocal=' + isLocalTurn()); }
       if (S.selected !== null && S.legalTargets.indexOf(sq) !== -1) {
         makeMove(S.selected, sq);
+        // BCHESS_DEBUG: Log move made
+        if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] makeMove: from=' + S.selected + ' to=' + sq); }
         return;
       }
       if (piece && piece.color === S.localColor) {
@@ -8708,6 +8760,8 @@
     }
 
     // No es turno local - manejar premove si está habilitado
+    // BCHESS_DEBUG: Log premove handling
+    if (window.BCHESS_DEBUG) { console.log('[BCHESS_DEBUG] onSquarePress: NOT local turn, premove enabled=' + S.settings.premove + ' piece=' + (piece ? piece.color : 'null')); }
     if (!S.settings.premove) return;
 
     var isOwn = piece && piece.color === S.localColor;
@@ -8761,6 +8815,18 @@
         if (isFullPremove()) { S.selected = sq; S.legalTargets = premoveTargets(sq); renderBoard(); }
         return;
       }
+      // BCHESS_DEBUG: por qué falló el premove en la rama tap
+      try {
+        if (window.BCHESS_DEBUG) {
+          var vpFailT = computeVisualPieces(viewGame())[sqToAlgebraic(building.from)];
+          var tgFailT = premoveTargets(building.from);
+          console.log('[BCHESS_DEBUG] PREMOVE RECHAZADO (tap): from=' + building.from + ' target=' + sq +
+            ' piezaVisual=' + (vpFailT ? vpFailT.type + vpFailT.color : 'AUSENTE_EN_VISUAL') +
+            ' targetsPatron=' + tgFailT.join(',') +
+            ' promo=' + promoFix + ' viewPly=' + S.viewPly + '/' + (S.fens.length - 1) +
+            ' turno=' + S.game.turn() + ' local=' + S.localColor + ' jaque=' + S.game.in_check());
+        }
+      } catch (eDbg) {}
       showToast('Movimiento ilegal');
       BCHESS_SOUNDS.play('error');
       return;
@@ -8959,8 +9025,26 @@
       return;
     }
 
+    // FIX RACE: si el turno cambió a mi favor MIENTRAS arrastraba (el rival movió),
+    // probar PRIMERO la jugada real con destinos legales frescos; los legalTargets
+    // del gesto pueden ser del patrón premove o estar vacíos → rechazaba jugadas válidas.
+    if (isLocalTurn() && !S.explore.active && legalTargetsFrom(drag.from).indexOf(target) !== -1) {
+      makeMove(drag.from, target);
+      return;
+    }
+
     // Soltar como premove cuando no es tu turno
     if (!isLocalTurn() && S.settings.premove) {
+      // BCHESS_DEBUG: diagnóstico del drop de premove
+      try {
+        if (window.BCHESS_DEBUG) {
+          var vpDbg = computeVisualPieces(viewGame())[sqToAlgebraic(drag.from)];
+          console.log('[BCHESS_DEBUG] onDragEnd premove: from=' + drag.from + ' target=' + target +
+            ' piezaVisual=' + (vpDbg ? vpDbg.type + vpDbg.color : 'AUSENTE') +
+            ' legalFull=' + premoveLegal(drag.from, target, null) +
+            ' queue=' + S.premoveQueue.length);
+        }
+      } catch (eDbg) {}
       if (target !== drag.from) {
         var fromAlg = sqToAlgebraic(drag.from), toAlg = sqToAlgebraic(target);
         var promo = null;
@@ -8970,6 +9054,17 @@
           if ((vp.color === 'w' && rank === '8') || (vp.color === 'b' && rank === '1')) promo = 'q';
         }
         if (!premoveLegal(drag.from, target, promo)) {
+          // BCHESS_DEBUG: por qué falló el premove en el drop
+          try {
+            if (window.BCHESS_DEBUG) {
+              var vpFail = computeVisualPieces(viewGame())[sqToAlgebraic(drag.from)];
+              var tgFail = premoveTargets(drag.from);
+              console.log('[BCHESS_DEBUG] PREMOVE RECHAZADO (drop): from=' + drag.from + ' target=' + target +
+                ' piezaEnOrigen=' + (vpFail ? vpFail.type + vpFail.color : 'AUSENTE_EN_VISUAL') +
+                ' targetsPatron=' + tgFail.join(',') +
+                ' promo=' + promo + ' viewPly=' + S.viewPly + '/' + (S.fens.length - 1));
+            }
+          } catch (eDbg) {}
           showToast('Movimiento ilegal');
           BCHESS_SOUNDS.play('error');
           renderBoard();

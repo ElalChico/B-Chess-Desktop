@@ -168,16 +168,39 @@ window.BCHESS_ENGINE = (function () {
     }
   }
 
+  // FIX WASM MIME: algunos servidores estáticos sirven .wasm como application/octet-stream
+  // y WebAssembly.compile falla ("Expected 'application/wasm'") → la IA nunca arranca y
+  // su reloj corre hasta agotarse. Solución: descargar el binario, envolverlo en un Blob
+  // con el MIME correcto y pasar al worker la URL del blob (cacheada para reusos).
+  var cachedWasmBlobUrl = null;
+  function ensureWasmBlobUrl() {
+    if (cachedWasmBlobUrl) return Promise.resolve(cachedWasmBlobUrl);
+    var wasmUrl = new URL('js/vendor/stockfish-19-lite-single.wasm', document.baseURI).href;
+    return fetch(wasmUrl).then(function (r) {
+      if (!r.ok) throw new Error('wasm HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      cachedWasmBlobUrl = URL.createObjectURL(new Blob([buf], { type: 'application/wasm' }));
+      log('wasm cargado como blob (MIME correcto), bytes=' + buf.byteLength);
+      return cachedWasmBlobUrl;
+    }).catch(function (e) {
+      log('no se pudo preparar blob wasm, se usará la URL original', e);
+      return null; // sin blob: comportamiento anterior (URL directa)
+    });
+  }
+
   function bootWorker() {
     if (workerReady) return Promise.resolve(true);
     if (workerBooting) return new Promise(function (res) { bootResolvers.push(res); });
     workerBooting = true;
+    var isElectron = !!(window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.isElectron);
+    // En navegador web: preparar blob del wasm; en Electron: ruta local nativa.
+    return (isElectron ? Promise.resolve(null) : ensureWasmBlobUrl()).then(function (blobUrl) {
     return new Promise(function (resolve) {
       bootResolvers.push(resolve);
       try {
         var wasmUrl = new URL('js/vendor/stockfish-19-lite-single.wasm', document.baseURI).href;
-        var stockfishUrl = 'js/vendor/stockfish-19-lite-single.js#' + wasmUrl;
-        var isElectron = !!(window.BCHESS_DESKTOP && window.BCHESS_DESKTOP.isElectron);
+        var stockfishUrl = 'js/vendor/stockfish-19-lite-single.js#' + (blobUrl || wasmUrl);
         if (isElectron && window.BCHESS_DESKTOP && typeof window.BCHESS_DESKTOP.getVendorPath === 'function') {
           var vendorPath = window.BCHESS_DESKTOP.getVendorPath();
           if (vendorPath) stockfishUrl = vendorPath;
@@ -207,6 +230,7 @@ window.BCHESS_ENGINE = (function () {
         rs2.forEach(function (r) { r(false); });
       }
     });
+    }); // cierra .then(blobUrl)
   }
 
   function localBestMove(fen, opts) {
@@ -294,10 +318,18 @@ window.BCHESS_ENGINE = (function () {
     });
   }
 
-  // Cloud eval protegido por modo
-  var cloudEval = lichessOnly(function (fen, depth) {
+  // Posiciones sin cobertura cloud (404 típico): no machacar la API en cada jugada
+  // (ni esperar 2.5s otra vez). Caché sólo en sesión.
+  var cloudMissCache = {};
+
+  // Cloud eval protegido por modo. timeoutMs corto para la partida en curso:
+  // un 404 o un timeout no debe comerse el reloj del jugador; análisis fuera de
+  // partida puede pasar su propio timeout mayor.
+  var cloudEval = lichessOnly(function (fen, depth, timeoutMs) {
+    if (cloudMissCache[fen]) return Promise.resolve(null);
     var url = LICHESS + '/cloud-eval?' + new URLSearchParams({ fen: fen, multiPv: '1' });
-    return fetchJson(url, null, 8000).then(function (data) {
+    return fetchJson(url, null, timeoutMs || 2500).then(function (data) {
+      if (!data) cloudMissCache[fen] = 1;
       if (!data || !data.pvs || !data.pvs.length) return null;
       var pv = data.pvs[0];
       var moves = (pv.moves || '').split(/\s+/).filter(Boolean);
@@ -312,8 +344,8 @@ window.BCHESS_ENGINE = (function () {
     });
   }, 'cloud');
 
-  var cloudBestMove = lichessOnly(function (fen) {
-    return cloudEval(fen).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
+  var cloudBestMove = lichessOnly(function (fen, timeoutMs) {
+    return cloudEval(fen, null, timeoutMs || 2500).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
   });
 
   // Aperturas: SOLO bases de datos reales (nada de nombres inventados)
@@ -400,13 +432,13 @@ window.BCHESS_ENGINE = (function () {
     // En los niveles más altos, si hay red se intenta primero la nube (≈3000+);
     // si no responde o no conoce la posición, cae al motor local sin interrumpir.
     if (source === 'local' && difficultyClamped(opts) >= 9) {
-      return cloudBestMove(fen).then(function (m) {
+      return cloudBestMove(fen, 2500).then(function (m) {
         if (m) { log('cloud move (nivel alto)', m); return m; }
         return localBestMove(fen, opts);
       }).catch(function () { return localBestMove(fen, opts); });
     }
     if (source === 'cloud') {
-      return cloudBestMove(fen).then(function (m) {
+      return cloudBestMove(fen, 2500).then(function (m) {
         if (m) { log('cloud move', m); return m; }
         log('cloud sin datos → fallback local');
         return localBestMove(fen, opts);

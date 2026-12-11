@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.5.4'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.5.5'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases?per_page=20';
@@ -37,6 +37,14 @@ window.BCHESS_UPDATE = (function () {
 
   // Notas de la versión v2.2.93 (editar en cada release)
   var RELEASE_NOTES = [
+    { type: 'fix', text: 'Motor Stockfish local reparado: el .wasm ahora se carga como blob con MIME correcto; la IA vuelve a jugar y ya no agota su reloj.' },
+    { type: 'fix', text: 'Lichess Cloud (evaluación en la nube) con límite de 2,5 s y caché de posiciones no cubiertas: ya no cuelga la jugada.' },
+    { type: 'fix', text: 'Premove con piezas deslizantes: alfil, torre y dama calculan bien sus casillas de destino (la raya ya no se corta en la primera casilla vacía).' },
+    { type: 'fix', text: 'Soltar un premove ya no se rechaza por la carrera turno/rival: la jugada real se valida siempre con el estado más reciente.' },
+    { type: 'feat', text: 'Nuevo ajuste «Cancelar premove»: «Solo la jugada imposible» (descarta solo la jugada que ya no es legal) o «Toda la cola» (cancela lo pendiente). En ambos casos se cancela siempre con jaque o al hacer clic fuera del tablero.' },
+    { type: 'fix', text: 'El premove ahora se cancela siempre que tu rey quede en jaque, también contra la IA (antes solo online).' },
+    { type: 'fix', text: 'Avatares preset sin marco circular; la selección de avatares ahora queda centrada.' },
+    { type: 'fix', text: 'Botón directo «APK para tablet» en la pantalla de actualización.' },
     { type: 'feat', text: 'Transmisión en directo: panel para emitir la partida en curso (relay B3 en el puerto 5892, arranque automático) con insignia EN VIVO y contador de espectadores.' },
     { type: 'feat', text: 'Espectador: visor web incrustado con el tablero, los relojes y las jugadas de la partida remota en solo lectura.' },
     { type: 'feat', text: 'Espectador de ScreenCutRelay: botón "Tablero ScreenCutRelay" reconstruye el tablero a partir del PGN que ScreenCutRelay reconoce por OCR.' },
@@ -181,7 +189,7 @@ window.BCHESS_UPDATE = (function () {
 
   // Versión del Service Worker publicada (debe coincidir con service-worker.js).
   // Sirve para detectar en la tablet/APK (sin SW) que hay una web más nueva.
-  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.4-2026-12-10-a';
+  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.5-2026-12-11-a';
   var REMOTE_WEB_URL = 'https://elalchico.github.io/B-Chess-Desktop/';
 
   function registerSW() {

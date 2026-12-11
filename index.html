@@ -538,6 +538,9 @@
               <a id="btn-update-release" class="btn btn-secondary update-btn-release" href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest" target="_blank" rel="noopener noreferrer" data-dev="btn-update-release">
                 <span class="update-btn-label">Descargas</span>
               </a>
+              <a id="btn-update-apk" class="btn btn-secondary update-btn-apk" href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk" target="_blank" rel="noopener noreferrer" data-dev="btn-update-apk" title="Misma app web empaquetada para tablet Android (se autoactualiza al abrir)">
+                <span class="update-btn-label">APK para tablet</span>
+              </a>
               <a id="btn-update-repo" class="btn btn-ghost update-btn-repo" href="https://github.com/ElalChico/B-Chess-Desktop" target="_blank" rel="noopener noreferrer" data-dev="btn-update-repo">
                 <span class="update-btn-label">Ver repositorio</span>
               </a>
@@ -652,6 +655,14 @@
                     <button data-v="full" class="selected">Full Premove</button>
                   </div>
                   <p class="text-info" style="font-size:11px;margin:6px 0 0;">GM-2000: marca origen y destino en rojo y mueve la pieza al soltar. Full Premove: la pieza se mueve de verdad, puedes encadenar jugadas, capturar y encimar piezas hasta que te coman, haya jaque o canceles (clic fuera del tablero).</p>
+                </div>
+                <div style="margin-top:10px;">
+                  <div class="form-label" style="margin-bottom:6px;">Cancelar premove</div>
+                  <div class="seg" id="seg-premove-cancel" data-dev="seg-premove-cancel" role="group" aria-label="Cancelación de premove">
+                    <button data-v="partial">Solo la jugada imposible</button>
+                    <button data-v="all" class="selected">Toda la cola</button>
+                  </div>
+                  <p class="text-info" style="font-size:11px;margin:6px 0 0;">Elige qué pasa si una jugada premeditada deja de ser legal al llegar tu turno (p. ej. la pieza fue capturada): <b>«Solo la jugada imposible»</b> descarta solo esa jugada y sigue con el resto de la cola; <b>«Toda la cola»</b> cancela todas las jugadas pendientes.<br>Siempre se cancela el premove si tu rey queda en jaque o si haces clic fuera del tablero, elijas lo que elijas.</p>
                 </div>
               </div>
               <div class="form-block row" data-dev="settings-coordinates">
