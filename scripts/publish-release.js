@@ -1,15 +1,23 @@
 /*
  * scripts/publish-release.js
  *
- * Publica la release actual en GitHub y deja el repositorio con UNA SOLA
- * version: la actual (la unica publicada; las anteriores se eliminan siempre).
+ * Publica la release actual en GitHub con la política de DOS RANURAS:
+ *   - la ESTABLE (la que tiene las correcciones probadas; su título contiene
+ *     "stable" y existe el tag alias `stable` apuntando a su commit), y
+ *   - la NUEVA (la versión recién publicada, en `latest`).
+ * Nunca se acumulan releases de prueba: todo lo demás se borra siempre.
+ *
+ * PROMOCIÓN: cuando una versión nueva sea la estable eficiente, sustituye la
+ * estable anterior: renombra su título para incluir "(stable)", mueve el tag
+ * `stable` a su commit, y quita "(stable)" del título de la anterior (el
+ * script la borrará en la siguiente publicación).
  *
  * Pasos:
  *   1. Verifica el encoding de todo el repo (npm run verify:encoding).
  *   2. Comprueba que la version es coherente en los 4 sitios donde vive.
  *   3. Crea la release si no existe, o actualiza sus notas y assets.
  *   4. Marca la release como latest.
- *   5. BORRA todas las releases anteriores y todos los tags anteriores.
+ *   5. BORRA todas las releases y tags que no sean la nueva ni la estable.
  *   6. Verifica el resultado contra la API de GitHub.
  *
  * Uso:
@@ -149,13 +157,21 @@ if (DRY_RUN) {
   }
   log('release marcada como latest');
 
-  console.log('\n== 5. Borrado de releases y tags anteriores (política: una sola versión) ==');
-  // El usuario quiere una única release pública: esta. Se borra TODO lo demás.
+  console.log('\n== 5. Borrado de releases y tags anteriores (política: estable + nueva) ==');
+  // Ranuras: la NUEVA (tag actual) y la ESTABLE (título con "stable"). Todo lo demás fuera.
+  function isStableRelease(r) {
+    return !!(r && r.name && r.name.toLowerCase().includes('stable'));
+  }
   const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
-  // Tags que deben sobrevivir: solo el tag de esta version.
-  const keepTags = new Set([tag]);
+  // Tags que deben sobrevivir: el tag de esta version + `stable` + tags de la(s) estable(s).
+  const keepTags = new Set([tag, 'stable']);
   for (const r of rels) {
     if (r.tag_name === tag) continue;
+    if (isStableRelease(r)) {
+      log('conservando estable: ' + r.tag_name);
+      if (r.tag_name) keepTags.add(r.tag_name);
+      continue;
+    }
     gh('api', '-X', 'DELETE', 'repos/' + REPO + '/releases/' + r.id);
     log('release borrada: ' + r.tag_name);
   }
@@ -163,21 +179,30 @@ if (DRY_RUN) {
   for (const t of oldTags) {
     try { deleteTag(t); } catch (e) { /* ya borrado */ }
   }
-  log('tags borrados: ' + oldTags.length + ' (se conserva ' + tag + ' y stable si existe)');
+  log('tags borrados: ' + oldTags.length + ' (se conservan ' + tag + ', stable y la estable si existe)');
 }
 
 // -------------------------------------------------------------- 6. verificacion
+function isStableRelease(r) {
+  return !!(r && r.name && r.name.toLowerCase().includes('stable'));
+}
 console.log('\n== 6. Verificacion final ==');
 const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
-const currentOnly = rels.filter((r) => r.tag_name !== tag);
+const currentCount = rels.filter((r) => r.tag_name === tag).length;
 log('releases en GitHub: ' + rels.length + ' -> ' + rels.map((r) => r.tag_name).join(', '));
-if (currentOnly.length !== 0) {
-  fail('debe quedar exactamente una release (' + tag + '); sobran: ' + currentOnly.map((r) => r.tag_name).join(', '));
+if (currentCount !== 1) {
+  fail('debe haber exactamente una release de version (' + tag + '); hay ' + currentCount);
+}
+const leftover = rels.filter((r) => r.tag_name !== tag && !isStableRelease(r));
+if (leftover.length !== 0) {
+  fail('sobran releases no-estables: ' + leftover.map((r) => r.tag_name).join(', '));
 }
 const tagList = remoteTags();
 log('tags en GitHub: ' + tagList.length + ' -> ' + tagList.join(', '));
 if (!tagList.includes(tag)) fail('falta el tag ' + tag);
-const unexpectedTags = tagList.filter((t) => t !== tag);
+const stableReleaseTags = rels.filter((r) => isStableRelease(r) && r.tag_name).map((r) => r.tag_name);
+const allowedTags = new Set([tag, 'stable', ...stableReleaseTags]);
+const unexpectedTags = tagList.filter((t) => !allowedTags.has(t));
 if (unexpectedTags.length !== 0) {
   fail('tags anteriores sin borrar: ' + unexpectedTags.join(', '));
 }
