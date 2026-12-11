@@ -56,7 +56,6 @@ const CORE = [
   './icono.ico',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
-  './assets/video/vs-ia.webm',
   './assets/img/reloj-frame.webp',
   './assets/img/boton-tablero.webp',
   './assets/img/boton-tablero-2.webp',
