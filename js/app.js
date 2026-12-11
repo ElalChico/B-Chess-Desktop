@@ -804,7 +804,9 @@
         // no llega a los bordes superior/inferior.
         fits = (cardsW + gapC + wrapH + gapC + panelW) <= (wrapW + 2);
       }
-      var need = !fits && !S._panelManualOpen;
+      // En horizontal el panel flota ENCIMA (overlay CSS): nunca encoge el tablero,
+      // así que board-priority solo aplica en vertical (panel debajo).
+      var need = portrait && !fits && !S._panelManualOpen;
       wrap.classList.toggle('board-priority', need);
       var fab = document.getElementById('btn-expand-panel');
       if (fab) {

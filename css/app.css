@@ -8081,6 +8081,35 @@ html.low-power #screen-settings .settings-preview {
   filter: none !important;
 }
 
+/* ===== Rail lateral: botones distribuidos desde arriba (sin hueco) =====
+   El spacer empujaba "Ajustes" al fondo dejando un vacío enorme; ahora todos
+   los botones viven en la zona alta con aire entre ellos. */
+.side-rail { gap: 8px !important; }
+.side-rail .rail-spacer { flex: 0 0 8px !important; min-height: 0 !important; }
+
+/* ===== Panel de partida SUPERPUESTO en horizontal: el tablero nunca se encoge =====
+   Con el historial abierto, el panel flota sobre la derecha en vez de robarle
+   ancho al tablero (que va a todo el alto disponible). En vertical sigue debajo. */
+@media (orientation: landscape) {
+  .game-wrap {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
+    position: absolute;
+    top: 8px; right: 8px; bottom: 8px;
+    left: auto;
+    width: min(300px, 42vw) !important;
+    max-width: 300px !important;
+    min-width: 0 !important;
+    flex-basis: auto !important;
+    max-height: none !important;
+    height: auto !important;
+    z-index: 30;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  }
+}
+
 /* ===== Etiquetas de botones sin corte en paneles estrechos (p. ej. revisión) ===== */
 .game-actions .btn { min-width: 0; }
 .game-actions .btn-label {
