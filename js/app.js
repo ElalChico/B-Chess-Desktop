@@ -726,41 +726,21 @@
       ].join('|');
     } catch (e) { return ''; }
   }
+  // El tamaño del tablero lo manda SIEMPRE el contenedor (CSS con
+  // container queries: min(100cqw, 100cqh)). Antes se fijaba en px desde
+  // JS y eso dejaba huecos arriba/abajo al cambiar de modo u orientación.
+  // Se conserva la función (y el estado) por compatibilidad, pero ya no
+  // escribe width/height inline: solo garantiza que no queden restos.
   function lockBoardSize() {
     try {
-      if (!S.hasBoard) return;
+      S._boardLockPx = 0;
+      S._lockKey = '';
+      S._lockPending = '';
       var frame = document.querySelector('.board-frame');
-      if (!frame) return;
-      var key = boardLayoutKey();
-      if (S._boardLockPx && S._lockKey === key) return;
-      if (S._lockPending === key) return;
-      S._lockPending = key;
-      // Soltar el tamaño viejo al instante (el marco adopta el layout nuevo)
-      // y fijar el nuevo tras dos frames, cuando el layout ya está asentado.
-      if (S._boardLockPx) {
-        S._boardLockPx = 0; S._lockKey = '';
+      if (frame && frame.style.width) {
         frame.style.removeProperty('width');
         frame.style.removeProperty('height');
       }
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          try {
-            if (S._lockPending !== key || S._boardLockPx) return;
-            if (boardLayoutKey() !== key) { S._lockPending = ''; return; }
-            var r2 = frame.getBoundingClientRect();
-            var px = Math.round(Math.min(r2.width, r2.height));
-            if (px < 200) { S._lockPending = ''; return; }
-            S._lockPending = '';
-            S._boardLockPx = px;
-            S._lockKey = key;
-            frame.style.setProperty('width', px + 'px', 'important');
-            frame.style.setProperty('height', px + 'px', 'important');
-            // Con el tamaño nuevo ya fijado, reajustar anchos dependientes
-            // (tarjetas del modo arriba/abajo = ancho del tablero).
-            try { syncGameLayout(); } catch (e) {}
-          } catch (e) {}
-        });
-      });
     } catch (e) {}
   }
   function unlockBoardSize() {
@@ -773,21 +753,110 @@
     } catch (e) {}
   }
 
+  // Prioridad del tablero: el tablero debe tocar los bordes que le tocan
+  // (arriba/abajo en horizontal, izquierda/derecha en vertical). Si el
+  // panel de historial le roba justo la dimensión que necesita, se recoge
+  // solo y queda el asa (.panel-expand-fab) para reabrirlo a mano.
+  function updateBoardPriority() {
+    try {
+      var wrap = document.querySelector('.game-wrap');
+      var main = document.querySelector('.game-main');
+      var panel = document.querySelector('.game-panel');
+      var them = document.getElementById('card-them');
+      var us = document.getElementById('card-us');
+      if (!wrap || !main) return;
+      var inGame = !!(document.querySelector('#screen-game.active'));
+      var portrait = window.matchMedia('(orientation: portrait)').matches;
+      var fullBoard = document.body.classList.contains('full-board');
+      var key = boardLayoutKey();
+      if (S._autoPanelKey !== key) {
+        S._autoPanelKey = key;
+        S._panelManualOpen = false;
+      }
+      if (panel && panel.offsetWidth) S._panelW = panel.offsetWidth;
+      if (panel && panel.offsetHeight) S._panelH = panel.offsetHeight;
+      if (!inGame || fullBoard || wrap.classList.contains('panel-collapsed')) {
+        wrap.classList.remove('board-priority');
+        return;
+      }
+      var mainCs = getComputedStyle(main);
+      var gapC = parseFloat(mainCs.columnGap) || 12;
+      var gapR = parseFloat(mainCs.rowGap) || 4;
+      var wrapW = wrap.clientWidth;
+      var wrapH = wrap.clientHeight;
+      var cardsW = Math.max(them ? them.offsetWidth : 0, us ? us.offsetWidth : 0);
+      var themH = them ? them.offsetHeight : 0;
+      var usH = us ? us.offsetHeight : 0;
+      var panelW = S._panelW || 300;
+      var panelH = S._panelH || Math.min(Math.round(wrapH * 0.3), 280);
+      var fits;
+      var stacked = document.body.classList.contains('clock-stacked');
+      if (portrait) {
+        // Vertical: el panel va debajo; si resta alto, el tablero no llega
+        // a los bordes izquierdo/derecho.
+        fits = (themH + usH + gapR * 2 + 8 + wrapW + panelH) <= (wrapH + 2);
+      } else if (stacked) {
+        // Arriba/abajo: el panel va a la derecha y las barras ocupan todo
+        // el ancho, así que solo hay que comprobar el ancho del tablero.
+        fits = (wrapH + 10 + panelW) <= (wrapW + 2);
+      } else {
+        // Horizontal: el panel va a la derecha; si resta ancho, el tablero
+        // no llega a los bordes superior/inferior.
+        fits = (cardsW + gapC + wrapH + gapC + panelW) <= (wrapW + 2);
+      }
+      var need = !fits && !S._panelManualOpen;
+      wrap.classList.toggle('board-priority', need);
+      var fab = document.getElementById('btn-expand-panel');
+      if (fab) {
+        var collapsed = wrap.classList.contains('panel-collapsed');
+        fab.classList.toggle('hidden', !(collapsed || need));
+      }
+    } catch (e) {}
+  }
+
+  // Observa el hueco real del tablero: si cambia (modo, orientación,
+  // panel, ventana), se reajustan las barras y el panel al instante.
+  function ensureBoardObserver() {
+    try {
+      if (S._boardRO || !window.ResizeObserver) return;
+      var col = document.querySelector('.board-column');
+      if (!col) return;
+      S._boardRO = new ResizeObserver(function () {
+        S._layoutBwApplied = 0;
+        syncGameLayout();
+      });
+      S._boardRO.observe(col);
+    } catch (e) {}
+  }
+
   function syncGameLayout() {
+    ensureBoardObserver();
     // Predeterminado: relojes en columna izquierda (ancho por CSS).
     // Excepción modo clásico (Ajustes: Arriba y abajo): tarjetas a lo ancho del tablero.
-    var fsOnly = document.body.classList.contains('clock-stacked') && !document.body.classList.contains('full-board');
+    var portrait = window.matchMedia('(orientation: portrait)').matches;
+    var fsOnly = document.body.classList.contains('clock-stacked') && !document.body.classList.contains('full-board') && !portrait;
     if (fsOnly) {
       var board = S.hasBoard ? $('#board') : null;
       var bw = board ? Math.round(board.getBoundingClientRect().width) : 0;
-      if (bw && S._layoutBwApplied !== bw) {
+      if (bw && Math.abs((S._layoutBwApplied || 0) - bw) > 1) {
         ['card-us', 'card-them'].forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.style.setProperty('width', bw + 'px', 'important');
         });
         S._layoutBwApplied = bw;
-        // Tras cambiar de layout el ancho del tablero puede asentarse un frame después
-        requestAnimationFrame(function () { syncGameLayout(); });
+        // Una segunda pasada por si el ancho del tablero se asienta un frame
+        // después (no siempre cambia el tamaño del contenedor). Solo una vez
+        // por ancho para no crear un bucle de frames.
+        if (S._layoutBwRetry !== bw) {
+          S._layoutBwRetry = bw;
+          if (!S._layoutRaf) {
+            S._layoutRaf = requestAnimationFrame(function () {
+              S._layoutRaf = 0;
+              S._layoutBwApplied = 0;
+              syncGameLayout();
+            });
+          }
+        }
       }
     } else {
       ['card-us', 'card-them'].forEach(function (id) {
@@ -798,7 +867,9 @@
     }
     var panel = document.getElementById('game-panel');
     if (panel && !document.querySelector('.game-wrap.panel-collapsed')) panel.style.height = '';
-    // Fijar el tamaño del tablero si aún no está bloqueado en esta partida
+    // El tablero manda: si no cabe a lo alto, se recoge el panel.
+    updateBoardPriority();
+    // Limpiar cualquier tamaño en px heredado de versiones anteriores
     lockBoardSize();
   }
   var resizeRaf = 0;
@@ -1206,8 +1277,9 @@
     // Sonido del juego (la música de Multimedia solo suena si el usuario la abre)
     S.settings.sound = !pro;
     if (!pro && !(S.settings.volume > 0)) S.settings.volume = 80;
-    // Jugada asistida
-    S.settings.premove = !pro;
+    // Jugada asistida: el premove está disponible en AMBOS modos
+    // (es una función de juego, no una ayuda visual). Deshacer solo en Principiante.
+    S.settings.premove = true;
     S.settings.allowUndo = !pro;
     saveSettings();
     try { BCHESS_SOUNDS.setEnabled(S.settings.sound); BCHESS_SOUNDS.setVolume(S.settings.volume); } catch (e) {}
@@ -6359,12 +6431,20 @@
     var gameWrap = document.querySelector('.game-wrap');
     function setPanelCollapsed(collapsed) {
       if (gameWrap) gameWrap.classList.toggle('panel-collapsed', collapsed);
+      // Abrir el panel a mano manda sobre el modo automático de prioridad
+      // del tablero hasta que cambie el tamaño/modo (clave de layout).
+      if (gameWrap && !collapsed) {
+        gameWrap.classList.remove('board-priority');
+        S._panelManualOpen = true;
+      }
+      if (gameWrap && collapsed) S._panelManualOpen = false;
       if (collapseBtn) {
         collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         collapseBtn.title = collapsed ? 'Mostrar panel de movimientos' : 'Ocultar panel de movimientos';
       }
       if (expandBtn) expandBtn.classList.toggle('hidden', !collapsed);
       try { localStorage.setItem('bchess-panel-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+      try { scheduleLayoutSync(); } catch (e) {}
     }
     if (collapseBtn) collapseBtn.addEventListener('click', function () {
       var isCollapsed = !!(gameWrap && gameWrap.classList.contains('panel-collapsed'));

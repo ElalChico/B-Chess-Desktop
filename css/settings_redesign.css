@@ -127,7 +127,8 @@
 }
 
 #screen-settings .preview-theme-column,
-#screen-settings .preview-piece-section {
+#screen-settings .preview-piece-section,
+#screen-settings .preview-combined-section {
   flex: 0 1 auto;
   width: 100%;
   max-width: none;
@@ -139,7 +140,16 @@
   overflow-x: hidden;
 }
 #screen-settings .preview-theme-column { grid-column: 2; grid-row: 2; }
+#screen-settings .preview-combined-section { grid-column: 2; grid-row: 2; }
 #screen-settings .preview-piece-section { grid-column: 2; grid-row: 3; margin-top: 12px; }
+
+/* Divider entre tema y piezas en vista previa */
+.preview-divider {
+  height: 1px;
+  background: var(--settings-border);
+  margin: 12px 0;
+  border-radius: 1px;
+}
 
 #screen-settings .settings-disclosure {
   width: 100%;

@@ -97,7 +97,7 @@
               <button id="btn-onboarding-pro" class="onboarding-opt onboarding-pro" type="button" data-dev="btn-onboarding-pro">
                 <img class="onboarding-badge" src="assets/img/modes/modo-profesional.webp" alt="" draggable="false">
                 <span class="onboarding-opt-title">Profesional</span>
-                <span class="onboarding-opt-desc">Todo apagado por defecto: sin coordenadas, sin ayudas visuales, sin sonido del juego (ni música automática), sin premove ni deshacer. Tablero limpio.</span>
+                <span class="onboarding-opt-desc">Todo apagado por defecto: sin coordenadas, sin ayudas visuales, sin sonido del juego (ni música automática) y sin deshacer. El premove sigue activo. Tablero limpio.</span>
                 <span class="onboarding-opt-cta">Empezar sin ayudas</span>
               </button>
             </div>
@@ -587,18 +587,17 @@
               <div class="preview-label">Vista previa</div>
               <div class="preview-main">
                 <div id="preview-board" class="preview-board"></div>
-                <div class="preview-theme-column">
+                <div class="preview-combined-section">
                   <details class="settings-disclosure" open>
                     <summary>Tema del tablero</summary>
                     <div id="board-theme-grid" class="theme-grid preview-theme-grid"></div>
                   </details>
+                  <div class="preview-divider" aria-hidden="true"></div>
+                  <details class="settings-disclosure settings-piece-disclosure" open>
+                    <summary>Conjunto de piezas</summary>
+                    <div id="piece-set-grid" class="piece-grid"></div>
+                  </details>
                 </div>
-              </div>
-              <div class="preview-piece-section">
-                <details class="settings-disclosure settings-piece-disclosure" open>
-                  <summary>Conjunto de piezas</summary>
-                  <div id="piece-set-grid" class="piece-grid"></div>
-                </details>
               </div>
             </div>
             <div class="settings-controls">
@@ -1194,7 +1193,7 @@
                 <button id="btn-offer-draw" class="btn btn-small" data-dev="btn-offer-draw"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a8 8 0 0 0-11.31 0L2 12"/><path d="m21 13 1-1"/><path d="M3 11l9 9"/></svg>Tablas</button>
                 <button id="btn-undo-move" class="btn btn-small hidden" data-dev="btn-undo-move" title="Deshacer tu última jugada (vs IA)"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H5v4M5 11a8 8 0 1 0 2.3-5.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Deshacer</button>
                 <button id="btn-save-live" class="btn btn-small" data-dev="btn-save-live" title="Guardar la partida en curso en el historial"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="btn-label">Guardar</span></button>
-                <button id="btn-ai-pause-note" class="btn btn-small btn-ghost hidden" data-dev="btn-ai-pause-note" title="Pausa el reloj y la IA para tomar notas por jugada (solo contra Stockfish)"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="btn-label">Pausar y notas</span></button>
+                <button id="btn-ai-pause-note" class="btn btn-small btn-ghost hidden" data-dev="btn-ai-pause-note" title="Pausa el reloj y la IA para tomar notas por jugada (solo contra Stockfish)"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h4v16h-4V4zm6 0h4v16h-4V4zM4 8h16v2H4V8zm0 8h16v2H4v-2z" fill="currentColor"/></svg><span class="btn-label">Pausar y notas</span></button>
                 <button id="btn-resign" class="btn btn-small btn-danger" data-dev="btn-resign"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Rendirse</button>
                 <button id="btn-new-game" class="btn btn-small" data-dev="btn-new-game"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Nueva</button>
                 <button id="btn-explore" class="btn btn-small btn-ghost" data-dev="btn-explore" title="Mueve piezas de ambos lados respetando legalidad (no afecta la partida)"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="btn-label explore-label">Explorar</span></button>

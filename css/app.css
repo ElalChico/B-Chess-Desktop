@@ -344,6 +344,13 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 #screens::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 .screen { display: none; width: 100%; max-width: 100%; margin: 0 auto; min-width: 0; }
 .screen.active { display: block; height: 100%; overflow-y: auto; overflow-x: hidden; }
+/* Sin barras de desplazamiento visibles: en la app nunca debe aparecer una
+   barra vertical ni horizontal. El contenido sigue siendo desplazable con
+   rueda o gesto táctil, simplemente no se dibuja la barra. */
+.screen.active { scrollbar-width: none; -ms-overflow-style: none; }
+.screen.active::-webkit-scrollbar { width: 0; height: 0; display: none; }
+#screens { scrollbar-width: none; -ms-overflow-style: none; }
+#screens::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .screen-title { font-size: 19px; font-weight: 700; letter-spacing: 0.3px; margin-bottom: 14px; }
 .muted { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .accent { color: var(--accent); }
@@ -1086,9 +1093,9 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   max-height: 100%;
   background: #0a0a0b; border: 1px solid var(--line-2); border-radius: 6px; padding: 5px;
 }
-#screen-game.active { margin: 0 auto; padding: 4px 8px 6px; height: 100%; max-width: 100%; overflow: hidden; }
+#screen-game.active { margin: 0 auto; padding: 0 8px; height: 100%; max-width: 100%; overflow: hidden; }
 @media (max-width: 560px) {
-  #screen-game.active { padding: 4px 6px 6px; height: 100%; }
+  #screen-game.active { padding: 0 6px; height: 100%; }
   .game-main { width: min(100%, calc(100dvh - 128px)); gap: 4px; }
 }
 
@@ -1509,6 +1516,9 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
   display: flex; align-items: center; justify-content: center;
   margin: 4px auto;
   transition: none !important;
+  /* Completamente estático, sin animaciones de navegación */
+  will-change: auto;
+  backface-visibility: hidden;
 }
 .side-rail svg {
   width: 22px; height: 22px; flex: 0 0 auto;
@@ -1550,6 +1560,27 @@ body:has(#screen-stats.active) .side-rail {
   transition: none !important;
 }
 
+/* Onboarding: rail oculto completamente */
+body:has(#screen-onboarding.active) .side-rail {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+}
+
+body:has(#screen-onboarding.active) #screens {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+body:has(#screen-onboarding.active) .onboarding-screen {
+  width: 100%;
+  max-width: 100%;
+  padding: 24px 16px;
+}
+
 /* Modos intencionales donde sí se oculta (pantalla completa + tablero completo) */
 body.fullscreen .side-rail { display: flex !important; }
 /* :has() aporta un ID a la especificidad: debe repetirse aquí para ganar (el rail tapaba relojes y perfiles) */
@@ -1579,6 +1610,9 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   position: relative; width: 46px; height: 46px; border-radius: 12px; border: 1px solid transparent;
   background: transparent; color: var(--muted); cursor: pointer;
   display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s, border-color .15s;
+  /* Eliminar cualquier estilo de navegación por defecto del navegador */
+  -webkit-appearance: none; appearance: none;
+  outline: none; box-shadow: none;
 }
 .rail-btn:hover { background: var(--panel-2); color: var(--text); }
 .rail-btn.active {
@@ -2595,13 +2629,14 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .btn-end-close:hover { border-color: var(--ok); background: rgba(111,174,143,.1); }
 
 /* ===== Fullscreen mode: hide top-bar ===== */
-/* Ocultar barra superior durante la partida */
+/* Ocultar barra superior durante la partida y onboarding */
 body:has(#screen-game.active) #top-bar { display: none; }
+body:has(#screen-onboarding.active) #top-bar { display: none; }
 body.fullscreen .side-rail { display: flex !important; }
 
 body.fullscreen #top-bar { display: none; }
 body.fullscreen #screens { padding: 0; margin-left: 60px; }
-body.fullscreen #screen-game.active { margin: 0 auto; padding: 6px; height: 100%; }
+body.fullscreen #screen-game.active { margin: 0 auto; padding: 0 2px; height: 100%; }
 body.fullscreen .game-wrap { height: 100%; gap: 8px; }
 body.fullscreen .game-main { width: min(100%, calc(100dvh - 148px)); justify-content: center; }
 body.fullscreen .board-frame { /* hereda height:100% + aspect-ratio ? cuadrado perfecto */ }
@@ -2636,6 +2671,11 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 /* ===== Panel colapsable (movimientos) ===== */
 .game-wrap.panel-collapsed { grid-template-columns: minmax(0, 1fr) !important; }
 .game-wrap.panel-collapsed .game-panel { display: none !important; }
+/* Prioridad del tablero: en ventanas donde el panel impediría que el
+   tablero llegue arriba y abajo, el panel se recoge solo. El asa
+   (.panel-expand-fab) permite reabrirlo. */
+.game-wrap.board-priority { grid-template-columns: minmax(0, 1fr) !important; }
+.game-wrap.board-priority .game-panel { display: none !important; }
 .panel-expand-fab {
   position: absolute; z-index: 40; right: 0; top: 50%; transform: translateY(-50%);
   display: flex; align-items: center; justify-content: center;
@@ -3017,7 +3057,7 @@ body.fullscreen.full-board .game-main {
   grid-template-rows: auto 1fr auto;
   gap: 14px;
   height: 100%;
-  padding: 14px 18px;
+  padding: 0;
   align-items: center; /* center vertically so clocks don't stretch rows */
   justify-content: center;
 }
@@ -5031,8 +5071,9 @@ html.low-power .board-frame { box-shadow: none !important; }
 /* --- Acciones de partida con iconos --- */
 .btn-ico { width: 14px; height: 14px; flex: 0 0 auto; }
 
-/* --- Evitar el salto de tamaño al cambiar de pestaña (gutter del scrollbar) --- */
-.screen.active { scrollbar-gutter: stable; }
+/* --- Sin hueco de scrollbar: las barras están ocultas, así que no hay
+       salto de tamaño entre pestañas ni franja vacía a la derecha. --- */
+.screen.active { scrollbar-gutter: auto; }
 
 /* ===== v2.3.0: transmisión como pantalla normal desde el rail ===== */
 #screen-broadcast.active { height: 100%; overflow-y: auto; padding: 24px clamp(18px, 3vw, 38px) 34px; box-sizing: border-box; }
@@ -6986,7 +7027,11 @@ body.fullscreen.full-board .board-frame { padding: 2px; }
 @media (pointer: coarse) and (orientation: portrait) {
   body.fullscreen .game-panel { display: none !important; }
   body.fullscreen .board-column { padding: 0; margin: 0; }
-  body.fullscreen .board-frame { margin: 0 !important; width: 100%; height: 100%; }
+  body.fullscreen .board-frame {
+    margin: 0 !important;
+    width: min(100cqw, 100cqh) !important;
+    height: min(100cqw, 100cqh) !important;
+  }
 }
 
 /* ===== Modal final: gradiente por resultado (oscuro y sobrio) ===== */
@@ -7355,11 +7400,12 @@ body.feat-off-chat #game-chat-widget { display: none !important; }
 .store-addon-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
 
 /* ===== Presentación inicial (primera vez): Principiante / Profesional ===== */
-.onboarding-screen { align-items: center; justify-content: center; }
+.onboarding-screen { align-items: center; justify-content: center; padding: 16px; }
 .onboarding-card {
-  width: min(92vw, 760px); margin: 0 auto; padding: 26px 22px 20px;
-  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 18px;
+  width: min(96vw, 900px); margin: 0 auto; padding: 32px 28px 24px;
+  background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 20px;
   text-align: center; box-sizing: border-box;
+  box-shadow: 0 20px 60px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.03);
 }
 .onboarding-logo { width: 132px; height: 132px; object-fit: contain; margin: 0 auto 8px; display: block; }
 .onboarding-title { margin: 0 0 6px; font-size: 24px; font-weight: 900; letter-spacing: .5px; }
@@ -7556,7 +7602,7 @@ body.fullscreen.full-board .game-main {
   grid-template-columns: 150px minmax(0, 1fr) !important;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
   column-gap: 12px !important; row-gap: 10px !important;
-  padding: 10px 14px !important;
+  padding: 0 !important;
 }
 body.fullscreen.full-board .player-bar#card-them {
   position: relative !important; left: auto !important; top: auto !important; bottom: auto !important;
@@ -7618,15 +7664,18 @@ body:has(#screen-game.active) .board-column { touch-action: none; }
 /* ===== Insignias de presentación: grandes y sin descarga con clic derecho ===== */
 .onboarding-badge { width: 150px; height: 150px; -webkit-touch-callout: none; user-select: none; }
 
-/* ===== Relojes SIEMPRE a la izquierda del tablero (rival arriba, yo abajo) =====
-   Nunca debajo del tablero ni encima de las casillas: columna propia.
-   El tablero llega arriba/abajo en horizontal y a derecha/izquierda en vertical. */
+/* ===== Layout de partida: el TABLERO manda =====
+   Horizontal: perfiles en columna a la izquierda (rival arriba, yo abajo);
+   el tablero llega al borde superior e inferior de la ventana.
+   Vertical: perfiles en barras horizontales arriba/abajo; el tablero
+   llega a los bordes izquierdo y derecho. */
 #screen-game.active .game-main {
   display: grid !important;
   grid-template-columns: 132px minmax(0, 1fr) !important;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) !important;
   column-gap: 12px !important; row-gap: 10px !important;
   width: 100% !important; height: 100% !important;
+  overflow: hidden !important;
 }
 #screen-game.active #card-them {
   grid-column: 1 !important; grid-row: 1 !important; order: initial !important;
@@ -7652,11 +7701,31 @@ body:has(#screen-game.active) .board-column { touch-action: none; }
 #screen-game.active .player-bar .player-info { text-align: center !important; }
 #screen-game.active .player-bar .player-name-line { justify-content: center !important; }
 #screen-game.active .player-bar .clock { width: auto !important; min-width: 0 !important; font-size: 22px !important; padding: 6px 12px 6px 26px !important; }
+
+/* Vertical (tablet o ventana alta): perfiles en barras arriba/abajo y
+   tablero a todo el ancho, tocando los bordes izquierdo y derecho. */
 @media (orientation: portrait) {
-  #screen-game.active .game-main { grid-template-columns: 96px minmax(0, 1fr) !important; }
-  #screen-game.active #card-them, #screen-game.active #card-us { width: 96px !important; max-width: 96px !important; padding: 8px 4px !important; }
-  #screen-game.active .player-bar .avatar { width: 34px; height: 34px; }
-  #screen-game.active .player-bar .clock { font-size: 16px !important; padding: 5px 8px 5px 20px !important; }
+  #screen-game.active .game-main {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+    column-gap: 0 !important; row-gap: 4px !important;
+  }
+  #screen-game.active #card-them,
+  #screen-game.active #card-us {
+    grid-column: 1 !important;
+    width: 100% !important; max-width: none !important;
+    flex-direction: row !important; align-items: center !important;
+    text-align: left !important; gap: 8px !important;
+    padding: 5px 8px !important;
+  }
+  #screen-game.active #card-them { grid-row: 1 !important; align-self: stretch !important; }
+  #screen-game.active #card-us { grid-row: 3 !important; align-self: stretch !important; }
+  #screen-game.active .board-column { grid-column: 1 !important; grid-row: 2 !important; }
+  #screen-game.active .player-bar .avatar { width: 34px !important; height: 34px !important; }
+  #screen-game.active .player-bar .player-info { text-align: left !important; }
+  #screen-game.active .player-bar .player-name-line { justify-content: flex-start !important; }
+  #screen-game.active .player-bar .clock-stack { margin-left: auto !important; align-items: flex-end !important; }
+  #screen-game.active .player-bar .clock { font-size: 17px !important; padding: 5px 9px 5px 22px !important; }
 }
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
   #screen-game.active .game-main { grid-template-columns: 124px minmax(0, 1fr) !important; }
@@ -7708,7 +7777,7 @@ body:has(#screen-game.active) .board-column { touch-action: none; }
 body.clock-stacked:not(.full-board) #screen-game.active .game-main {
   display: flex !important; flex-direction: column !important;
   align-items: center !important; justify-content: space-between !important;
-  gap: 6px !important; width: 100% !important;
+  gap: 2px !important; width: 100% !important;
 }
 body.clock-stacked:not(.full-board) #screen-game.active #card-them,
 body.clock-stacked:not(.full-board) #screen-game.active #card-us {
@@ -7725,8 +7794,27 @@ body.clock-stacked:not(.full-board) #screen-game.active #card-us { order: 2 !imp
 body.clock-stacked:not(.full-board) #screen-game.active .board-column {
   grid-column: auto !important; grid-row: auto !important; order: 1 !important;
   flex: 1 1 auto !important; width: 100% !important; height: auto !important;
+  min-height: 0 !important; /* Permite que el flex hijo ocupe todo el espacio */
+  display: flex !important; justify-content: center !important; align-items: center !important;
+}
+body.clock-stacked:not(.full-board) #screen-game.active .board-column .board-frame {
+  /* Cuadrado perfecto dentro del hueco entre las dos barras: nunca estirado */
+  width: min(100cqw, 100cqh) !important;
+  height: min(100cqw, 100cqh) !important;
+  max-width: 100% !important; max-height: 100% !important;
 }
 body.clock-stacked:not(.full-board) #screen-game.active .player-bar .player-info { text-align: left !important; }
+
+/* Ajuste del panel de historial en modo reloj arriba/abajo */
+body.clock-stacked:not(.full-board) #screen-game.active .game-panel {
+  width: 260px !important;
+  min-width: 260px !important;
+  max-width: 260px !important;
+  flex-basis: 260px !important;
+}
+body.clock-stacked:not(.full-board) #screen-game.active .game-wrap {
+  grid-template-columns: minmax(0, 1fr) 260px !important;
+}
 
 /* ===== Terminal de la Tienda: fondo negro puro y fuentes fuertes ===== */
 .store-terminal { background: #000000 !important; border-color: #00ca02 !important; }
@@ -7768,7 +7856,7 @@ body.clock-stacked:not(.full-board) #screen-game.active .player-bar .player-info
 #screen-game .player-bar .avatar {
   display: flex !important;
   flex: 0 0 auto;
-  width: 44px; height: 44px;
+  width: 40px; height: 40px;
   border-radius: 50%;
   background-size: cover; background-position: center;
   overflow: hidden;
@@ -7800,33 +7888,47 @@ body.clock-stacked:not(.full-board) #screen-game.active .player-bar .player-info
    foto izquierda, nombre a continuación, reloj pegado al borde derecho. */
 body.clock-stacked:not(.full-board) #screen-game .player-bar,
 body:not(.clock-stacked):not(.full-board) #screen-game.portrait-stack .player-bar { flex-direction: row; }
-body.clock-stacked:not(.full-board) #screen-game .player-bar .avatar { width: 40px; height: 40px; }
+body.clock-stacked:not(.full-board) #screen-game .player-bar .avatar { width: 36px; height: 36px; }
 body.clock-stacked:not(.full-board) #screen-game .player-bar .clock-stack { margin-left: auto; }
 /* Columnas laterales (normal, pantalla completa y tablero completo):
-   composición vertical centrada foto → nombre → reloj, columna un poco
-   más ancha para que el nombre y el reloj respiren. */
-#screen-game.active .game-main { grid-template-columns: 148px minmax(0, 1fr) !important; }
-#screen-game.active #card-them, #screen-game.active #card-us { width: 148px !important; max-width: 148px !important; }
-body.fullscreen.full-board #screen-game.active .game-main { grid-template-columns: 158px minmax(0, 1fr) !important; }
-body.fullscreen.full-board #screen-game.active #card-them,
-body.fullscreen.full-board #screen-game.active #card-us { width: 158px !important; max-width: 158px !important; }
-#screen-game .player-bar { flex-direction: column; justify-content: center; gap: 6px; text-align: center; }
+   composición vertical centrada foto → nombre → reloj. SOLO en horizontal:
+   en vertical las barras van arriba/abajo y el tablero ocupa todo el ancho. */
+@media (orientation: landscape) {
+  #screen-game.active .game-main { grid-template-columns: 136px minmax(0, 1fr) !important; }
+  #screen-game.active #card-them, #screen-game.active #card-us { width: 136px !important; max-width: 136px !important; }
+  /* Tablero completo: sin relleno de pantalla para que el tablero toque
+     el borde superior e inferior de la ventana. */
+  body.fullscreen.full-board #screen-game.active { padding: 0 !important; }
+  body.fullscreen.full-board #screen-game.active .game-main { grid-template-columns: 146px minmax(0, 1fr) !important; }
+  body.fullscreen.full-board #screen-game.active #card-them,
+  body.fullscreen.full-board #screen-game.active #card-us { width: 146px !important; max-width: 146px !important; }
+  #screen-game .player-bar { flex-direction: column; justify-content: center; gap: 6px; text-align: center; }
+  #screen-game.active .player-bar .avatar { width: 44px !important; height: 44px !important; }
+  #screen-game .player-bar .player-info { text-align: center; }
+  #screen-game .player-bar .player-name-line { justify-content: center; }
+  #screen-game .player-bar .clock-stack { margin-left: 0; align-items: center; }
+  #screen-game .player-bar .clock { margin-inline: auto; min-width: 96px !important; }
+}
 body.clock-stacked:not(.full-board) #screen-game .player-bar { flex-direction: row; text-align: left; }
-#screen-game.active .player-bar .avatar { width: 48px !important; height: 48px !important; }
-body.clock-stacked:not(.full-board) #screen-game.active .player-bar .avatar { width: 38px !important; height: 38px !important; }
-#screen-game .player-bar .player-info { text-align: center; }
+body.clock-stacked:not(.full-board) #screen-game.active .player-bar .avatar { width: 34px !important; height: 34px !important; }
 body.clock-stacked:not(.full-board) #screen-game .player-bar .player-info { text-align: left !important; }
-#screen-game .player-bar .player-name-line { justify-content: center; }
 body.clock-stacked:not(.full-board) #screen-game .player-bar .player-name-line { justify-content: flex-start !important; }
-#screen-game .player-bar .clock-stack { margin-left: 0; align-items: center; }
 body.clock-stacked:not(.full-board) #screen-game .player-bar .clock-stack { margin-left: auto !important; margin-right: 0; align-items: flex-end; }
-#screen-game .player-bar .clock { margin-inline: auto; min-width: 96px !important; }
 body.clock-stacked:not(.full-board) #screen-game .player-bar .clock { margin-left: auto; margin-right: 0; min-width: 104px !important; }
+/* Vertical: barras arriba/abajo con foto + nombre + reloj a la derecha */
+@media (orientation: portrait) {
+  #screen-game .player-bar { flex-direction: row; justify-content: flex-start; gap: 8px; text-align: left; }
+  #screen-game .player-bar .avatar { width: 34px !important; height: 34px !important; }
+  #screen-game .player-bar .player-info { text-align: left !important; }
+  #screen-game .player-bar .player-name-line { justify-content: flex-start !important; }
+  #screen-game .player-bar .clock-stack { margin-left: auto !important; margin-right: 0; align-items: flex-end !important; }
+  #screen-game .player-bar .clock { margin-inline: 0 0 !important; min-width: 0 !important; }
+}
 /* Pantallas estrechas: la foto NO desaparece; se compacta todo. */
 @media (max-width: 560px) {
-  #screen-game .player-bar .avatar { display: flex !important; width: 36px !important; height: 36px !important; }
+  #screen-game .player-bar .avatar { display: flex !important; width: 34px !important; height: 34px !important; }
   #screen-game .player-bar .player-name { font-size: 14px; }
-  #screen-game .player-bar .clock { min-width: 74px !important; font-size: 16px; }
+  #screen-game .player-bar .clock { min-width: 70px !important; font-size: 15px; }
 }
 
 /* ===== Relojes: MISMO verde cuando está activo (ambos lados) y ROJO al agotarse =====
@@ -7878,8 +7980,31 @@ body.clock-stacked:not(.full-board) #screen-game .player-bar .clock { margin-lef
    tarjeta, no centrado. */
 body.clock-stacked:not(.full-board) #screen-game.active #card-them,
 body.clock-stacked:not(.full-board) #screen-game.active #card-us { padding-right: 6px !important; }
-body:not(.clock-stacked) #screen-game .player-bar .clock-stack {
-  align-self: flex-end;
-  margin-right: 2px;
+@media (orientation: landscape) {
+  body:not(.clock-stacked) #screen-game .player-bar .clock-stack {
+    align-self: flex-end;
+    margin-right: 2px;
+  }
+  body:not(.clock-stacked) #screen-game .player-bar .clock { margin-inline: 0 !important; }
 }
-body:not(.clock-stacked) #screen-game .player-bar .clock { margin-inline: 0 !important; }
+
+/* ===== Vertical: el historial va DEBAJO del tablero (nunca le roba ancho) ===== */
+@media (orientation: portrait) {
+  #screen-game.active .game-wrap,
+  body.clock-stacked:not(.full-board) #screen-game.active .game-wrap,
+  body:has(#screen-game.active) .game-wrap {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    column-gap: 0 !important;
+    row-gap: 6px !important;
+  }
+  #screen-game.active .game-panel,
+  body.clock-stacked:not(.full-board) #screen-game.active .game-panel {
+    order: 3 !important;
+    width: 100% !important; min-width: 0 !important; max-width: none !important;
+    flex-basis: auto !important;
+    height: auto !important;
+    max-height: min(30vh, 280px) !important;
+    margin: 0 !important;
+  }
+}
