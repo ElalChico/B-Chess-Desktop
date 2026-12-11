@@ -108,9 +108,6 @@
         <section id="screen-setup" class="screen" data-dev="screen-setup">
           <div class="setup-hero">
             <div class="setup-engine-media">
-              <video class="setup-engine-video" autoplay muted loop playsinline preload="metadata" poster="assets/img/stockfish.png" data-dev="setup-engine-video" aria-label="Stockfish animado">
-                <source src="assets/video/vs-ia.webm" type="video/webm">
-              </video>
               <img class="setup-engine-image" src="assets/img/stockfish.png" alt="Stockfish">
             </div>
             <div class="setup-hero-copy">
@@ -668,6 +665,13 @@
               <div class="form-block row" data-dev="settings-coordinates">
                 <label class="form-label">Coordenadas del tablero</label>
                 <button id="toggle-coordinates" class="toggle on" role="switch" aria-checked="true"></button>
+              </div>
+              <div class="form-block" data-dev="settings-fast-mode">
+                <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                  <label class="form-label">Modo rápido (rendimiento)</label>
+                  <button id="toggle-fast-mode" class="toggle" role="switch" aria-checked="false"></button>
+                </div>
+                <p class="text-info" style="font-size:11px;margin:6px 0 0;">Estilo ligero para las pantallas de vs IA y Ajustes: sin difuminados, sombras pesadas ni animaciones. La app va más fluida y gasta menos. En equipos modestos (≤2 núcleos) se activa solo.</p>
               </div>
                             <div class="form-block row" data-dev="settings-clock-style">
                 <label class="form-label">Estilo de reloj</label>

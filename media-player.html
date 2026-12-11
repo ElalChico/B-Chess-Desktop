@@ -105,6 +105,9 @@
               frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
               frame.setAttribute('allowfullscreen', '');
               frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+              // Calidad mínima: arranque casi inmediato y mucha menos CPU/ancho
+              // (evita congelaciones en tablets/dispositivos modestos).
+              try { event.target.setPlaybackQuality('small'); } catch (e) {}
               playerReady = true;
               send('ready');
               pendingCommands.splice(0).forEach(runCommand);
@@ -112,6 +115,9 @@
               setInterval(report, 500);
             },
             onStateChange: function (event) {
+              if (event.data === 1) {
+                try { player.setPlaybackQuality('small'); } catch (e) {}
+              }
               send('state', { state: event.data });
               report();
             },

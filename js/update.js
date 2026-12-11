@@ -189,7 +189,7 @@ window.BCHESS_UPDATE = (function () {
 
   // Versión del Service Worker publicada (debe coincidir con service-worker.js).
   // Sirve para detectar en la tablet/APK (sin SW) que hay una web más nueva.
-  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.5-2026-12-11-a';
+  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.5-2026-12-11-b';
   var REMOTE_WEB_URL = 'https://elalchico.github.io/B-Chess-Desktop/';
 
   function registerSW() {

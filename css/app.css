@@ -5580,6 +5580,16 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-yt-empty { padding: 16px 14px; border: 1px dashed rgba(207,166,79,.5); border-radius: 14px; text-align: center; color: #cfc8b8; background: rgba(207,166,79,.05); font-size: 12px; }
 .media-yt-frame { display: block; width: 100% !important; height: auto !important; min-height: 220px; aspect-ratio: 16 / 9; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; background: #000; box-shadow: 0 16px 40px rgba(0,0,0,.55); }
 .media-yt-frame.hidden { display: none !important; }
+/* Audio-only: el reproductor sigue renderizando pero invisible y sin ocupar espacio.
+   Sin display:none a propósito: algunos navegadores pausan el audio de iframes ocultos.
+   La calidad se fuerza a la mínima (small) desde JS para reducir CPU/ancho. */
+.media-yt-frame.is-audio-only {
+  position: absolute !important;
+  width: 2px !important; height: 2px !important;
+  min-height: 0 !important;
+  opacity: 0; pointer-events: none;
+  border: 0 !important; box-shadow: none !important;
+}
 .media-player-card { position: relative; }
 .media-cover-img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
@@ -7521,7 +7531,7 @@ body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
   position: relative; flex: 0 0 auto; width: 232px; aspect-ratio: 16/9;
   border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: #0b0d10;
 }
-.setup-engine-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+
 #screen-setup .setup-engine-media .setup-engine-image {
   position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px;
   object-fit: contain; opacity: .95; border-radius: 6px;
@@ -8044,6 +8054,39 @@ body.clock-stacked:not(.full-board) #screen-game.active #card-us { padding-right
   max-height: 54px;
 }
 .side-rail .rail-spacer { flex: 1 1 0; min-height: 0; }
+
+/* ===== Modo rápido (low-power): estilo ligero para vs IA y Ajustes =====
+   Sin difuminados (backdrop-filter), sombras grandes ni animaciones decorativas en
+   esas dos pantallas: repainta mucho más barato y la app se siente fluida en
+   tablets y equipos modestos. Se activa con el toggle "Modo rápido" o solo (≤2 núcleos). */
+html.low-power #screen-setup *,
+html.low-power #screen-settings * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+html.low-power #screen-setup .setup-card,
+html.low-power #screen-setup .setup-progressive-hero,
+html.low-power #screen-setup .seg,
+html.low-power #screen-settings .form-block,
+html.low-power #screen-settings .settings-preview,
+html.low-power #screen-settings .update-card {
+  box-shadow: none !important;
+}
+html.low-power #screen-setup .setup-engine-media,
+html.low-power #screen-settings .settings-preview {
+  filter: none !important;
+}
+
+/* ===== Etiquetas de botones sin corte en paneles estrechos (p. ej. revisión) ===== */
+.game-actions .btn { min-width: 0; }
+.game-actions .btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ===== FIX: avatares preset B-Chess SIN marco redondo =====
    El marco circular solo aplica a fotos cargadas por el usuario (has-photo sin avatar-preset). */

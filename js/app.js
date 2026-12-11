@@ -113,7 +113,7 @@
       name: 'Jugador', pieceSet: 'cburnett', boardTheme: 'dark',
       sound: true, volume: 80, engine: 'stockfish', difficulty: 5, soundPack: 'gm', aiSpeed: 'normal', aiWinStreak: 0,
     engineSource: 'local', engineDepth: 18,
-      premoveStyle: 'full', premoveCancel: 'all', aiProgressEnabled: true,
+      premoveStyle: 'full', premoveCancel: 'all', fastMode: false, aiProgressEnabled: true,
       colorAI: 'r', clockAI: '600+0', colorOnline: 'r', clockOnline: '300+0',
       settingsVersion: 5, homeProfileSummary: true, historyCollapsed: false,
       premove: true,
@@ -5448,6 +5448,14 @@
       premoveToggle.setAttribute('aria-checked', on ? 'true' : 'false');
     }
 
+    var fastToggle = $('#toggle-fast-mode');
+    if (fastToggle) {
+      var fastOn = !!(S.settings.fastMode || S.settings.lowPower);
+      fastToggle.textContent = fastOn ? 'ON' : 'OFF';
+      fastToggle.classList.toggle('on', fastOn);
+      fastToggle.setAttribute('aria-checked', fastOn ? 'true' : 'false');
+    }
+
     var coordsToggle = $('#toggle-coordinates');
     if (coordsToggle) {
       var on = S.settings.showCoordinates !== false;
@@ -7498,6 +7506,14 @@
       S.settings.premove = (S.settings.premove === false);
       saveSettings(); renderSettingsUI(); renderBoard();
     });
+    var fastToggleBtn = $('#toggle-fast-mode');
+    if (fastToggleBtn) fastToggleBtn.addEventListener('click', function () {
+      S.settings.fastMode = !S.settings.fastMode;
+      // En equipos modestos el modo rápido se mantiene activo aunque el usuario lo apague.
+      S.settings.lowPower = S.settings.fastMode || (navigator.hardwareConcurrency || 4) <= 2;
+      document.documentElement.classList.toggle('low-power', S.settings.lowPower);
+      saveSettings(); renderSettingsUI(); renderBoard();
+    });
     var coordsToggle = $('#toggle-coordinates');
     if (coordsToggle) coordsToggle.addEventListener('click', function () {
       S.settings.showCoordinates = (S.settings.showCoordinates === false);
@@ -9115,10 +9131,13 @@
     }
 
   function init() {
-    // Equipos modestos (Atom, 2 núcleos): menos efectos costosos para mantener fluidez
+    // Modo rápido (low-power): pantallas vs IA y Ajustes sin efectos costosos para
+    // mantener fluidez. Se activa solo en equipos modestos (≤2 núcleos) o si el
+    // usuario lo marca en Ajustes ("Modo rápido").
     try {
       var cores = navigator.hardwareConcurrency || 4;
-      if (cores <= 2) {
+      var autoFast = cores <= 2;
+      if (autoFast || S.settings.fastMode) {
         document.documentElement.classList.add('low-power');
         S.settings.lowPower = true;
       }
@@ -9602,7 +9621,7 @@
         if (!iframe || iframe.tagName !== 'IFRAME') {
           var replacement = document.createElement('iframe');
           replacement.id = 'media-mix-frame';
-          replacement.className = 'media-yt-frame';
+          replacement.className = 'media-yt-frame is-audio-only'; // audio sin vídeo visible
           replacement.setAttribute('aria-label', 'Reproductor de YouTube');
           if (iframe && iframe.parentNode) iframe.parentNode.replaceChild(replacement, iframe);
           iframe = replacement;
@@ -9722,13 +9741,16 @@
                       playerFrame.id = 'media-mix-frame';
                       playerFrame.classList.add('media-yt-frame');
                       playerFrame.classList.toggle('hidden', !(mode === 'mix' && mixPlaying));
-                      playerFrame.classList.remove('is-audio-only');
+                      // Audio-only por defecto: el vídeo no se ve jamás (como apps de música).
+                      playerFrame.classList.add('is-audio-only');
                       playerFrame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
                       playerFrame.setAttribute('allowfullscreen', '');
                       playerFrame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
                     }
                     var vol = $('media-volume');
                     if (vol) e.target.setVolume(Math.max(0, Math.min(100, parseInt(vol.value, 10) || 0)));
+                    // Calidad mínima: much menos CPU/ancho, arranque casi inmediato (menos congelaciones).
+                    try { if (typeof e.target.setPlaybackQuality === 'function') e.target.setPlaybackQuality('small'); } catch (errQ) {}
                     resolve(e.target);
                   },
                   onStateChange: handleYTStateChange,
@@ -9762,6 +9784,8 @@
       var state = e.data;
       mixLog('debug', 'YT state: ' + state);
       if (state === 1) {
+        // La calidad se reinicia por pista: volver a forzar la mínima (menos CPU/ancho).
+        try { if (e.target && typeof e.target.setPlaybackQuality === 'function') e.target.setPlaybackQuality('small'); } catch (errQ) {}
         stopMixWatchdog();
         if (Date.now() - mixLastErrorAt > 10000) mixErrorStreak = 0;
         setSoundDetected(true);
@@ -9839,6 +9863,7 @@
       mixPlaylistId = requestedId;
       try { localStorage.setItem(MIX_PLAYLIST_KEY, mixPlaylistId); } catch (e) {}
       frame.classList.remove('hidden');
+      frame.classList.add('is-audio-only'); // audio sin vídeo visible
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
       mixErrorStreak = 0;
@@ -9890,7 +9915,7 @@
       if (wrap) wrap.classList.add('hidden');
       var frame = $('media-mix-frame');
       var empty = $('media-mix-empty');
-      if (frame) frame.classList.add('hidden');
+      if (frame) { frame.classList.add('hidden'); frame.classList.remove('is-audio-only'); }
       if (empty) empty.classList.remove('hidden');
       mixPlaying = false;
       renderMixProgress(0, 0, true);
