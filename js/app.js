@@ -8200,15 +8200,33 @@
   }
 
   function detectKingCheck(vg) {
-    if (!vg.in_check()) return null;
-    var turn = vg.turn();
+    if (!vg || typeof vg.in_check !== 'function') return null;
     var files = 'abcdefgh';
-    for (var r = 1; r <= 8; r++) {
-      for (var f = 0; f < 8; f++) {
-        var p = vg.get(files.charAt(f) + r);
-        if (p && p.type === 'k' && p.color === turn) return algebraicToSquare(files.charAt(f) + r);
+    function kingSquare(game, color) {
+      for (var r = 1; r <= 8; r++) {
+        for (var f = 0; f < 8; f++) {
+          var p = game.get(files.charAt(f) + r);
+          if (p && p.type === 'k' && p.color === color) return algebraicToSquare(files.charAt(f) + r);
+        }
       }
+      return null;
     }
+    // Caso normal: el bando en turno está en jaque.
+    if (vg.in_check()) {
+      var turnSq = kingSquare(vg, vg.turn());
+      if (turnSq !== null) return turnSq;
+    }
+    // El clon visual de premove voltea el turno al color local: in_check() mira a
+    // MI rey y nunca detecta el jaque que YO doy al rival (por eso no se marcaba
+    // el rey rival). Se comprueba el otro bando con un clon temporal con SU turno.
+    try {
+      var other = vg.turn() === 'w' ? 'b' : 'w';
+      var probe = new Chess();
+      var parts = vg.fen().split(' ');
+      parts[1] = other;
+      probe.load(parts.join(' '));
+      if (probe.in_check()) return kingSquare(probe, other);
+    } catch (e) {}
     return null;
   }
 

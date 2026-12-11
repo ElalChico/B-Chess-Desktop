@@ -8156,6 +8156,27 @@ body:not(.clock-stacked) #screen-game.active #card-us {
 body:not(.clock-stacked) #screen-game.active .player-bar .clock {
   min-width: 72px !important;
 }
+/* El cuadro de números CENTRADO en su tarjeta: ancho completo del stack,
+   padding simétrico (el punto de turno es absoluto) y texto centrado, para
+   que "0:00", "10:00" se vean derechos en el marco. El stack sin márgenes
+   auto heredados (lo corrían a la derecha dentro de la tarjeta). */
+body:not(.clock-stacked) #screen-game.active .player-bar .clock-stack {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-inline: 0 !important;
+  width: 100% !important;
+  align-items: center !important;
+}
+body:not(.clock-stacked) #screen-game.active .player-bar .clock {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
 
 /* ===== Tablero a la IZQUIERDA + historial estrecho en el borde derecho =====
    El marco se ancla al inicio de su celda (no centrado): el tablero queda lo
