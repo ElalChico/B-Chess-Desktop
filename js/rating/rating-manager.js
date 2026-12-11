@@ -140,6 +140,8 @@ window.BCHESS_RATING = (function () {
     }
 
     glicko.updateRatings([[playerA, playerB, result]]);
+    playerA.incrementGames();
+    playerB.incrementGames();
     save();
     
     return {
@@ -156,6 +158,7 @@ window.BCHESS_RATING = (function () {
     // Crear jugador virtual para la IA
     var aiPlayer = glicko.makePlayer(aiRating, 50, 0.01); // IA con RD bajo (estable)
     glicko.updateRatings([[player, aiPlayer, result]]);
+    player.incrementGames(); // contar partidas para display rating
     save();
     
     return getPlayerInfo(playerId);
