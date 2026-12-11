@@ -11,8 +11,8 @@
   'use strict';
 
   var KEY = 'bchess-engine-mode';
-  var BASE_DESC = 'Base completa: Stockfish local, partidas P2P/LAN, torneos, historial, perfil, trofeos y multimedia. Siempre incluida.';
-  var ADDONS_DESC = 'Complementos: Lichess Cloud (~3000+ Elo), finales de tablebase y aperturas reales. Se descargan desde la biblioteca integrada de la app; puedes quitarlos cuando quieras sin perder la base.';
+  var BASE_DESC = 'Base completa: Stockfish local, partidas P2P/LAN, torneos, historial, perfil, trofeos y multimedia. Siempre incluida, sin descargas extra.';
+  var ADDONS_DESC = 'Complementos: Lichess Cloud (~3000+ Elo), finales de tablebase y aperturas reales. Son servicios en línea que se activan al instante (sin archivos extra); puedes apagarlos cuando quieras sin perder la base.';
 
   function savedMode() {
     try {
@@ -89,7 +89,7 @@
           '<div class="install-head-text">' +
             '<div class="install-eyebrow">Instalación B-Chess</div>' +
             '<h2 id="install-title">Elige cómo quieres tu B-Chess</h2>' +
-            '<p>La <strong>base</strong> es la app completa y se instala siempre. Los <strong>complementos</strong> son extras opcionales de la biblioteca integrada.</p>' +
+            '<p>La <strong>base</strong> es la app completa y se instala siempre. Los <strong>complementos</strong> son servicios en línea opcionales que se activan al instante (sin descargas ni archivos extra).</p>' +
           '</div>' +
         '</div>' +
         '<div class="install-options" role="group" aria-labelledby="install-title">' +
@@ -103,7 +103,7 @@
           '<button type="button" class="install-option" data-install-mode="lite">' +
             '<span class="install-option-badge install-option-badge-base">Sin descargas extra</span>' +
             '<span class="install-option-title">Solo la base</span>' +
-            '<span class="install-option-desc">La app completa, sin servicios externos. Offline total; los complementos quedan en la Biblioteca para cuando los quieras.</span>' +
+            '<span class="install-option-desc">La app completa, sin servicios externos. Offline total; los complementos quedan a un toque en Ajustes › Biblioteca para cuando los quieras.</span>' +
             '<span class="install-option-list">Stockfish local · P2P/LAN · Torneos · Historial · Multimedia</span>' +
             '<span class="install-option-cta install-option-cta-ghost">Instalar solo la base</span>' +
           '</button>' +
