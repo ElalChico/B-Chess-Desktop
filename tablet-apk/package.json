@@ -1,0 +1,14 @@
+{
+  "name": "b-chess-tablet-apk",
+  "version": "2.3.3",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,14 @@
+{
+	"appId": "com.bchess.desktop",
+	"appName": "B-Chess Tablet",
+	"webDir": "www",
+	"backgroundColor": "#000000",
+	"server": {
+		"androidScheme": "https",
+		"cleartext": true,
+		"url": "https://elalchico.github.io/B-Chess-Desktop/"
+	},
+	"android": {
+		"allowMixedContent": true
+	}
+}

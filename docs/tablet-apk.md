@@ -16,17 +16,24 @@ que abre la web en vivo con `server.url`:
 
 ## Dónde vive el proyecto
 
+**Fuente versionada (esta carpeta del repo):**
+
 ```
-C:\Users\elalc\AppData\Local\Temp\opencode\bchess-cap\
+tablet-apk\
 ├─ capacitor.config.json
-├─ www\                 (copia de la web; respaldo offline)
+├─ package.json / package-lock.json
+├─ www\                 (se regenera sincronizando la web de la raíz del repo)
 └─ android\
-   ├─ local.properties  (sdk.dir=D:\archivos\elalc_backup_priority\android-tools\android-sdk)
-   └─ app\build.gradle  (versionCode / versionName manuales)
+   ├─ app\build.gradle  (versionCode / versionName manuales)
+   └─ (crear local.properties con sdk.dir antes de compilar; no se versiona)
 ```
 
-⚠️ Vive en TEMP: si se limpia, hay que recrearlo (`npm create @capacitor/app` o copiar
-esta receta). JDK: `D:\archivos\elalc_backup_priority\android-tools\jdk\jdk17`.
+El proyecto de trabajo original sigue en
+`C:\Users\elalc\AppData\Local\Temp\opencode\bchess-cap\` (con `node_modules`, cachés
+de Gradle y la apk compilada); esta copia en el repo es la fuente reproducible a
+partir de la cual se reconstruye (ver pasos abajo).
+
+JDK: `D:\archivos\elalc_backup_priority\android-tools\jdk\jdk17`.
 SDK: `D:\archivos\elalc_backup_priority\android-tools\android-sdk`.
 
 ## Salida (ruta exacta)
@@ -41,9 +48,14 @@ dejarla en la ruta `debug/`; tras un `clean`, regenerarla con `assembleDebug`).
 ## Pasos para reconstruir (2.5.5+)
 
 ```powershell
-# 1) Refrescar www/ desde el repo Desktop (esta web)
-cd C:\Users\elalc\AppData\Local\Temp\opencode\bchess-cap
+# 0) Prepara el proyecto versionado (node_modules no se versiona)
+cd tablet-apk
+npm install
+
+# 1) Refrescar www/ desde la raíz de este repo (la web)
 # copiar: index.html, js/, css/, assets/, web/, manifest.json, service-worker.js, skins-catalog.json → www\
+# y crear android\local.properties con:
+#   sdk.dir=D\:\\archivos\\elalc_backup_priority\\android-tools\\android-sdk
 
 # 2) server.url (una sola vez; ya está en capacitor.config.json)
 #    server.url = https://elalchico.github.io/B-Chess-Desktop/

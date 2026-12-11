@@ -1,0 +1,10 @@
+# Dependencias y artefactos generados (regenerables con npm install + cap sync)
+node_modules/
+www/*
+!www/README.txt
+.gradle/
+android/.gradle/
+android/app/build/
+android/app/src/main/assets/public/
+android/local.properties
+*.log
