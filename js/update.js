@@ -259,6 +259,10 @@ window.BCHESS_UPDATE = (function () {
       var isFile = location.protocol === 'file:';
       var hasSW = ('serviceWorker' in navigator) && !!navigator.serviceWorker.controller;
       var isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      // APK web de tablet (Capacitor con server.url): ya está sirviendo la web en
+      // vivo, que siempre es la última versión. No mostrar pantalla de "nueva
+      // versión" (solo aplica a la carga local empaquetada antigua).
+      if (isNative && /^https?:$/.test(location.protocol)) return;
       if (!isFile && hasSW && !isNative) return; // con SW activo, se actualiza solo
       fetch(REMOTE_WEB_URL + 'service-worker.js', { cache: 'no-cache' })
         .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })

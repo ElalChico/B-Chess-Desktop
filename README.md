@@ -45,12 +45,12 @@ B-Chess existe en **cuatro formatos**. No son lo mismo: la **web y la web para t
 | Recurso | Descripción | Enlace |
 |---------|-------------|--------|
 | **Descargar B-Chess Desktop (Windows)** | Instalador Windows x64 (NSIS). Al instalar eliges **Base** o **Base + complementos**. | [Instalador 2.5.5](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.5/B-Chess-Desktop-2.5.5-Setup.exe) · [Nombre fijo (siempre el último)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe) |
-| **APK para tablet (Android)** | **La misma app web empaquetada con Capacitor**: se abre a pantalla completa como app nativa. El contenido va embebido; al abrirla comprueba si hay una versión web más reciente y ofrece acceso directo a ella. Pensada solo para tablets que no aceptan el .exe, o para quien no quiera usar el navegador. | [B-Chess-Desktop-Tablet.apk](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk) · [versión exacta 2.5.5](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.5/B-Chess-Desktop-Tablet-2.5.5.apk) |
+| **APK para tablet (Android)** | **La misma app web empaquetada con Capacitor, con carga de la web en vivo** (`server.url`): se abre a pantalla completa y **siempre ves la última versión al abrirla** (no hay que reinstalar para actualizar el contenido). Pensada solo para tablets que no aceptan el .exe, o para quien no quiera usar el navegador. | [B-Chess-Desktop-Tablet.apk](https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Tablet.apk) · [versión exacta 2.5.5](https://github.com/ElalChico/B-Chess-Desktop/releases/download/v2.5.5/B-Chess-Desktop-Tablet-2.5.5.apk) |
 | **Web (sin instalar nada)** | La misma app completa en el navegador. Datos en tu navegador. | [Abrir B-Chess Desktop en el navegador](https://elalchico.github.io/B-Chess-Desktop/) |
 | **APK real (Android, otra app)** | La app nativa de Android (Bluetooth, app del repo B-Chess). No es necesaria para usar B-Chess Desktop. | [B-Chess-1.0.129.apk](https://github.com/ElalChico/B-Chess/releases/download/v1.0.135/B-Chess-1.0.135.apk) · [Repo](https://github.com/ElalChico/B-Chess) |
 
-> **La APK de tablet es la misma web empaquetada** con Capacitor (misma interfaz, IA, torneos, perfil e historial). El contenido va embebido; al abrirla avisa si hay una versión web más reciente y da acceso directo a ella. También hay un botón **«APK para tablet»** dentro de la app (pantalla de actualización) para instalarla en cualquier momento.
-> **El .EXE se actualiza solo** (electron-updater); la web/PWA se actualiza al abrir o recargar. La APK de tablet comprueba al abrir si hay novedades en la web; para el contenido nuevo de la propia APK hay que instalar la APK nueva.
+> **La APK de tablet es la misma web empaquetada** con Capacitor (misma interfaz, IA, torneos, perfil e historial), pero **carga la web publicada en vivo** (`server.url`): cada vez que la abres estás en **la versión más reciente**, sin reinstalar nada. También hay un botón **«APK para tablet»** dentro de la app (pantalla de actualización) para instalarla en cualquier momento.
+> **El .EXE se actualiza solo** (electron-updater); la web/PWA se actualiza al abrir o recargar; la APK de tablet siempre abre la última versión web al iniciarla.
 
 <p>
   <a href="https://github.com/ElalChico/B-Chess-Desktop/releases/latest/download/B-Chess-Desktop-Setup.exe"><img alt="Descargar B-Chess Desktop" src="https://img.shields.io/badge/Descargar-B--Chess%20Desktop-blue?style=for-the-badge"></a>
@@ -63,7 +63,7 @@ B-Chess existe en **cuatro formatos**. No son lo mismo: la **web y la web para t
 2. `B-Chess-Desktop-Setup.exe` — alias de nombre fijo, idéntico byte a byte; es el que usan los botones permanentes.
 3. `B-Chess-Desktop-2.5.5-Setup.exe.blockmap` — mapa para actualizaciones delta de electron-updater.
 4. `latest.yml` — manifiesto de actualización automática (versión, sha512, tamaño, URL del instalador).
-5. `B-Chess-Desktop-Tablet-2.5.5.apk` y `B-Chess-Desktop-Tablet.apk` — APK de tablet (wrapper Capacitor de la web; avisa al abrir si hay novedades en la web).
+5. `B-Chess-Desktop-Tablet-2.5.5.apk` y `B-Chess-Desktop-Tablet.apk` — APK de tablet (wrapper Capacitor con `server.url` a la web en vivo: siempre la última versión al abrir).
 
 Requisitos: Windows 10/11 x64 (instalador) · Android 8+ (APK tablet) · cualquier navegador moderno (web).
 
@@ -94,7 +94,7 @@ Requisitos: Windows 10/11 x64 (instalador) · Android 8+ (APK tablet) · cualqui
 - Radio, playlist YouTube, minirreproductor con memoria de posición, volumen, controles, barras de progreso/tiempo.
 
 ### Actualización
-- El `.EXE` se actualiza solo (electron-updater). La web/PWA se actualiza al abrirla, y el APK de tablet avisa si hay una versión web más nueva, con botón directo a la actual.
+- El `.EXE` se actualiza solo (electron-updater). La web/PWA se actualiza al abrirla, y el APK de tablet carga siempre la web más reciente al abrirse.
 
 ---
 
