@@ -8174,8 +8174,8 @@ body:not(.clock-stacked):not(.full-board) .board-frame {
 }
 @media (orientation: landscape) {
   .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
-    width: min(280px, 42vw) !important;
-    max-width: 280px !important;
+    width: min(260px, 42vw) !important;
+    max-width: 260px !important;
   }
 }
 
