@@ -8310,9 +8310,13 @@
       return m;
     }
     lastVisualClone = clone;
-    // El premove es SIEMPRE "mi" jugada: forzar mi turno en el clon (el rival ya movió
-    // conceptualmente). Sin esto, el primer premove nunca se aplicaba visualmente.
-    try { clone.load(flipFenTurn(clone.fen(), true)); } catch (e) { lastVisualClone = null; return m; }
+    // Solo forzar turno local si HAY premoves para aplicar.
+    // Sin premoves, el flip de turno invierte los colores de las piezas.
+    if (S.premoveQueue.length > 0) {
+      // El premove es SIEMPRE "mi" jugada: forzar mi turno en el clon (el rival ya movió
+      // conceptualmente). Sin esto, el primer premove nunca se aplicaba visualmente.
+      try { clone.load(flipFenTurn(clone.fen(), true)); } catch (e) { lastVisualClone = null; return m; }
+    }
     var full = isFullPremove();
     var ghostSquares = {};
     for (var i = 0; i < S.premoveQueue.length; i++) {
