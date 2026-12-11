@@ -8156,6 +8156,22 @@ body:not(.clock-stacked) #screen-game.active #card-us {
 body:not(.clock-stacked) #screen-game.active .player-bar .clock {
   min-width: 72px !important;
 }
+
+/* ===== Tablero a la IZQUIERDA + historial estrecho en el borde derecho =====
+   El marco se ancla al inicio de su celda (no centrado): el tablero queda lo
+   más a la izquierda posible y el panel superpuesto (260px, pegado al borde)
+   solo tapa el margen sobrante. No aplica en apilado ni tablero completo. */
+body:not(.clock-stacked):not(.full-board) .board-frame {
+  justify-self: start !important;
+  margin-inline: 0 auto !important;
+}
+@media (orientation: landscape) {
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
+    right: 0 !important;
+    width: min(260px, 42vw) !important;
+    max-width: 260px !important;
+  }
+}
 @media (orientation: landscape) {
   .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
     width: min(280px, 42vw) !important;
