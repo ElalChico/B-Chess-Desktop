@@ -8198,6 +8198,10 @@ body:not(.clock-stacked):not(.full-board) .board-frame {
     width: min(220px, 42vw) !important;
     max-width: 220px !important;
   }
+  /* En partida (horizontal): sin aire lateral — relojes pegados a la barra
+     izquierda e historial pegado al borde derecho de la ventana. */
+  body:has(#screen-game.active) #screens { padding-left: 0 !important; padding-right: 0 !important; }
+  #screen-game.active { padding-left: 0 !important; padding-right: 0 !important; }
 }
 
 /* ===== FIX: avatares preset B-Chess SIN marco redondo =====
