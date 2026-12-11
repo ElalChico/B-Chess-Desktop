@@ -1482,17 +1482,23 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
 /* ===== Barra lateral — sólida y estable en toda la aplicación ===== */
 .side-rail {
   width: 60px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
-  gap: 6px; padding: 10px 6px; border-right: 1px solid var(--line);
+  justify-content: space-between;
+  gap: 2px; padding: 6px 4px; border-right: 1px solid var(--line);
   background: var(--panel-3);
   z-index: 30;
   position: fixed;
   left: 0;
   top: 0;
-  height: 100vh;
-  min-height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   transition: none !important;
   box-shadow: 4px 0 16px rgba(0,0,0,.25), 1px 0 0 var(--line);
 }
+.side-rail::-webkit-scrollbar { width: 0; height: 0; display: none; }
 /* Contenedor principal: SIEMPRE deja 60px a la izquierda para el rail fijo */
 #screens { flex: 1; min-width: 0; overflow: hidden; padding: 16px 18px 24px 24px; margin-left: 60px; box-sizing: border-box; }
 /* Asegurar que el contenido de TODAS las pantallas se ajuste al costado del side-rail */
@@ -1512,13 +1518,15 @@ body.dev-mode [data-dev]:hover { outline: 2px dashed var(--accent); outline-offs
   width: 100%;
 }
 .side-rail .rail-btn {
-  width: 46px; height: 46px; min-width: 46px; min-height: 46px;
+  width: 46px; height: 46px; min-width: 46px; min-height: 32px; max-width: 46px; max-height: 50px;
+  flex: 1 1 46px;
   display: flex; align-items: center; justify-content: center;
-  margin: 4px auto;
+  margin: 0 auto;
   transition: none !important;
   /* Completamente estático, sin animaciones de navegación */
   will-change: auto;
   backface-visibility: hidden;
+  box-sizing: border-box;
 }
 .side-rail svg {
   width: 22px; height: 22px; flex: 0 0 auto;
@@ -1623,7 +1631,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .rail-btn:disabled, .rail-btn.disabled { opacity: 0.32; cursor: default; background: transparent; color: var(--muted); border-color: transparent; }
 .rail-btn:disabled:hover, .rail-btn.disabled:hover { background: transparent; color: var(--muted); }
 .rail-btn:disabled .rail-tip, .rail-btn.disabled .rail-tip { display: none; }
-.rail-spacer { flex: 1; }
+.rail-spacer { flex: 0 0 auto; min-height: 0; }
 .rail-tip {
   position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
   background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text);
@@ -2432,7 +2440,6 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 #btn-show-welcome { font-size: 12px; padding: 10px 20px; }
 
 /* ===== Sidebar: profile at bottom, settings icon ===== */
-.side-rail { padding: 10px 6px 16px; }
 .rail-btn { position: relative; }
 .rail-btn[data-rail="settings"] { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
 .rail-btn[data-rail="profile"] { margin-bottom: 8px; }
@@ -6689,29 +6696,6 @@ body:has(#screen-home.active) #screens {
 #profile-bchess-badge.player-badge .bchess-badge-copy strong { color: #7dff9a; }
 #profile-bchess-badge.player-badge .bchess-badge-copy small { color: #9fe8b4; }
 
-/* ===== Rail visible siempre: el banner superior no lo tapa =====
-   Los botones empiezan DEBAJO de la franja superior (48px) y el rail
-   puede desplazar si la ventana es baja: ningún icono queda cortado.
-   Milimétrico: tamaño fijo 46x46, sin transforms ni saltos al pulsar,
-   activar o pasar el cursor (solo cambia fondo/borde, nunca el layout). */
-.side-rail {
-  padding-top: 58px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-}
-.side-rail::-webkit-scrollbar { width: 0; height: 0; }
-.side-rail .rail-btn,
-.rail-btn {
-  flex: 0 0 46px;
-  width: 46px; height: 46px; min-width: 46px; min-height: 46px; max-width: 46px; max-height: 46px;
-  box-sizing: border-box;
-  margin: 3px auto;
-  padding: 0;
-  display: flex; align-items: center; justify-content: center;
-  transform: none !important;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-}
 .side-rail .rail-btn svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
 .rail-btn:hover,
 .rail-btn:focus,
