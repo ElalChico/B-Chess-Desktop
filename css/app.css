@@ -8137,6 +8137,32 @@ html.low-power #screen-settings .settings-preview {
 }
 .game-panel > .game-actions { margin-top: auto; }
 
+/* ===== Tablero PEGADO arriba/abajo + relojes/historial más finos =====
+   La rejilla llena el marco sin inset (toca los bordes), la columna de tarjetas
+   de jugador pasa de 136px a 104px y el panel superpuesto de 300px a 280px. */
+.board-frame { padding: 0 !important; }
+#board { margin: 0 !important; }
+body:not(.clock-stacked) #screen-game.active .game-main {
+  grid-template-columns: 104px minmax(0, 1fr) !important;
+}
+/* Las tarjetas de jugador siguen el ancho de su columna (104px), no 136px. */
+body:not(.clock-stacked) #screen-game.active #card-them,
+body:not(.clock-stacked) #screen-game.active #card-us {
+  width: 104px !important;
+  max-width: 104px !important;
+}
+/* El reloj ya no fuerza 136px: en columna estrecha su mínimo baja (la tarjeta
+   dejaba de caber en su columna y se veía "muy ancha"). */
+body:not(.clock-stacked) #screen-game.active .player-bar .clock {
+  min-width: 72px !important;
+}
+@media (orientation: landscape) {
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
+    width: min(280px, 42vw) !important;
+    max-width: 280px !important;
+  }
+}
+
 /* ===== FIX: avatares preset B-Chess SIN marco redondo =====
    El marco circular solo aplica a fotos cargadas por el usuario (has-photo sin avatar-preset). */
 .profile-avatar.avatar-preset {
