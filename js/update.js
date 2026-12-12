@@ -189,7 +189,7 @@ window.BCHESS_UPDATE = (function () {
 
   // Versión del Service Worker publicada (debe coincidir con service-worker.js).
   // Sirve para detectar en la tablet/APK (sin SW) que hay una web más nueva.
-  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.5-2026-12-11-h';
+  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.5-2026-12-12-i';
   var REMOTE_WEB_URL = 'https://elalchico.github.io/B-Chess-Desktop/';
 
   function registerSW() {
@@ -745,15 +745,17 @@ window.BCHESS_UPDATE = (function () {
     return true;
   }
 
-  // ---------- Navegador: chequeo periódico al arrancar ----------
+  // ---------- Navegador/APK: chequeo de actualizaciones al arrancar ----------
+  // Se ejecuta inmediatamente y también cada vez que el usuario pulsa el chip de versión.
+  // En Electron el flujo es distinto (autoUpdater nativo), así que se salta.
   function wireBrowserAutoCheck() {
     if (typeof window.BCHESS_DESKTOP !== 'undefined' && window.BCHESS_DESKTOP.isElectron) return;
-    var t = setTimeout(function () {
-      checkForUpdateAPKStyle().then(function (info) {
-        if (info && info.available) showUpdateScreen({ state: 'initial', version: info.latest });
-      });
-    }, 1500);
-    return function () { clearTimeout(t); };
+    // Ejecutar chequeo inmediatamente al iniciar
+    checkForUpdateAPKStyle().then(function (info) {
+      if (info && info.available) showUpdateScreen({ state: 'initial', version: info.latest });
+    }).catch(function () {});
+    // También permitir al usuario refrescar la consulta pulsando el chip de versión
+    return function () { /* sin timeout: el chip lo llama directamente */ };
   }
 
   function wireBadge() {

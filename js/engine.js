@@ -18,20 +18,24 @@
  */
 
 window.BCHESS_ENGINE = (function () {
+  // `elo` = etiqueta comercial del nivel (se usa para progresión/torneos).
+  // `ratingElo` = ancla REAL para calcular el ELO del jugador. Es más baja que la
+  // etiqueta porque los niveles sin blunders juegan por encima de su número: con
+  // la etiqueta inflada, perder 12 de 15 partidas te subía el ELO (visto en vivo).
   var LADDER = [
-    { elo: 400,  label: 'Iniciación ≈400',    blunder: 0.85, eloOpt: null,  skill: 0,  depth: 3,  limit: false },
-    { elo: 800,  label: 'Principiante ≈800',  blunder: 0.62, eloOpt: null,  skill: 2,  depth: 4,  limit: false },
-    { elo: 1200, label: 'Aprendiz ≈1200',     blunder: 0.38, eloOpt: null,  skill: 4,  depth: 6,  limit: false },
-    { elo: 1350, label: 'Casual ≈1350',       blunder: 0.15, eloOpt: 1250,  skill: 1,  depth: 8,  limit: true },
-    { elo: 1600, label: 'Normal ≈1600',       blunder: 0.05, eloOpt: 1550,  skill: 3,  depth: 10, limit: true },
-    { elo: 1800, label: 'Intermedio ≈1800',   blunder: 0,    eloOpt: 1800,  skill: 6,  depth: 12, limit: true },
-    { elo: 2050, label: 'Avanzado ≈2050',     blunder: 0,    eloOpt: 2000,  skill: 9,  depth: 14, limit: true },
-    { elo: 2300, label: 'Competitivo ≈2300',  blunder: 0,    eloOpt: 2200,  skill: 13, depth: 16, limit: true },
+    { elo: 400,  ratingElo: 500,  label: 'Iniciación ≈400',    blunder: 0.85, eloOpt: null,  skill: 0,  depth: 3,  limit: false },
+    { elo: 800,  ratingElo: 750,  label: 'Principiante ≈800',  blunder: 0.62, eloOpt: null,  skill: 2,  depth: 4,  limit: false },
+    { elo: 1200, ratingElo: 1000, label: 'Aprendiz ≈1200',     blunder: 0.38, eloOpt: null,  skill: 4,  depth: 6,  limit: false },
+    { elo: 1350, ratingElo: 1150, label: 'Casual ≈1350',       blunder: 0.15, eloOpt: 1250,  skill: 1,  depth: 8,  limit: true },
+    { elo: 1600, ratingElo: 1300, label: 'Normal ≈1600',       blunder: 0.05, eloOpt: 1550,  skill: 3,  depth: 10, limit: true },
+    { elo: 1800, ratingElo: 1450, label: 'Intermedio ≈1800',   blunder: 0,    eloOpt: 1800,  skill: 6,  depth: 12, limit: true },
+    { elo: 2050, ratingElo: 1600, label: 'Avanzado ≈2050',     blunder: 0,    eloOpt: 2000,  skill: 9,  depth: 14, limit: true },
+    { elo: 2300, ratingElo: 1750, label: 'Competitivo ≈2300',  blunder: 0,    eloOpt: 2200,  skill: 13, depth: 16, limit: true },
     // Niveles 8-10: SIN UCI_LimitStrength → Stockfish juega a su fuerza real máxima
     // (el lite topa ≈2100-2600 según hardware; para 3000+ usa Lichess Cloud).
-    { elo: 2600, label: 'Maestro ≈2600', blunder: 0,  eloOpt: null,  skill: 20, depth: 20, limit: false },
-    { elo: 2900, label: 'Gran Maestro ≈2900',   blunder: 0,  eloOpt: null,  skill: 20, depth: 22, limit: false },
-    { elo: 3190, label: 'Ultra ≈3190',   blunder: 0,  eloOpt: null,  skill: 20, depth: 24, limit: false }
+    { elo: 2600, ratingElo: 1950, label: 'Maestro ≈2600', blunder: 0,  eloOpt: null,  skill: 20, depth: 20, limit: false },
+    { elo: 2900, ratingElo: 2150, label: 'Gran Maestro ≈2900',   blunder: 0,  eloOpt: null,  skill: 20, depth: 22, limit: false },
+    { elo: 3190, ratingElo: 2350, label: 'Ultra ≈3190',   blunder: 0,  eloOpt: null,  skill: 20, depth: 24, limit: false }
   ];
 
   var DEBUG = (function () {

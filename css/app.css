@@ -8334,3 +8334,202 @@ body:not(.clock-stacked):not(.full-board) .board-frame {
   margin-left: auto;
   margin-right: auto;
 }
+
+/* ===== Consola multimedia (12-dic-2026): lista siempre visible, sin formulario
+   de enlace y sin cuadros translúcidos ===== */
+.media-console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px;
+  align-items: stretch;
+  margin-top: 12px;
+}
+.media-console-stage {
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #0d0f12;
+  border: 1px solid #2a2e35;
+  border-radius: 0;
+  padding: 14px;
+}
+.media-console-badge {
+  align-self: flex-start;
+  padding: 2px 7px;
+  border: 1px solid #4a6b57;
+  color: #7ee787;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.media-console-title {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #e6e9e6;
+}
+.media-console-desc {
+  margin: 0 0 4px;
+  max-width: 62ch;
+  color: #9aa1a9;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.media-console-stage .media-yt-empty {
+  margin: 0;
+  border-radius: 0;
+  border-color: #333944;
+  background: #101114;
+  color: #c9cfc9;
+}
+.media-console-stage .media-status { margin: 0; min-height: 16px; }
+.media-console-stage .media-yt-empty { margin: 0; }
+.media-queue {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #101114;
+  border: 1px solid #2a2e35;
+  border-radius: 0;
+  overflow: hidden;
+}
+.media-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #15181d;
+  border-bottom: 1px solid #2a2e35;
+}
+.media-queue-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #c9b98a;
+}
+.media-queue .media-playlist-position {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #8d939b;
+}
+.media-queue .media-up-next-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  margin: 0;
+  overflow-y: auto;
+  min-height: 0;
+  max-height: min(58vh, 620px);
+}
+.media-up-next-item {
+  display: grid;
+  grid-template-columns: 28px 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #e6e9e6;
+  text-align: left;
+  cursor: pointer;
+}
+.media-up-next-item:hover { background: #1a1e24; border-color: #333944; }
+.media-up-next-item.is-current {
+  background: #1d261f;
+  border-color: #4a6b57;
+}
+.media-up-next-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #7d848c;
+  text-align: right;
+}
+.media-up-next-item.is-current .media-up-next-num { color: #7ee787; }
+.media-up-next-thumb {
+  width: 64px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 0;
+  background: #050505;
+  display: block;
+}
+.media-up-next-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.media-up-next-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.media-up-next-meta { color: #8d939b; font-family: var(--font-mono); font-size: 10px; }
+.media-up-next-item.is-current .media-up-next-meta { color: #7ee787; }
+.media-up-next-empty { grid-column: 1 / -1; margin: 0; padding: 12px; color: #8d939b; font-size: 12px; }
+
+@media (max-width: 900px) {
+  .media-console { grid-template-columns: minmax(0, 1fr); }
+  .media-queue .media-up-next-list { max-height: 42vh; }
+}
+
+/* Mini-reproductor: fondo SÓLIDO (sin gradientes translúcidos) */
+.media-mini-bar.media-mask {
+  background: #101114;
+  border: 1px solid #2f343c;
+  box-shadow: 0 10px 26px rgba(0,0,0,.5);
+}
+
+/* Tienda: tarjetas rectangulares y SIN capturas de producto */
+#screen-store .store-card,
+#screen-store .store-featured-card,
+#screen-store .store-chip,
+#screen-store .store-search,
+#screen-store .store-card-ico,
+#screen-store .store-badge-installed,
+#screen-store .btn,
+#screen-store button {
+  border-radius: 0 !important;
+}
+.store-card-preview { display: none !important; }
+#screen-store .store-card:hover { transform: none; }
+
+/* ===== Perfil: barra de estadísticas SIN bordes redondeados y sin salirse
+   del marco de la tarjeta. Las píldoras pasan a celdas rectangulares que
+   reparten el ancho y, en pantallas estrechas, saltan a una segunda fila. ===== */
+#screen-profile .profile-stats {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+}
+#screen-profile .profile-stats .stat,
+#screen-profile .profile-stats > * {
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding: 10px 12px !important;
+}
+#screen-profile .profile-stats .stat b,
+#screen-profile .profile-stats .stat span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 560px) {
+  #screen-profile .profile-stats .stat,
+  #screen-profile .profile-stats > * {
+    flex: 1 1 50% !important;
+    padding: 8px 10px !important;
+  }
+}
+

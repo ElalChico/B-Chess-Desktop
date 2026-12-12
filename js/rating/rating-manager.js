@@ -8,11 +8,15 @@ window.BCHESS_RATING = (function () {
   'use strict';
 
   const STORAGE_KEY = 'bchess-rating-data';
-  const DIFFICULTY_RATINGS = {
-    beginner: 800,
-    intermediate: 1200,
-    advanced: 1600
-  };
+  // Versión del esquema del rating. Al subir de versión se descarta el valor
+  // anterior (arrastraba un ELO inventado) y se empieza a calibrar de cero.
+  const SCHEMA = 2;
+  // Punto de partida NEUTRO: máxima incertidumbre, sin regalar fuerza.
+  const START_RATING = 1500;
+  const START_RD = 350;
+  // El bot tiene una fuerza FIJADA por el motor (skill/depth), así que su
+  // incertidumbre es baja: eso permite que tu ELO converja de verdad.
+  const BOT_RD = 30;
 
   // Instancia del motor Glicko-2
   var glicko = new Glicko2({
@@ -25,6 +29,7 @@ window.BCHESS_RATING = (function () {
   // Estado en memoria
   var players = new Map(); // userId -> Player
   var currentUserId = null;
+  var matches = {}; // userId -> [{result, aiRating}] para el conteo real
 
   // Inicializar desde localStorage
   function init() {
@@ -32,6 +37,11 @@ window.BCHESS_RATING = (function () {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var data = JSON.parse(raw);
+        // Esquema viejo: el rating guardado no es de fiar. Se descarta.
+        if (data.schema !== SCHEMA) {
+          localStorage.removeItem(STORAGE_KEY);
+          return true;
+        }
         if (data.players) {
           Object.entries(data.players).forEach(function (_ref) {
             var userId = _ref[0];
@@ -43,6 +53,7 @@ window.BCHESS_RATING = (function () {
             players.set(userId, player);
           });
         }
+        matches = data.matches || {};
         currentUserId = data.currentUserId || null;
       }
     } catch (e) {
@@ -55,7 +66,9 @@ window.BCHESS_RATING = (function () {
   function save() {
     try {
       var data = {
+        schema: SCHEMA,
         players: {},
+        matches: matches,
         currentUserId: currentUserId
       };
       players.forEach(function (player, userId) {
@@ -73,18 +86,18 @@ window.BCHESS_RATING = (function () {
 
   // ============ ONBOARDING ============
 
-  // Crear jugador nuevo con dificultad elegida
+  // Crear jugador nuevo: punto neutro + incertidumbre máxima.
+  // No se regala ningún ELO: el número saldrá de las partidas reales.
   function createPlayer(userId, difficulty) {
-    var baseRating = DIFFICULTY_RATINGS[difficulty] || 1200;
-    var player = glicko.makePlayer(baseRating, 350, 0.06); // RD=350 = máxima incertidumbre
+    var player = glicko.makePlayer(START_RATING, START_RD, 0.06);
     players.set(userId, player);
+    if (!matches[userId]) matches[userId] = [];
     currentUserId = userId;
     save();
     return {
       rating: player.getRating(),
       rd: player.getRd(),
-      displayRating: player.getDisplayRating(),
-      gamesNeeded: 10 // aprox para estabilizar
+      displayRating: player.getDisplayRating()
     };
   }
 
@@ -106,6 +119,7 @@ window.BCHESS_RATING = (function () {
     player.phi = glicko._rdToPhi(rdv);
     player.vol = volv;
     players.set(userId, player);
+    if (!matches[userId]) matches[userId] = [];
     if (!currentUserId) currentUserId = userId;
     save();
     return getPlayerInfo(userId);
@@ -148,16 +162,21 @@ window.BCHESS_RATING = (function () {
     };
   }
 
-  // Registrar partida vs IA (IA tiene rating fijo)
+  // Registrar partida vs IA. El bot tiene fuerza fijada (RD bajo), así que cada
+  // partida aporta información real; con RD alto el ELO se quedaba estancado.
   function recordGameVsAI(playerId, aiRating, result) {
     var player = players.get(playerId);
     if (!player) return false;
 
-    // Crear jugador virtual para la IA
-    var aiPlayer = glicko.makePlayer(aiRating, 50, 0.01); // IA con RD bajo (estable)
+    // Jugador virtual de la IA con su fuerza fijada por el motor.
+    var aiPlayer = glicko.makePlayer(aiRating, BOT_RD, 0.06);
     glicko.updateRatings([[player, aiPlayer, result]]);
+    if (!matches[playerId]) matches[playerId] = [];
+    matches[playerId].push({ result: result, aiRating: aiRating, at: Date.now() });
+    // Historial acotado: no hace falta guardar miles de entradas.
+    if (matches[playerId].length > 500) matches[playerId] = matches[playerId].slice(-500);
     save();
-    
+
     return getPlayerInfo(playerId);
   }
 
@@ -166,14 +185,59 @@ window.BCHESS_RATING = (function () {
   function getPlayerInfo(userId) {
     var player = players.get(userId);
     if (!player) return null;
+    var n = (matches[userId] || []).length;
+    var rd = player.getRd();
     return {
       userId: userId,
       rating: player.getRating(),
-      rd: player.getRd(),
+      rd: rd,
+      // Margen real de confianza: el número solo vale lo que vale su ±.
+      margin: rd,
+      games: n,
       vol: player.getVol(),
       displayRating: player.getDisplayRating(),
-      isProvisional: player.getRd() > 100 // RD > 100 = rating provisional
+      // Se mantiene el nombre por compatibilidad; el estado real va en label.
+      isProvisional: rd > 120,
+      label: ratingLabel(rd)
     };
+  }
+
+  // Etiqueta honesta según el margen de error, NO según un número de partidas.
+  // Con 10 partidas el margen aún es enorme: decir "calibrado" sería mentir.
+  function ratingLabel(rd) {
+    if (!isFinite(rd)) return 'sin datos';
+    if (rd > 200) return 'muy provisional';
+    if (rd > 120) return 'provisional';
+    if (rd > 70) return 'razonable';
+    if (rd > 45) return 'estable';
+    return 'preciso';
+  }
+
+  // Resumen para la UI: número, ±, partidas y etiqueta.
+  function getRatingSummary(userId) {
+    var info = getPlayerInfo(userId);
+    if (!info) return null;
+    return {
+      rating: info.rating,
+      margin: info.margin,
+      games: info.games,
+      label: info.label,
+      display: info.rating + ' ±' + info.margin
+    };
+  }
+
+  // Reiniciar el ELO por completo (mantiene las partidas guardadas del historial).
+  function resetRating(userId) {
+    var id = userId || currentUserId;
+    if (!id) return false;
+    players.delete(id);
+    delete matches[id];
+    save();
+    return true;
+  }
+
+  function getMatchCount(userId) {
+    return (matches[userId] || []).length;
   }
 
   function getCurrentPlayerInfo() {
@@ -255,7 +319,7 @@ window.BCHESS_RATING = (function () {
 
   // Exportar datos (para backup)
   function exportData() {
-    var data = { players: {}, currentUserId: currentUserId };
+    var data = { schema: SCHEMA, players: {}, currentUserId: currentUserId, matches: matches };
     players.forEach(function (player, userId) {
       data.players[userId] = {
         rating: player.getRating(),
@@ -282,6 +346,7 @@ window.BCHESS_RATING = (function () {
           players.set(userId, player);
         });
       }
+      matches = data.matches || {};
       currentUserId = data.currentUserId || null;
       save();
       return true;
@@ -308,7 +373,10 @@ window.BCHESS_RATING = (function () {
     
     // Consultas
     getPlayerInfo: getPlayerInfo,
+    getRatingSummary: getRatingSummary,
     getCurrentPlayerInfo: getCurrentPlayerInfo,
+    getMatchCount: getMatchCount,
+    ratingLabel: ratingLabel,
     getDisplayRating: getDisplayRating,
     getRealRating: getRealRating,
     getExpectedScore: getExpectedScore,
@@ -323,6 +391,7 @@ window.BCHESS_RATING = (function () {
     
     // Admin
     resetPlayer: resetPlayer,
+    resetRating: resetRating,
     exportData: exportData,
     importData: importData,
     

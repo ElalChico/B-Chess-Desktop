@@ -1279,48 +1279,30 @@ var TROPHY_CATALOG = [
     var badgeEl = document.getElementById('profile-elo-badge');
     if (!ratingEl || !rdEl || !gamesEl) return;
 
-    var games = getGames();
-    var stats = computeStats(games);
-
-    var CALIBRATION_THRESHOLD = 10;
-    var calibrating = stats.total < CALIBRATION_THRESHOLD;
-
     var R = window.BCHESS_RATING;
     var info = null;
     if (R) {
-      ensureLocalRatingPlayer();
+      // NO se crea el jugador aquí: si aún no hay partidas, el ELO debe verse "—".
       info = R.getPlayerInfo(getLocalPlayerId());
     }
 
-    if (calibrating) {
-      // Calibración silenciosa: NO mostrar ningún número falso ni el badge.
-      ratingEl.textContent = '· · ·';
-      rdEl.textContent = 'Calibrando…';
-      rdEl.style.color = 'var(--muted)';
-      gamesEl.textContent = stats.total + '/' + CALIBRATION_THRESHOLD + ' partidas de calibración';
-      if (badgeEl) {
-        badgeEl.textContent = 'calibrando';
-        badgeEl.classList.add('is-empty');
-        badgeEl.title = 'Tu ELO de B-Chess se está calibrando en silencio.';
-        badgeEl.setAttribute('aria-label', 'Calibrando ELO de B-Chess');
-      }
-      return;
-    }
-
+    // Sin umbral artificial de partidas: el número se muestra siempre junto a su
+    // margen real (±RD). "Calibrado" no es un número de partidas, es un margen.
     if (info) {
-      // ELO de B-Chess (ya calibrado)
+      var margin = info.margin || info.rd || 0;
       ratingEl.textContent = info.rating;
-      var isProv = info.rd > 100;
-      rdEl.textContent = isProv ? '(provisional ±' + info.rd + ')' : '(estable ±' + info.rd + ')';
-      rdEl.style.color = isProv ? 'var(--warn)' : 'var(--ok-strong)';
-      gamesEl.textContent = stats.total + ' partidas';
+      var label = (R.ratingLabel ? R.ratingLabel(margin) : 'provisional');
+      rdEl.textContent = '±' + margin + ' · ' + label;
+      rdEl.style.color = margin > 120 ? 'var(--warn)' : (margin > 70 ? 'var(--text)' : 'var(--ok-strong)');
+      gamesEl.textContent = (info.games || 0) + (info.games === 1 ? ' partida contada' : ' partidas contadas');
       if (badgeEl) {
         badgeEl.textContent = 'ELO ' + info.rating;
         badgeEl.classList.remove('is-empty');
-        badgeEl.title = 'Tu ELO de B-Chess: ' + info.rating + (isProv ? ' (provisional)' : '');
-        badgeEl.setAttribute('aria-label', 'ELO de B-Chess: ' + info.rating);
+        badgeEl.title = 'Tu ELO de B-Chess: ' + info.rating + ' ±' + margin +
+          ' (' + label + ', ' + (info.games || 0) + ' partidas). Cuantas más partidas, menor el margen.';
+        badgeEl.setAttribute('aria-label', 'ELO de B-Chess: ' + info.rating + ' más menos ' + margin);
       }
-      maybeShowCalibrationNotice(info.rating);
+      maybeShowCalibrationNotice(info);
     } else {
       ratingEl.textContent = '—';
       rdEl.textContent = '(sin rating)';
@@ -1334,12 +1316,14 @@ var TROPHY_CATALOG = [
     }
   }
 
-  // Aviso flotante: aparece solo las 1-2 primeras veces que el ELO está disponible
-  function maybeShowCalibrationNotice(rating) {
+  // Aviso flotante: UNA sola vez, cuando el margen baja a "razonable" (≤120).
+  // Antes saltaba a las 10 partidas diciendo "calibración completada", que era
+  // falso: con 10 partidas el margen todavía es enorme.
+  function maybeShowCalibrationNotice(info) {
     try {
-      var KEY = 'bchess-calibration-notice-count';
-      var count = parseInt(localStorage.getItem(KEY) || '0', 10);
-      if (count >= 2) return; // máximo 2 avisos
+      if (!info || !isFinite(info.margin) || info.margin > 120) return;
+      var KEY = 'bchess-rating-notice-v2';
+      if (localStorage.getItem(KEY)) return;
       var el = document.createElement('div');
       el.className = 'calibration-toast';
       el.setAttribute('role', 'status');
@@ -1347,9 +1331,10 @@ var TROPHY_CATALOG = [
         '<div class="calibration-toast-inner">' +
           '<div class="calibration-toast-icon" aria-hidden="true">ELO</div>' +
           '<div class="calibration-toast-body">' +
-            '<strong>¡Calibración completada!</strong>' +
-            '<span>Hemos asignado tu <b>ELO B-Chess</b>: <strong>' + rating + '</strong>.</span>' +
-            '<small>Se ha calculado a partir de tus partidas (calibración silenciosa). A partir de ahora tu rating sube y baja según tus resultados. Puedes verlo siempre en tu perfil.</small>' +
+            '<strong>Tu ELO ya tiene un margen útil</strong>' +
+            '<span>Con <b>' + (info.games || 0) + ' partidas</b> tu ELO es <strong>' + info.rating +
+            '</strong> con un margen de <strong>±' + info.margin + '</strong>.</span>' +
+            '<small>El margen se estrecha con más partidas: no es un número fijo todavía. Se actualiza solo en tu perfil.</small>' +
             '<button class="calibration-toast-close" aria-label="Entendido">Entendido</button>' +
           '</div>' +
         '</div>';
@@ -1360,7 +1345,7 @@ var TROPHY_CATALOG = [
       }
       el.querySelector('.calibration-toast-close').addEventListener('click', close);
       setTimeout(close, 12000);
-      localStorage.setItem(KEY, String(count + 1));
+      localStorage.setItem(KEY, '1');
     } catch (e) { /* no bloquear si falla localStorage */ }
   }
 

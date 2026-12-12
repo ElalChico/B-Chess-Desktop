@@ -2447,7 +2447,9 @@
       var ladder = window.BCHESS_ENGINE ? window.BCHESS_ENGINE.ladder() : [];
       var d = Math.max(1, Math.min(10, parseInt(S.settings.difficulty, 10) || 5));
       var level = ladder[d - 1];
-      var aiElo = (level && level.elo) ? level.elo : 1600;
+      // Ancla REAL del nivel (no la etiqueta comercial inflada): con la etiqueta,
+      // perder 12 de 15 partidas te subía el ELO.
+      var aiElo = (level && (level.ratingElo || level.elo)) ? (level.ratingElo || level.elo) : 1450;
       var result = winner === null ? 0.5 : (winner === S.localColor ? 1 : 0);
       R.recordGameVsAI(userId, aiElo, result);
     } catch (e) {}
@@ -5211,7 +5213,6 @@
             '<div class="store-card-top"><div class="store-card-ico" aria-hidden="true">' + (STORE_TYPE_ICONS[m.type] || STORE_TYPE_ICON_BAG) + '</div>' +
             '<div><div class="store-card-name">' + storeEsc(m.name) + '</div>' +
             '<div class="store-card-meta">' + storeEsc(m.type || 'extensión') + ' · v' + storeEsc(m.version || '1.0.0') + (m.author ? ' · ' + storeEsc(m.author) : '') + '</div></div></div>' +
-            (m.preview ? '<img class="store-card-preview" src="' + storeEsc(m.preview) + '" alt="" loading="lazy">' : '') +
             (m.description ? '<p class="store-card-desc">' + storeEsc(m.description) + '</p>' : '<p class="store-card-desc"></p>') +
             '<div class="store-card-foot">' + (isInstalled ? '<span class="store-badge-installed">Instalado</span>' : '<span class="muted" style="font-size:11px;">Oficial B-Chess</span>') +
             (isInstalled
@@ -5640,6 +5641,23 @@
     syncSeg('#seg-premove-cancel', (S.settings && S.settings.premoveCancel) || 'all');
     syncSeg('#seg-lang', (S.settings && S.settings.lang) || 'es');
     syncSeg('#seg-pgn-lang', (S.settings && S.settings.pgnLang) || '');
+    // Resumen del ELO real (número + margen + partidas contadas).
+    try {
+      var eloSummary = $('#settings-elo-summary');
+      if (eloSummary && window.BCHESS_RATING && window.BCHESS_PROFILE) {
+        var P = window.BCHESS_PROFILE;
+        var R = window.BCHESS_RATING;
+        var uid = P.getLocalPlayerId ? P.getLocalPlayerId() : null;
+        var infoElo = uid ? R.getPlayerInfo(uid) : null;
+        if (infoElo) {
+          eloSummary.textContent = 'Actualmente: ' + infoElo.rating + ' ±' + infoElo.margin +
+            ' (' + (infoElo.label || 'provisional') + ') · ' + (infoElo.games || 0) +
+            ' partidas contadas. Se actualiza con cada partida terminada.';
+        } else {
+          eloSummary.textContent = 'Sin ELO todavía: se creará con tu primera partida.';
+        }
+      }
+    } catch (e) {}
     syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'fill');
     syncSeg('#seg-clock-position', (S.settings && S.settings.clockPosition) || 'left');
 
@@ -6384,6 +6402,22 @@
         }
       };
       reader.readAsText(f);
+    });
+    // Reiniciar el ELO (no toca las partidas del historial, solo el rating).
+    var btnResetElo = document.getElementById('btn-reset-elo');
+    if (btnResetElo) btnResetElo.addEventListener('click', function () {
+      if (!confirm('Se borrará tu ELO actual y volverás a empezar sin rating. Las partidas guardadas NO se borran. ¿Continuar?')) return;
+      try {
+        var R = window.BCHESS_RATING;
+        var P = window.BCHESS_PROFILE;
+        var uid = P && P.getLocalPlayerId ? P.getLocalPlayerId() : 'local_player';
+        if (R && R.resetRating) R.resetRating(uid);
+        if (window.showToast) window.showToast('ELO reiniciado. Se calculará de nuevo con tus próximas partidas.');
+        try { if (P && P.refreshProfile) P.refreshProfile(); } catch (e) {}
+        renderSettingsUI();
+      } catch (e) {
+        if (window.showToast) window.showToast('No se pudo reiniciar el ELO: ' + (e.message || e));
+      }
     });
     var btnClearCache = document.getElementById('btn-settings-clear-cache');
     if (btnClearCache) btnClearCache.addEventListener('click', function () {
@@ -9300,6 +9334,12 @@
     } catch (e) {}
     try { _init(); }
     catch (e) { try { console.error('[app] init:', e); } catch (e2) {} }
+    // Multimedia se inicializa al arrancar para que el mini-reproductor responda
+    // desde cualquier pantalla (antes solo se enlazaba al entrar en Multimedia).
+    // Se difiere para no competir con el arranque de la app.
+    setTimeout(function () {
+      try { if (window.BCHESS_MULTIMEDIA) window.BCHESS_MULTIMEDIA.init(); } catch (e) {}
+    }, 1500);
     try { bindSaveBox(); } catch (e) {}
     try { bindConnAnimClose(); } catch (e) {}
   }
@@ -9364,10 +9404,12 @@
     var currentStation = null;
     var mode = 'radio'; // 'radio' | 'mix'
     var mixPlaying = false;
+    var mixUserPaused = false; // pausado por el usuario (para que ▶/⏸ sea fiable)
     var mixCurrentTime = 0;
     var mixDuration = 0;
     var mixPlaylist = []; // IDs de YouTube; el título se completa conforme sonó
     var mixPlaylistIndex = 0;
+    var mixPendingIndex = 0; // pista elegida antes de que el reproductor exista
     var mixTrackTitles = {};
     var mixTitleRequests = {};
     var mixSeeking = false;
@@ -9577,6 +9619,7 @@
     function playStation(st) {
       if (!audio) audio = new Audio();
       mode = 'radio';
+      miniDismissed = false;
       clearCoverThumb();
       stopMix(false);
       if (currentStation && currentStation.url === st.url && !audio.paused) { stopRadio(); return; }
@@ -9710,7 +9753,7 @@
       mixWatchTimer = setTimeout(function () {
         if (mode === 'mix' && mixPlaying && !soundDetected) {
           mixLog('warn', 'La playlist no empezó a sonar en 20s (sin estado "sonando"). Revisa conexión o que el video permita reproducción embebida.');
-          setMixStatus('Tarda en sonar… si sigue así, revisa tu conexión y toca Play otra vez.');
+          setMixStatus('Tarda en arrancar. Revisa tu conexión y pulsa ▶ otra vez.');
         }
       }, 20000);
     }
@@ -9850,7 +9893,7 @@
               handleYTError({ data: Number(message.code) });
             } else if (message.type === 'autoplay-blocked') {
               mixLog('warn', 'YouTube bloqueó el inicio automático; hace falta pulsar reproducir en el video.');
-              setMixStatus('YouTube bloqueó el inicio automático. Pulsa reproducir en el video.');
+              setMixStatus('YouTube bloqueó el inicio automático. Pulsa ▶ para empezar.');
             } else if (message.type === 'diagnostic') {
               mixLog('warn', 'Puente YouTube: ' + String(message.message || 'error desconocido'));
             }
@@ -9913,7 +9956,7 @@
                   onPlaybackQualityChange: function (e) { mixLog('debug', 'YT quality change: ' + e.data); },
                   onAutoplayBlocked: function () {
                     mixLog('warn', 'YouTube bloqueó la reproducción automática; hace falta una acción en el reproductor.');
-                    setMixStatus('YouTube bloqueó el inicio automático. Pulsa reproducir en el video.');
+                    setMixStatus('YouTube bloqueó el inicio automático. Pulsa ▶ para empezar.');
                   },
                   onError: handleYTError
                 }
@@ -9944,6 +9987,7 @@
         try { if (e.target && typeof e.target.setPlaybackQuality === 'function') e.target.setPlaybackQuality('small'); } catch (errQ) {}
         stopMixWatchdog();
         if (Date.now() - mixLastErrorAt > 10000) mixErrorStreak = 0;
+        mixUserPaused = false;
         setSoundDetected(true);
         setPlayingUI(true);
         refreshMixData();
@@ -10004,16 +10048,17 @@
 
     function playMix() {
       mode = 'mix';
+      miniDismissed = false;
       stopRadio(false);
       var frame = ensureMixFrame();
       var empty = $('media-mix-empty');
       if (!frame) return;
-      var input = $('media-playlist-url');
-      var requestedId = parsePlaylistId(input && input.value);
+      // La lista es FIJA (la configura la app). No hay campo de enlace visible
+      // ni el usuario puede pegar uno: se reproduce la lista propia.
+      var requestedId = parsePlaylistId(mixPlaylistId) || parsePlaylistId(MIX_LIST_ID);
       if (!requestedId) {
-        setMixStatus('Pega un enlace o ID válido de una playlist pública de YouTube.');
+        setMixStatus('No hay una lista configurada.');
         setPlayingUI(false);
-        if (input) input.focus();
         return;
       }
       mixPlaylistId = requestedId;
@@ -10022,6 +10067,7 @@
       frame.classList.add('is-audio-only'); // audio sin vídeo visible
       if (empty) empty.classList.add('hidden');
       mixPlaying = true;
+      mixUserPaused = false;
       mixErrorStreak = 0;
       setSoundDetected(false);
       mixCurrentTime = 0;
@@ -10036,16 +10082,20 @@
       armMixWatchdog();
       createMixPlayer().then(function (player) {
         if (mode !== 'mix' || !mixPlaying) return;
+        var startIndex = mixPendingIndex || 0;
+        mixPendingIndex = 0;
         if (mixLoadedPlaylistId !== mixPlaylistId) {
-          player.loadPlaylist({ listType: 'playlist', list: mixPlaylistId, index: 0 });
+          player.loadPlaylist({ listType: 'playlist', list: mixPlaylistId, index: startIndex });
           mixLoadedPlaylistId = mixPlaylistId;
+          mixPlaylistIndex = startIndex;
         } else {
-          player.playVideo();
+          if (startIndex) player.playVideoAt(startIndex);
+          else player.playVideo();
         }
         if (typeof player.requestSnapshot === 'function') player.requestSnapshot();
         armMixProgressPoll();
         refreshMixData();
-        setMixStatus('Playlist cargada. Si no empieza, pulsa reproducir en el video.');
+        setMixStatus('Lista cargada. Si no empieza sola, pulsa ▶.');
       }).catch(function (error) {
         mixLog('error', 'No se pudo iniciar YouTube: ' + (error && error.message || error));
         if (mode !== 'mix') return;
@@ -10074,6 +10124,7 @@
       if (frame) { frame.classList.add('hidden'); frame.classList.remove('is-audio-only'); }
       if (empty) empty.classList.remove('hidden');
       mixPlaying = false;
+      mixUserPaused = false;
       renderMixProgress(0, 0, true);
       renderMixUpNext();
       setMixStatus('');
@@ -10082,11 +10133,13 @@
         setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
       }
     }
-    function stopAll() { 
-      stopRadio(false); 
-      stopMix(false); 
-      setPlayingUI(false); 
-      setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B'); 
+    function stopAll() {
+      miniDismissed = true;
+      stopRadio(false);
+      stopMix(false);
+      setPlayingUI(false);
+      setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
+      refreshMini();
     }
 
     function requestMixTrackTitle(videoId) {
@@ -10107,37 +10160,39 @@
       });
     }
 
+    // Consola: la lista SIEMPRE visible, entera y con la pista actual marcada.
+    // Clic en cualquier pista = saltar a ella. Los botones ⏮/⏭ siguen valiendo.
     function renderMixUpNext() {
       var panel = $('media-up-next');
       var list = $('media-up-next-list');
       if (!panel || !list) return;
-      panel.classList.toggle('hidden', !mixPlaying);
-      if (!mixPlaying) { list.textContent = ''; return; }
 
       var posEl = $('media-playlist-position');
-      if (posEl) posEl.textContent = mixPlaylist.length ? ((mixPlaylistIndex + 1) + ' / ' + mixPlaylist.length) : 'Preparando…';
+      if (posEl) posEl.textContent = mixPlaylist.length ? ((mixPlaylistIndex + 1) + ' / ' + mixPlaylist.length) : '—';
       list.textContent = '';
-      var start = Math.max(0, mixPlaylistIndex + 1);
-      var upcoming = mixPlaylist.slice(start, start + 4);
 
-      if (!upcoming.length) {
+      if (!mixPlaylist.length) {
         var empty = document.createElement('p');
         empty.className = 'media-up-next-empty';
-        empty.textContent = !mixPlaylist.length
-          ? 'Recibiendo lista de la playlist; la lista sigue automáticamente.'
-          : (mixPlaylist.length === 1 ? 'No hay siguientes pistas.' : 'No hay siguientes pistas por ahora.');
+        empty.textContent = mixPlaying
+          ? 'Recibiendo la lista…'
+          : 'Pulsa ▶ para cargar la lista.';
         list.appendChild(empty);
         return;
       }
 
-      upcoming.forEach(function (videoId, offset) {
-        var targetIndex = start + offset;
+      mixPlaylist.forEach(function (videoId, targetIndex) {
         requestMixTrackTitle(videoId);
         var button = document.createElement('button');
         button.type = 'button';
-        button.className = 'media-up-next-item';
+        button.className = 'media-up-next-item' + (targetIndex === mixPlaylistIndex ? ' is-current' : '');
         button.setAttribute('data-playlist-index', String(targetIndex));
+        if (targetIndex === mixPlaylistIndex) button.setAttribute('aria-current', 'true');
         button.setAttribute('aria-label', 'Reproducir ' + (mixTrackTitles[videoId] || ('pista ' + (targetIndex + 1))));
+
+        var num = document.createElement('span');
+        num.className = 'media-up-next-num';
+        num.textContent = String(targetIndex + 1);
 
         var thumb = document.createElement('img');
         thumb.className = 'media-up-next-thumb';
@@ -10152,14 +10207,21 @@
         title.textContent = mixTrackTitles[videoId] || ('Pista ' + (targetIndex + 1));
         var meta = document.createElement('span');
         meta.className = 'media-up-next-meta';
-        meta.textContent = 'Pista ' + (targetIndex + 1);
+        meta.textContent = targetIndex === mixPlaylistIndex ? 'Sonando ahora' : ('Pista ' + (targetIndex + 1));
         copy.appendChild(title);
         copy.appendChild(meta);
+        button.appendChild(num);
         button.appendChild(thumb);
         button.appendChild(copy);
-        button.addEventListener('click', function () { mixCommand('playVideoAt', [targetIndex]); });
+        button.addEventListener('click', function () { playMixTrack(targetIndex); });
         list.appendChild(button);
       });
+
+      // Mantener la pista actual a la vista sin robar el scroll al usuario.
+      try {
+        var cur = list.querySelector('.media-up-next-item.is-current');
+        if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+      } catch (e) {}
     }
 
     function mixCommand(func, args) {
@@ -10169,6 +10231,22 @@
         try { mixPlayer[func].apply(mixPlayer, a); return; } catch (e) { mixLog('error', 'mixCommand error: ' + e); return; }
       }
       mixLog('warn', 'mixCommand sin destino func=' + func);
+    }
+
+    // Elegir pista de la lista: si el reproductor aún no existe, se arranca la
+    // lista directamente en esa pista (antes el clic no hacía nada hasta pulsar ▶).
+    function playMixTrack(index) {
+      var idx = Math.max(0, parseInt(index, 10) || 0);
+      mode = 'mix';
+      if (mixPlayerReady && mixPlayer && mixPlaying) {
+        mixCommand('playVideoAt', [idx]);
+        mixPlaylistIndex = idx;
+        mixPendingIndex = 0;
+        renderMixUpNext();
+      } else {
+        mixPendingIndex = idx;
+        playMix();
+      }
     }
 
     // Vista del reproductor: 'cover' (miniatura del tema) o 'bars' (barras de sonido)
@@ -10384,10 +10462,11 @@
     }
 
     function togglePlay() {
+      miniDismissed = false;
       if (mode === 'mix') {
         if (!mixPlaying) playMix();
-        else if (soundDetected) mixCommand('pauseVideo');
-        else mixCommand('playVideo');
+        else if (mixUserPaused) { mixCommand('playVideo'); mixUserPaused = false; setPlayingUI(true); }
+        else { mixCommand('pauseVideo'); mixUserPaused = true; setPlayingUI(false); }
         return;
       }
       if (audio && currentStation && !audio.paused) stopRadio();
@@ -10395,17 +10474,19 @@
     }
 
     function isPlayingNow() {
-      return mode === 'mix' ? !!soundDetected : !!(audio && currentStation && !audio.paused);
+      return mode === 'mix' ? (!!mixPlaying && !mixUserPaused) : !!(audio && currentStation && !audio.paused);
     }
 
     // Minirreproductor: sigue visible (y controlable) fuera de la pantalla Multimedia.
-    // También con la radio en pausa (para poder reanudarla desde ahí).
+    // "Cerrar" lo descarta de verdad hasta que vuelvas a darle a reproducir: antes
+    // solo paraba el audio y la barra seguía ahí porque `currentStation` no se limpia.
+    var miniDismissed = false;
     function refreshMini() {
       var bar = $('media-mini-bar');
       if (!bar) return;
       var playing = isPlayingNow();
       var onMediaScreen = S.currentScreen === 'multimedia';
-      var hasSource = playing || mixPlaying || !!currentStation;
+      var hasSource = !miniDismissed && (playing || mixPlaying || !!currentStation);
       bar.classList.toggle('hidden', !hasSource || onMediaScreen);
       if (playing) {
         var titleEl = $('media-mini-title');
@@ -10532,34 +10613,28 @@
       checkStations(false);
       var refreshStationsBtn = $('btn-media-refresh-stations');
       if (refreshStationsBtn) refreshStationsBtn.addEventListener('click', function () { checkStations(true); });
-      var playlistInput = $('media-playlist-url');
-      if (playlistInput) {
-        var savedPlaylist = '';
-        try { savedPlaylist = localStorage.getItem(MIX_PLAYLIST_KEY) || ''; } catch (e) {}
-        var savedPlaylistId = parsePlaylistId(savedPlaylist);
-        if (savedPlaylistId) {
-          mixPlaylistId = savedPlaylistId;
-          playlistInput.value = savedPlaylist;
-        } else {
-          playlistInput.value = 'https://www.youtube.com/playlist?list=' + MIX_LIST_ID;
-        }
-      }
-      var playlistForm = $('media-playlist-form');
-      if (playlistForm) playlistForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        mode = 'mix';
-        playMix();
-      });
+      // Lista fija: se recuerda la última usada; si no, la configurada por la app.
+      mixPlaylistId = MIX_LIST_ID;
+      try {
+        var savedList = parsePlaylistId(localStorage.getItem(MIX_PLAYLIST_KEY) || '');
+        if (savedList) mixPlaylistId = savedList;
+      } catch (e) {}
       var toggle = $('btn-media-toggle');
       if (toggle) toggle.addEventListener('click', togglePlay);
       var mediaPrev = $('btn-media-prev');
       if (mediaPrev) mediaPrev.addEventListener('click', function () {
-        if (mode === 'mix' && mixPlayer) mixCommand('previousVideo');
+        if (mode === 'mix') {
+          if (mixPlayerReady && mixPlayer && mixPlaying) mixCommand('previousVideo');
+          else { mixPendingIndex = 0; playMix(); }
+        }
         else stepStation(-1);
       });
       var mediaNext = $('btn-media-next');
       if (mediaNext) mediaNext.addEventListener('click', function () {
-        if (mode === 'mix' && mixPlayer) mixCommand('nextVideo');
+        if (mode === 'mix') {
+          if (mixPlayerReady && mixPlayer && mixPlaying) mixCommand('nextVideo');
+          else { mixPendingIndex = 0; playMix(); }
+        }
         else stepStation(1);
       });
       Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
@@ -10581,12 +10656,18 @@
       if (miniOpen) miniOpen.addEventListener('click', function () { setScreen('multimedia'); });
       var miniPrev = $('btn-media-mini-prev');
       if (miniPrev) miniPrev.addEventListener('click', function () {
-        if (mode === 'mix' && mixPlayer) mixCommand('previousVideo');
+        if (mode === 'mix') {
+          if (mixPlayerReady && mixPlayer && mixPlaying) mixCommand('previousVideo');
+          else { mixPendingIndex = 0; playMix(); }
+        }
         else stepStation(-1);
       });
       var miniNext = $('btn-media-mini-next');
       if (miniNext) miniNext.addEventListener('click', function () {
-        if (mode === 'mix' && mixPlayer) mixCommand('nextVideo');
+        if (mode === 'mix') {
+          if (mixPlayerReady && mixPlayer && mixPlaying) mixCommand('nextVideo');
+          else { mixPendingIndex = 0; playMix(); }
+        }
         else stepStation(1);
       });
       var miniClose = $('btn-media-mini-close');

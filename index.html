@@ -687,6 +687,12 @@
                 </div>
                 <p class="text-info" style="font-size:11px;margin:6px 0 0;">Idioma de las capturas (historial e indicadores) y de las piezas al copiar/descargar PGN. Español: R D T A C · English: K Q R B N.</p>
               </div>
+              <div class="form-block" data-dev="settings-elo">
+                <div class="form-label" style="margin-bottom:6px;">ELO de B-Chess</div>
+                <p id="settings-elo-summary" class="text-info" style="font-size:12px;margin:0 0 8px;">—</p>
+                <button id="btn-reset-elo" class="btn btn-small btn-danger" type="button" data-dev="btn-reset-elo" title="Borra el ELO actual y empieza a calibrar de nuevo con tus próximas partidas">Reiniciar ELO</button>
+                <p class="text-info" style="font-size:11px;margin:6px 0 0;">El ELO se calcula solo con tus partidas reales. El margen ± se estrecha con más partidas; no hay "calibración completada" a las 10.</p>
+              </div>
                             <div class="form-block row" data-dev="settings-clock-style">
                 <label class="form-label">Estilo de reloj</label>
                 <div class="clock-style-select" id="seg-clock-style" data-dev="seg-clock-style" role="group" aria-label="Estilo del reloj">
@@ -1711,26 +1717,22 @@
               <p id="media-radio-status" class="media-status" role="status"></p>
             </div>
 
-            <div id="media-pane-mix" class="media-pane hidden" data-dev="media-pane-mix">
-              <form id="media-playlist-form" class="media-playlist-form">
-                <label for="media-playlist-url">Playlist pública de YouTube</label>
-                <div class="media-playlist-input-row">
-                  <input id="media-playlist-url" type="text" inputmode="url" autocomplete="url" spellcheck="false"
-                    placeholder="https://www.youtube.com/playlist?list=…" aria-describedby="media-playlist-help">
-                  <button class="btn btn-primary btn-small" type="submit">Reproducir lista</button>
-                </div>
-                <small id="media-playlist-help">Pega el enlace de una playlist pública. El video se reproduce aquí mismo, en la propia app.</small>
-              </form>
-              <div id="media-mix-empty" class="media-yt-empty">Pega una playlist pública y pulsa «Reproducir lista» o el botón ▶.</div>
-              <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
-              <p id="media-mix-status" class="media-status" role="status"></p>
-              <section id="media-up-next" class="media-up-next hidden" aria-label="Siguientes pistas">
-                <div class="media-up-next-head">
-                  <span>Siguiente</span>
+            <div id="media-pane-mix" class="media-pane hidden media-console" data-dev="media-pane-mix">
+              <div class="media-console-stage">
+                <div class="media-console-badge">Audio</div>
+                <h3 class="media-console-title">Música de fondo de B-Chess</h3>
+                <p class="media-console-desc">Lista fija de la app, sin enlaces que pegar ni configurar. Suena en segundo plano: aquí no se pinta vídeo para que no consuma recursos.</p>
+                <div id="media-mix-empty" class="media-yt-empty">Pulsa ▶ para empezar por la primera pista, o elige una en la lista.</div>
+                <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
+                <p id="media-mix-status" class="media-status" role="status"></p>
+              </div>
+              <aside id="media-up-next" class="media-queue" aria-label="Lista de reproducción">
+                <header class="media-queue-head">
+                  <span class="media-queue-title">Lista</span>
                   <span id="media-playlist-position" class="media-playlist-position">—</span>
-                </div>
-                <div id="media-up-next-list" class="media-up-next-list"></div>
-              </section>
+                </header>
+                <div id="media-up-next-list" class="media-up-next-list" role="list"></div>
+              </aside>
             </div>
 
             <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>
