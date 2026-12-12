@@ -113,7 +113,7 @@
       name: 'Jugador', pieceSet: 'cburnett', boardTheme: 'dark',
       sound: true, volume: 80, engine: 'stockfish', difficulty: 5, soundPack: 'gm', aiSpeed: 'normal', aiWinStreak: 0,
     engineSource: 'local', engineDepth: 18,
-      premoveStyle: 'full', premoveCancel: 'all', fastMode: false, aiProgressEnabled: true,
+      premoveStyle: 'full', premoveCancel: 'all', fastMode: false, lang: 'es', pgnLang: '', aiProgressEnabled: true,
       colorAI: 'r', clockAI: '600+0', colorOnline: 'r', clockOnline: '300+0',
       settingsVersion: 5, homeProfileSummary: true, historyCollapsed: false,
       premove: true,
@@ -346,10 +346,9 @@
       '<div class="context-menu-item" data-action="copy-fen-url"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-.79c-.74.3-1.34.94-1.64 1.43-.5.85-.36 1.96.37 2.62.6.54 1.6.74 2.5.6 1.14 0 2.04-.36 2.64-.94a3.07 3.07 0 0 0-.52-2.16V12c0 3.87 3.13 7 7 7h4v-.79c-1.12.22-2.22.4-3.3.65-.85.21-1.6.53-2.28.92-.67.4-1.2 1.04-1.52 1.78-.25.6-.24 1.35.17 1.94.44.64 1.33 1.06 2.27 1.07 2.29V20H6.83c-2.71 0-4.92-2.4-4.92-5.37 0-1.4.65-2.75 1.84-3.66C8.28 9.6 9.65 8.5 11.5 8c1.56 0 2.84.55 3.84 1.55C16.55 8.5 18 7.5 18 6c0-1.37-.36-2.7-1-3.96 1.3-.38 2.52-.96 3.6-1.82 1.4-.85 2.6-2.1 2.6-3.61C20 5.09 17.91 3 15 3c-1.74 0-3.41.71-4.6 1.88z" fill="currentColor"/></svg> Copiar URL FEN</div>' +
       '<div class="context-menu-divider"></div>' +
       '<div class="context-menu-item" data-action="flip-board"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3v6m9-6H3m9-6v6M3 12l6 6M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Girar tablero</div>' +
-      '<div class="context-menu-item" data-action="analyze-position"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Analizar posición</div>' +
+      '<div class="context-menu-item" data-action="explore"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Explorar tablero</div>' +
       '<div class="context-menu-divider"></div>' +
-      '<div class="context-menu-item" data-action="cancel-premove"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Cancelar premoves</div>' +
-      '<div class="context-menu-item" data-action="flip-board"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 20V10M12 14V6M6 10h12M6 14h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Voltear tablero</div>';
+      '<div class="context-menu-item" data-action="cancel-premove"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Cancelar premoves</div>';
     
     document.body.appendChild(menu);
     
@@ -415,20 +414,11 @@
         S.orientation = S.orientation === 'w' ? 'b' : 'w';
         renderBoard();
         break;
-      case 'analyze-position':
-        if (S.game && window.BCHESS_ENGINE) {
-          var fen = S.game.fen();
-          window.BCHESS_ENGINE.analyzePosition(fen, { lichess: true }).then(function(result) {
-            if (result) showToast('Análisis: ' + (result.bestmove || 'sin mejor jugada'));
-          });
-        }
+      case 'explore':
+        toggleExplore();
         break;
       case 'cancel-premove':
         cancelPremove(false);
-        break;
-      case 'flip-board':
-        S.orientation = S.orientation === 'w' ? 'b' : 'w';
-        renderBoard();
         break;
     }
   }
@@ -1710,7 +1700,7 @@
     try { hist = S.game ? S.game.history({ verbose: true }) : []; } catch (e) {}
     var headers = liveHeaders();
     var resultToken = (headers && headers.Result) || '*';
-    var pgn = buildPgnWithNotes(hist.map(function (m) { return m.san; }), notesMap(), resultToken, headers);
+    var pgn = buildPgnWithNotes(hist.map(function (m) { return sanInLang(m.san, pgnLangCode()); }), notesMap(), resultToken, headers);
     var clean = cleanMoveNote(annotation);
     if (clean) {
       var esc = resultToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1750,7 +1740,7 @@
         Result: rec.result && rec.result !== '*' ? rec.result : '*'
       };
     } catch (e) {}
-    return buildPgnWithNotes(rec.movesSan || [], notes || {}, headers ? headers.Result : '*', headers);
+    return buildPgnWithNotes((rec.movesSan || []).map(function (s) { return sanInLang(s, pgnLangCode()); }), notes || {}, headers ? headers.Result : '*', headers);
   }
   // Persiste el texto actual del textarea en S.moveNotes (y en el historial si ya hay registro)
   function flushNoteInput(silent) {
@@ -1886,7 +1876,10 @@
     try {
       if (!S.game && !S.fens) { showToast('Sin tablero para capturar'); return; }
       var vg = viewGame();
-      var W = 1440, H = 1000, colW = 284, side = Math.min(W - colW - 72, H - 64);
+      // Lienzo: nombres/fotos/relojes a la izquierda, tablero en el centro e
+      // historial a la derecha contra el borde (colores por bando + turno).
+      var W = 1600, H = 1000, colW = 284, histW = 330;
+      var side = Math.min(W - colW - histW - 96, H - 64);
       var bx = colW + 36, by = (H - side) / 2, sq = side / 8;
       var canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
@@ -1917,6 +1910,21 @@
           (function (key, url) { jobs.push(loadImg(url).then(function (im) { if (im) pieceImgs[key] = im; })); })(p.color + p.type, pieceUrl(p.color, p.type));
         }
       }
+      // Fotos de jugador (propia y rival) para que la captura las registre
+      var avatarImgs = {};
+      function avatarUrlFor(color) {
+        try {
+          if (color === S.localColor) {
+            var prof = window.BCHESS_PROFILE && BCHESS_PROFILE.getProfile && BCHESS_PROFILE.getProfile();
+            if (prof && prof.avatar) return prof.avatar;
+          } else if (S.mode === 'online' && S.remoteProfile && S.remoteProfile.avatar) {
+            return S.remoteProfile.avatar;
+          }
+        } catch (e) {}
+        return 'assets/img/stockfish.png';
+      }
+      jobs.push(loadImg(avatarUrlFor(S.localColor)).then(function (im) { avatarImgs.us = im; }));
+      jobs.push(loadImg(avatarUrlFor(S.localColor === 'w' ? 'b' : 'w')).then(function (im) { avatarImgs.them = im; }));
       Promise.all(jobs).then(function () {
         // Tablero
         for (var rr = 0; rr < 8; rr++) for (var cc = 0; cc < 8; cc++) {
@@ -1940,24 +1948,88 @@
         }
         ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2;
         ctx.strokeRect(bx, by, side, side);
-        // Columna izquierda: rival arriba, tú abajo (relojes jamás sobre el tablero)
-        function drawSide(y0, nameId, clockId, roleId) {
+        // Columna izquierda: rival arriba, tú abajo (foto + nombre + rol + reloj)
+        // (relojes jamás sobre el tablero)
+        function drawSide(y0, nameId, clockId, roleId, avatarImg) {
           var name = ($(nameId) || {}).textContent || '';
           var clock = ($(clockId) || {}).textContent || '';
           var role = ($(roleId) || {}).textContent || '';
           ctx.fillStyle = '#141920'; ctx.fillRect(24, y0, colW - 48, 168);
           ctx.strokeStyle = 'rgba(201,169,78,.5)'; ctx.lineWidth = 2;
           ctx.strokeRect(24, y0, colW - 48, 168);
-          ctx.fillStyle = '#e8e5df'; ctx.font = '700 34px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(name, colW / 2, y0 + 62);
-          ctx.font = '500 22px sans-serif'; ctx.fillStyle = '#9aa3ad';
-          ctx.fillText(role, colW / 2, y0 + 94);
-          ctx.fillStyle = '#ffe9a8'; ctx.font = '800 54px sans-serif';
-          ctx.fillText(clock, colW / 2, y0 + 152);
+          var cxC = colW / 2;
+          if (avatarImg) {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cxC, y0 + 40, 27, 0, Math.PI * 2); ctx.clip();
+            ctx.drawImage(avatarImg, cxC - 27, y0 + 13, 54, 54);
+            ctx.restore();
+            ctx.strokeStyle = 'rgba(201,169,78,.6)';
+            ctx.beginPath(); ctx.arc(cxC, y0 + 40, 27, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = '#e8e5df'; ctx.font = '700 30px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(name, cxC, y0 + 100);
+          ctx.font = '500 20px sans-serif'; ctx.fillStyle = '#9aa3ad';
+          ctx.fillText(role, cxC, y0 + 126);
+          ctx.fillStyle = '#ffe9a8'; ctx.font = '800 44px sans-serif';
+          ctx.fillText(clock, cxC, y0 + 162);
           ctx.textAlign = 'left';
         }
-        drawSide(36, '#name-them', '#clock-them', '#role-them');
-        drawSide(H - 204, '#name-us', '#clock-us', '#role-us');
+        drawSide(36, '#name-them', '#clock-them', '#role-them', avatarImgs.them);
+        drawSide(H - 204, '#name-us', '#clock-us', '#role-us', avatarImgs.us);
+        // Columna derecha: historial contra el borde, colores por bando,
+        // jugada actual marcada e indicador de turno/jaque (idioma elegido).
+        try {
+          var langC = appLang();
+          var pgnC = pgnLangCode();
+          var histC = [];
+          try { histC = S.game ? S.game.history({ verbose: true }) : []; } catch (e) {}
+          if (!histC.length && S.reviewingGame) {
+            try {
+              var recC = BCHESS_PROFILE.getCurrentSavedGame();
+              if (recC && recC.movesSan) {
+                histC = recC.movesSan.map(function (s2, idx2) { return { san: s2, color: idx2 % 2 === 0 ? 'w' : 'b' }; });
+              }
+            } catch (e) {}
+          }
+          var hx = bx + side + 24, hw = W - 24 - hx;
+          ctx.fillStyle = '#101216'; ctx.fillRect(hx, 24, hw, H - 48);
+          ctx.strokeStyle = 'rgba(201,169,78,.5)'; ctx.lineWidth = 2;
+          ctx.strokeRect(hx, 24, hw, H - 48);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#e8e5df'; ctx.font = '800 26px sans-serif';
+          ctx.fillText(langC === 'en' ? 'History' : 'Historial', hx + 18, 66);
+          var rowH = 34;
+          var colW2 = Math.floor((hw - 76) / 2);
+          var colA = hx + 58, colB = colA + colW2;
+          ctx.font = '700 20px monospace';
+          for (var mi = 0; mi < histC.length; mi += 2) {
+            var yR = 104 + (mi / 2) * rowH;
+            if (yR > H - 118) break;
+            ctx.fillStyle = '#8d9299';
+            ctx.fillText((mi / 2 + 1) + '.', hx + 14, yR);
+            var mW = histC[mi], mB = histC[mi + 1];
+            if (mW) {
+              if (mi === S.viewPly - 1) { ctx.fillStyle = 'rgba(201,169,78,.28)'; ctx.fillRect(colA - 6, yR - 23, colW2 + 12, 30); }
+              ctx.fillStyle = mW.color === S.localColor ? '#7ee787' : '#f5d85f';
+              ctx.fillText(sanInLang(mW.san, pgnC), colA, yR);
+            }
+            if (mB) {
+              if (mi + 1 === S.viewPly - 1) { ctx.fillStyle = 'rgba(201,169,78,.28)'; ctx.fillRect(colB - 6, yR - 23, hw - 14 - (colB - 6), 30); }
+              ctx.fillStyle = mB.color === S.localColor ? '#7ee787' : '#f5d85f';
+              ctx.fillText(sanInLang(mB.san, pgnC), colB, yR);
+            }
+          }
+          var turnTxt = '';
+          if (S.gameOver) {
+            turnTxt = langC === 'en' ? 'Game over' : 'Partida terminada';
+          } else {
+            var myTurnC = vg.turn() === S.localColor;
+            turnTxt = myTurnC ? (langC === 'en' ? 'Your turn' : 'Tu turno') : (langC === 'en' ? "Opponent's turn" : 'Turno del rival');
+            if (vg.in_check()) turnTxt += langC === 'en' ? ' · Check!' : ' · ¡Jaque!';
+          }
+          ctx.fillStyle = '#ffe9a8'; ctx.font = '800 23px sans-serif';
+          ctx.fillText(turnTxt, hx + 18, H - 44);
+        } catch (e) {}
         canvas.toBlob(function (blob) {
           if (!blob) { showToast('No se pudo guardar la captura'); return; }
           var a = document.createElement('a');
@@ -2832,6 +2904,24 @@
     return saveGameRecordWithAnnotation(resultTag, reason, winner, '');
   }
 
+  // Idioma global de la app (capturas/etiquetas) y notación PGN ('' = seguir el idioma).
+  function appLang() { return (S.settings && S.settings.lang === 'en') ? 'en' : 'es'; }
+  function pgnLangCode() {
+    var v = S.settings && S.settings.pgnLang;
+    return (v === 'es' || v === 'en') ? v : appLang();
+  }
+  var SAN_PIECES_ES = { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C' };
+  // Traduce una jugada SAN (chess.js la da en inglés) al idioma de notación pedido.
+  function sanInLang(san, lang) {
+    if (!lang || lang === 'en' || !san) return san;
+    var s = String(san);
+    if (s.indexOf('O-O') === 0) return s; // enroque: igual en ES y EN
+    var first = s.charAt(0);
+    if (SAN_PIECES_ES[first]) s = SAN_PIECES_ES[first] + s.slice(1);
+    s = s.replace(/=([QRBN])([+#]?)$/, function (m, p, suf) { return '=' + (SAN_PIECES_ES[p] || p) + suf; });
+    return s;
+  }
+
   function pgnText() {
     // PGN exportable con las notas por jugada dentro ({…}), para que se sincronicen
     // al descargarlo/importarlo en otro software, otra PC o la misma red.
@@ -2858,6 +2948,17 @@
   function updateStatusLine() {
     var el = $('#game-status');
     if (!el || !S.game) return;
+    // El botón Deshacer refleja si hay una jugada mía que deshacer en TODO momento
+    // (antes solo se refrescaba al abrir Ajustes y quedaba deshabilitado en partida).
+    try {
+      var ub = $('#btn-undo-move');
+      if (ub) {
+        var canU = S.mode === 'ai' && !!S.settings.allowUndo && S.hasBoard && !S.gameOver &&
+          S.game.history({ verbose: true }).some(function (m) { return m.color === S.localColor; });
+        ub.disabled = !canU;
+        ub.classList.toggle('hidden', !(S.mode === 'ai' && S.settings.allowUndo));
+      }
+    } catch (e) {}
     if (S.countdownTick !== null && S.countdownTick !== undefined) {
       el.textContent = 'Comenzando en ' + S.countdownTick + '…';
       el.classList.remove('yours');
@@ -5537,6 +5638,8 @@
     syncSeg('#seg-soundpack', S.settings.soundPack || 'gm');
     syncSeg('#seg-premove-style', (S.settings && S.settings.premoveStyle) || 'full');
     syncSeg('#seg-premove-cancel', (S.settings && S.settings.premoveCancel) || 'all');
+    syncSeg('#seg-lang', (S.settings && S.settings.lang) || 'es');
+    syncSeg('#seg-pgn-lang', (S.settings && S.settings.pgnLang) || '');
     syncSeg('#seg-clock-style', (S.settings && S.settings.clockStyle) || 'fill');
     syncSeg('#seg-clock-position', (S.settings && S.settings.clockPosition) || 'left');
 
@@ -7465,6 +7568,14 @@
       S.settings.premoveCancel = v;
       saveSettings(); renderSettingsUI();
     });
+    bindSeg('#seg-lang', function (v) {
+      S.settings.lang = v;
+      saveSettings(); renderSettingsUI();
+    });
+    bindSeg('#seg-pgn-lang', function (v) {
+      S.settings.pgnLang = v;
+      saveSettings(); renderSettingsUI();
+    });
     bindSeg('#seg-clock-style', function (v) {
       S.settings.clockStyle = v;
       saveSettings(); updateClockDisplay();
@@ -8188,6 +8299,29 @@
         boardCells[sq] = { sq: sq, el: cellEl, img: img, pieceSig: '', flags: {} };
       }
     }
+    // Pulsación larga (táctil/lápiz) en el tablero → menú contextual.
+    // En tablet no hay botón derecho: sin esto el menú era inalcanzable.
+    if (board && !board.dataset.longPressBound) {
+      board.dataset.longPressBound = '1';
+      var lpTimer = null;
+      var lpStart = null;
+      board.addEventListener('pointerdown', function (e) {
+        if (!e || e.pointerType === 'mouse') return; // ratón: botón derecho ya abre el menú
+        lpStart = { x: e.clientX, y: e.clientY };
+        clearTimeout(lpTimer);
+        lpTimer = setTimeout(function () {
+          try { if (drag && drag.active) cancelPremove(true); } catch (err) {}
+          showBoardContextMenu(lpStart.x, lpStart.y);
+        }, 550);
+      });
+      board.addEventListener('pointermove', function (e) {
+        if (lpStart && (Math.abs(e.clientX - lpStart.x) > 10 || Math.abs(e.clientY - lpStart.y) > 10)) {
+          clearTimeout(lpTimer);
+        }
+      });
+      board.addEventListener('pointerup', function () { clearTimeout(lpTimer); });
+      board.addEventListener('pointercancel', function () { clearTimeout(lpTimer); });
+    }
     renderCache.orientation = S.orientation;
     renderCache.showCoords = (S.settings.showCoordinates !== false);
     renderCache.fenKey = null;
@@ -8224,6 +8358,8 @@
       var probe = new Chess();
       var parts = vg.fen().split(' ');
       parts[1] = other;
+      parts[2] = '-'; // sin enroques: no afectan al jaque y evitan rechazos de load()
+      parts[3] = '-'; // sin captura al paso: idem
       probe.load(parts.join(' '));
       if (probe.in_check()) return kingSquare(probe, other);
     } catch (e) {}

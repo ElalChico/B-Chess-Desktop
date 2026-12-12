@@ -8137,6 +8137,117 @@ html.low-power #screen-settings .settings-preview {
 }
 .game-panel > .game-actions { margin-top: auto; }
 
+/* ===== Lote UI partida (11-dic-2026): reloj sin punto, estilo referencia,
+   panel fino icono-solo y sólido, rail arriba, menú visible, historial alcanzable ===== */
+
+/* 1) Sin puntito de estado en los relojes */
+#screen-game .clock::before { content: none !important; display: none !important; }
+
+/* 2) Tarjetas estilo referencia (no apilado): nombre grande crema, rol discreto,
+      hora grande. Se conservan los estados verde/rojo del cuadro de números. */
+body:not(.clock-stacked) #screen-game.active .player-bar .player-name {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #f2ede3 !important;
+}
+body:not(.clock-stacked) #screen-game.active .player-bar .player-role {
+  font-size: 10px !important;
+  letter-spacing: .14em !important;
+}
+body:not(.clock-stacked) #screen-game.active .player-bar .clock {
+  --clock-base: 25px !important;
+}
+
+/* 3) Panel superpuesto: a todo alto, pegado al borde, sólido y fino en cuadradas */
+@media (orientation: landscape) {
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
+    top: 0 !important;
+    bottom: 0 !important;
+    right: 0 !important;
+    border-radius: 10px 0 0 10px !important;
+    border-left: 1px solid var(--line-2) !important;
+    box-shadow: none !important;
+  }
+}
+@media (orientation: landscape) and (max-aspect-ratio: 4/3) {
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
+    width: min(188px, 40vw) !important;
+    max-width: 188px !important;
+  }
+}
+
+/* 4) Botones de acciones SOLO icono con panel superpuesto (tooltip = title) */
+@media (orientation: landscape) {
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-actions .btn-label,
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-actions .fullscreen-label {
+    display: none !important;
+  }
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-actions .btn {
+    font-size: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 7px !important;
+    background: #101012 !important;
+  }
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-actions .btn svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex: 0 0 auto;
+  }
+  .game-wrap:not(.panel-collapsed):not(.board-priority) .game-actions .btn-danger {
+    background: #1a0000 !important;
+  }
+}
+
+/* 5) Rail: primer botón arriba (casi sin aire superior) */
+.side-rail { padding-top: 10px !important; }
+
+/* 6) Miniatura de historial: resultado ARRIBA con parche negro sólido */
+.thumb-result { background: #000 !important; }
+
+/* 7) Menú contextual visible y sólido (nada traslúcido) */
+.board-context-menu {
+  position: fixed !important;
+  z-index: 9999;
+  min-width: 228px;
+  background: #101114 !important;
+  border: 1px solid #2c2f36;
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.6) !important;
+}
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #ececec;
+}
+.context-menu-divider { height: 1px; background: #262a31; margin: 5px 6px; }
+
+/* 8) Pantallas delgadas: historial alcanzable (Nivel 2 lo muestra compacto;
+      Nivel 3 lo abre como overlay con el botón asa) */
+@media (max-width: 580px) {
+  body:has(#screen-game.active) .game-panel > #move-list { display: block !important; }
+  body:has(#screen-game.active) .game-panel > .playback { display: flex !important; }
+}
+@media (max-width: 480px), (max-height: 500px) {
+  body:has(#screen-game.active) .game-wrap { position: relative; }
+  body:has(#screen-game.active) .game-wrap:not(.panel-collapsed):not(.board-priority) .game-panel {
+    display: flex !important;
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: min(210px, 68vw) !important;
+    max-width: 210px !important;
+    z-index: 40;
+    box-shadow: none !important;
+  }
+}
+
 /* ===== Tablero PEGADO arriba/abajo + relojes/historial más finos =====
    La rejilla llena el marco sin inset (toca los bordes), la columna de tarjetas
    de jugador pasa de 136px a 104px y el panel superpuesto de 300px a 280px. */
