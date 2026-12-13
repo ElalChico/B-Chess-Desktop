@@ -1,0 +1,69 @@
+# GitHub Pages Jekyll configuration
+# Ensure JSON files are copied to the output
+
+include:
+  - update.json
+  - .nojekyll
+
+# Exclude development files
+exclude:
+  - node_modules
+  - scripts
+  - tablet-apk
+  - INSTALADOR
+  - installer
+  - RESTORE_POINT_2026-12-03_settings-redesign
+  - .git
+  - .gitignore
+  - *.zip
+  - *.log
+  - *.md
+  - LICENSE
+  - *.webp
+  - *.gif
+  - *.ico
+  - *.ps1
+  - README-FUSION.md
+  - PLAN_TRABAJO.md
+  - PENDIENTES_PROTOCOLOS.txt
+  - CHANGES_COLOR_RANKING.md
+  - IMPLEMENTACION_ELO.md
+  - RELEASE_NOTES_v2.5.5.md
+  - releases.json
+  - PieceSets.kt
+  - histogram_config.json
+  - historial_module.js
+  - test_historial.js
+  - tmp-copy-cap.ps1
+  - media-player.html
+  - relay-server.js
+  - electron-main.js
+  - preload.js
+  - manifest.json
+  - service-worker.js
+  - skins-catalog.json
+  - avatars*.webp
+  - BOTON*.webp
+  - Gato*.gif
+  - Gatito*.gif
+  - idea*.webp
+  - img.png
+  - RELOJ.webp
+  - robot*.webp
+  - MODO*.webp
+  - CHANGES_COLOR_RANKING.md
+  - IMPLEMENTACION_ELO.md
+  - README-FUSION.md
+
+# Jekyll settings
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+# Permalinks
+permalink: pretty
+
+# Sass
+sass:
+  style: compressed
