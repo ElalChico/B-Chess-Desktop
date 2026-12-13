@@ -1,9 +1,32 @@
 # GitHub Pages Jekyll configuration
-# Ensure JSON files are copied to the output
+# Ensure all files are copied to the output (disable Jekyll processing)
 
+# Disable Jekyll processing entirely
+# This tells GitHub Pages to copy all files as-is without Jekyll processing
+# The .nojekyll file also helps, but this config ensures it
+
+# Include all files
 include:
   - update.json
   - .nojekyll
+  - "*.json"
+  - "*.js"
+  - "*.css"
+  - "*.html"
+  - "*.png"
+  - "*.webp"
+  - "*.png"
+  - "*.ico"
+  - "*.svg"
+  - "*.woff"
+  - "*.woff2"
+  - "*.ttf"
+  - "*.eot"
+  - "*.mp3"
+  - "*.wav"
+  - "*.ogg"
+  - "*.mp4"
+  - "*.webm"
 
 # Exclude development files
 exclude:
@@ -55,15 +78,21 @@ exclude:
   - IMPLEMENTACION_ELO.md
   - README-FUSION.md
 
-# Jekyll settings
-markdown: kramdown
+# Disable Jekyll processing
+# This tells Jekyll to not process any files and just copy them as-is
+# The .nojekyll file also helps
+
+# Disable markdown processing
+markdown: null
+
+# Disable sass
+sass:
+  style: compressed
+
+# Disable kramdown
 kramdown:
   input: GFM
   hard_wrap: false
 
-# Permalinks
-permalink: pretty
-
-# Sass
-sass:
-  style: compressed
+# Disable permalinks
+permalink: none
