@@ -5778,17 +5778,6 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 .media-player-left {
   grid-row: 1 / -1;
 }
-.media-player-right {
-  max-height: 400px;
-  overflow-y: auto;
-}
-.media-player-right::-webkit-scrollbar {
-  width: 6px;
-}
-.media-player-right::-webkit-scrollbar-thumb {
-  background: var(--panel-3);
-  border-radius: 3px;
-}
 .media-player-info {
   flex: 1;
   min-height: 80px;
@@ -5831,11 +5820,6 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
   border-color: var(--ok);
   color: var(--ok-strong);
   background: rgba(0, 202, 2, 0.1);
-}
-.media-stations-list {
-  background: var(--panel-2);
-  border-radius: 8px;
-  padding: 12px;
 }
 .media-stations-head {
   display: flex;

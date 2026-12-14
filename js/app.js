@@ -112,7 +112,7 @@
       experience: '', // '' sin elegir | 'beginner' | 'pro' (solo ayudas/sonido; NO toca ELO/calibración/progresivo)
       name: 'Jugador', pieceSet: 'cburnett', boardTheme: 'dark',
       sound: true, volume: 80, engine: 'stockfish', difficulty: 5, soundPack: 'gm', aiSpeed: 'normal', aiWinStreak: 0,
-    engineSource: 'local', engineDepth: 18,
+    engineSource: 'auto', engineDepth: 18,
       premoveStyle: 'full', premoveCancel: 'all', fastMode: false, lang: 'es', pgnLang: '', aiProgressEnabled: true,
       colorAI: 'r', clockAI: '600+0', colorOnline: 'r', clockOnline: '300+0',
       settingsVersion: 5, homeProfileSummary: true, historyCollapsed: false,
@@ -330,25 +330,90 @@
   }
   window.showToast = showToast;
 
+  // ============= Configuración menú contextual tablero =============
+  var BOARD_CONTEXT_MENU_KEY = 'bchess-v2-board-context-menu';
+  var BOARD_CONTEXT_MENU_ITEMS = [
+    'copy-fen',
+    'copy-pgn',
+    'copy-fen-url',
+    'flip-board',
+    'explore',
+    'cancel-premove'
+  ];
+  function getBoardContextMenuConfig() {
+    try {
+      var raw = localStorage.getItem(BOARD_CONTEXT_MENU_KEY);
+      if (!raw) return { enabled: BOARD_CONTEXT_MENU_ITEMS.slice() };
+      var list = JSON.parse(raw);
+      if (!list || !list.enabled) return { enabled: BOARD_CONTEXT_MENU_ITEMS.slice() };
+      // Asegurar que los items existen y están en el orden correcto
+      var enabled = [];
+      BOARD_CONTEXT_MENU_ITEMS.forEach(function(id) {
+        if (list.enabled.includes(id)) {
+          enabled.push(id);
+        }
+      });
+      // Máx. 6 items
+      return { enabled: enabled.slice(0, 6) };
+    } catch (e) {
+      return { enabled: BOARD_CONTEXT_MENU_ITEMS.slice() };
+    }
+  }
+  function saveBoardContextMenuConfig(config) {
+    try {
+      localStorage.setItem(BOARD_CONTEXT_MENU_KEY, JSON.stringify(config));
+    } catch (e) {}
+  }
+  
+  // Inicializar configuración por defecto
+  try { saveBoardContextMenuConfig({ enabled: BOARD_CONTEXT_MENU_ITEMS.slice() }); } catch (e) {}
+  
   // ============ Menú contextual del tablero (clic derecho) ============
   function showBoardContextMenu(x, y) {
     // Eliminar menú existente si hay uno
     hideBoardContextMenu();
     
+    var config = getBoardContextMenuConfig();
+    var enabledIds = config.enabled || [];
     var menu = document.createElement('div');
     menu.id = 'board-context-menu';
     menu.className = 'board-context-menu';
     menu.style.left = x + 'px';
     menu.style.top = y + 'px';
-    menu.innerHTML = 
-      '<div class="context-menu-item" data-action="copy-fen"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8V4h5v1h4v1h-4v1h4v1h-4v1h4v1h-4v1h4v4H8v2h8v-2h-4v-1h4v-1h-4V5h4V3z" fill="currentColor"/></svg> Copiar FEN</div>' +
-      '<div class="context-menu-item" data-action="copy-pgn"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H6v-2h12v2zm0-11H6V4h12v2z" fill="currentColor"/></svg> Copiar PGN</div>' +
-      '<div class="context-menu-item" data-action="copy-fen-url"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-.79c-.74.3-1.34.94-1.64 1.43-.5.85-.36 1.96.37 2.62.6.54 1.6.74 2.5.6 1.14 0 2.04-.36 2.64-.94a3.07 3.07 0 0 0-.52-2.16V12c0 3.87 3.13 7 7 7h4v-.79c-1.12.22-2.22.4-3.3.65-.85.21-1.6.53-2.28.92-.67.4-1.2 1.04-1.52 1.78-.25.6-.24 1.35.17 1.94.44.64 1.33 1.06 2.27 1.07 2.29V20H6.83c-2.71 0-4.92-2.4-4.92-5.37 0-1.4.65-2.75 1.84-3.66C8.28 9.6 9.65 8.5 11.5 8c1.56 0 2.84.55 3.84 1.55C16.55 8.5 18 7.5 18 6c0-1.37-.36-2.7-1-3.96 1.3-.38 2.52-.96 3.6-1.82 1.4-.85 2.6-2.1 2.6-3.61C20 5.09 17.91 3 15 3c-1.74 0-3.41.71-4.6 1.88z" fill="currentColor"/></svg> Copiar URL FEN</div>' +
-      '<div class="context-menu-divider"></div>' +
-      '<div class="context-menu-item" data-action="flip-board"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3v6m9-6H3m9-6v6M3 12l6 6M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Girar tablero</div>' +
-      '<div class="context-menu-item" data-action="explore"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg> Explorar tablero</div>' +
-      '<div class="context-menu-divider"></div>' +
-      '<div class="context-menu-item" data-action="cancel-premove"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Cancelar premoves</div>';
+    
+    // Items originales del menú (orden fijo), solo los que estén habilitados
+    var originalItems = [
+      { id: 'copy-fen', label: 'Copiar FEN' },
+      { id: 'copy-pgn', label: 'Copiar PGN' },
+      { id: 'copy-fen-url', label: 'Copiar URL FEN' },
+      { id: 'flip-board', label: 'Girar tablero' },
+      { id: 'explore', label: 'Explorar tablero' },
+      { id: 'cancel-premove', label: 'Cancelar premoves' }
+    ];
+    
+    // Filtrar solo los items habilitados
+    var itemsToShow = originalItems.filter(function(item) {
+      return enabledIds.includes(item.id);
+    });
+    
+    menu.innerHTML = itemsToShow.map(function(item) {
+      // SVG basado en el ID de la acción
+      var svgHTML = '';
+      if (item.id === 'copy-fen') {
+        svgHTML = '<path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8V4h5v1h4v1h-4v1h4v1h-4v1h4v1h-4v1h4v4H8v2h8v-2h-4v-1h4v-1h-4V5h4V3z" fill="currentColor"/>';
+      } else if (item.id === 'copy-pgn') {
+        svgHTML = '<path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H6v-2h12v2zm0-11H6V4h12v2z" fill="currentColor"/>';
+      } else if (item.id === 'copy-fen-url') {
+        svgHTML = '<path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-.79c-.74.3-1.34.94-1.64 1.43-.5.85-.36 1.96.37 2.62.6.54 1.6.74 2.5.6 1.14 0 2.04-.36 2.64-.94a3.07 3.07 0 0 0-.52-2.16V12c0 3.87 3.13 7 7 7h4v-.79c-1.12.22-2.22.4-3.3.65-.85.21-1.6.53-2.28.92-.67.4-1.2 1.04-1.52 1.78-.25.6-.24 1.35.17 1.94.44.64 1.33 1.06 2.27 1.07 2.29V20H6.83c-2.71 0-4.92-2.4-4.92-5.37 0-1.4.65-2.75 1.84-3.66C8.28 9.6 9.65 8.5 11.5 8c1.56 0 2.84.55 3.84 1.55C16.55 8.5 18 7.5 18 6c0-1.37-.36-2.7-1-3.96 1.3-.38 2.52-.96 3.6-1.82 1.4-.85 2.6-2.1 2.6-3.61C20 5.09 17.91 3 15 3c-1.74 0-3.41.71-4.6 1.88z" fill="currentColor"/>';
+      } else if (item.id === 'flip-board') {
+        svgHTML = '<path d="M12 3v6m9-6H3m9-6v6M3 12l6 6M3 18h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      } else if (item.id === 'explore') {
+        svgHTML = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>';
+      } else if (item.id === 'cancel-premove') {
+        svgHTML = '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+      }
+      return '<div class="context-menu-item" data-action="' + item.id + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + svgHTML + '</svg> ' + item.label + '</div>';
+    }).join('');
     
     document.body.appendChild(menu);
     
@@ -458,17 +523,24 @@
   // En el TABLERO está DESACTIVADA a propósito: al arrastrar una pieza cerca
   // del borde, el gesto sacaría de la partida/app. Ahí solo se sale con los
   // botones de la app (rail, Nueva, Salir revisión…), nunca con el gesto.
-  function gestureNavEnabled() {
-    try {
-      if (S.currentScreen === 'game' || document.querySelector('#screen-game.active')) return false;
-      if (document.querySelector('.modal.show')) return false;
-      return !!((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0);
-    } catch (e) { return false; }
+  // Además, mientras se arrastre una pieza, los gestos de borde se bloquean
+  // para evitar cierres accidentales en tablet (gestos del sistema/navegador).
+  // Modo: bloquear gestos de borde durante la partida para evitar cierre accidental en tablet
+  function shouldBlockEdgeGestures() {
+    // Siempre bloquear si estamos en pantalla de juego
+    if (S.currentScreen === 'game' || document.querySelector('#screen-game.active')) return true;
+    // Bloquear si hay modal visible
+    if (document.querySelector('.modal.show')) return true;
+    // Bloquear si hay arrastre activo
+    if (typeof drag !== 'undefined' && drag && drag.active) return true;
+    return false;
   }
   var _edgeSwipe = null;
   document.addEventListener('touchstart', function (e) {
     _edgeSwipe = null;
-    if (!gestureNavEnabled() || !e.touches || e.touches.length !== 1) return;
+    // Si estamos en partida o hay modal/arrastre, bloquear todo gesto de borde
+    if (shouldBlockEdgeGestures()) return;
+    if (!e.touches || e.touches.length !== 1) return;
     var t = e.touches[0];
     var w = window.innerWidth || document.documentElement.clientWidth || 0;
     var fromLeft = t.clientX <= 26;
@@ -480,7 +552,9 @@
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
     var sw = _edgeSwipe; _edgeSwipe = null;
-    if (!sw || !gestureNavEnabled()) return;
+    // En partida: NUNCA permitir gesto de atrás, se cancela inmediatamente
+    if (S.currentScreen === 'game' || document.querySelector('#screen-game.active')) return;
+    if (!gestureNavEnabled()) return;
     var t = (e.changedTouches && e.changedTouches[0]) || null;
     if (!t) return;
     var dx = t.clientX - sw.x, dy = t.clientY - sw.y;
@@ -566,7 +640,20 @@
     if (window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.refreshMini) {
       try { window.BCHESS_MULTIMEDIA.refreshMini(); } catch (e) {}
     }
-    if (name === 'home') updateHomeWelcome();
+    // Cambiar a home con protección completa
+    if (name === 'home') {
+      // Asegurar que el home screen existe
+      var homeScreen = $('#screen-home');
+      if (homeScreen) {
+        homeScreen.classList.add('active');
+      }
+      // Resetear historia de navegación
+      screenHistory = [];
+      // Forzar actualización de la bienvenida
+      try { updateHomeWelcome(); } catch (e) { showToast('Error al cargar bienvenida'); }
+      // Asegurar que el rail y elementos principales estén visibles
+      try { syncGameLayout(); } catch (e) {}
+    }
     if (name === 'profile' && window.BCHESS_STATS) BCHESS_STATS.onProfileShown();
     if (name === 'online') {
       // Restaurar transporte elegido
@@ -1072,6 +1159,12 @@
         tourneyDot = '<span class="rail-live-dot rail-tourney-dot' + (S.tournamentActive ? '' : ' hidden') + '" title="Torneo en curso"></span>';
       }
       if (id === 'settings') html += '<div class="rail-spacer"></div>';
+      // Botón de salir de partida: solo aparece cuando el usuario está en la partida
+      var exitBtn = '';
+      if (S.currentScreen === 'game' && S.hasBoard && S.game) {
+        exitBtn = '<button class="rail-btn' + active + disabled + '" data-rail="exit-game" title="Salir partida" aria-label="Salir de la partida actual">' + '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg><span class="rail-tip">Salir</span></button>';
+      }
+      html += exitBtn;
       html += '<button class="rail-btn' + active + disabled + '" data-rail="' + id + '" title="' + item.label + '" aria-label="' + item.label + '"' + (disabled ? ' disabled' : '') + '>' + antenna + liveDot + bdot + mediaDot + tourneyDot + railIcon(item) + '<span class="rail-tip">' + item.label + '</span></button>';
     });
     if (config.indexOf('settings') === -1) html += '<div class="rail-spacer"></div>';
@@ -1300,6 +1393,58 @@
     }
     if (quickActions) {
       quickActions.hidden = !welcomeSeen;
+    }
+  }
+  
+  // Alternar estilo verde en botones home (regla opc-green)
+  function toggleHomeButtonStyle(btnId, isActive) {
+    var btn = $(btnId);
+    if (!btn) return;
+    if (isActive) {
+      btn.classList.add('home-act-active');
+      // Quitar estilo activo de los demás botones home
+      ['btn-play-bot', 'btn-play-online-home'].forEach(function (id) {
+        var other = $(id);
+        if (other && other !== btn) other.classList.remove('home-act-active');
+      });
+    } else {
+      btn.classList.remove('home-act-active');
+    }
+  }
+  
+  // Configurar eventos para botones home con estilo verde
+  function setupHomeButtonStyles() {
+    // Botón Jugar vs IA
+    var btnBot = $('#btn-play-bot');
+    if (btnBot) {
+      btnBot.addEventListener('click', function () {
+        toggleHomeButtonStyle('btn-play-bot', true);
+      });
+      // Quitar estilo cuando se selecciona otra opción
+      ['btn-play-online-home'].forEach(function (id) {
+        var otherBtn = $(id);
+        if (otherBtn) {
+          otherBtn.addEventListener('click', function () {
+            toggleHomeButtonStyle('btn-play-bot', false);
+          });
+        }
+      });
+    }
+    // Botón Jugar en línea
+    var btnOnline = $('#btn-play-online-home');
+    if (btnOnline) {
+      btnOnline.addEventListener('click', function () {
+        toggleHomeButtonStyle('btn-play-online-home', true);
+      });
+      // Quitar estilo cuando se selecciona otra opción
+      ['btn-play-bot'].forEach(function (id) {
+        var otherBtn = $(id);
+        if (otherBtn) {
+          otherBtn.addEventListener('click', function () {
+            toggleHomeButtonStyle('btn-play-online-home', false);
+          });
+        }
+      });
     }
   }
 
@@ -2296,10 +2441,19 @@
   function renderExploreBar() {
     var bar = $('#explore-bar');
     var on = !!(S.explore && S.explore.active);
+    var historyScreen = $('#screen-history');
     if (bar) {
       bar.classList.toggle('hidden', !on);
       var note = $('#explore-note');
       if (note) note.textContent = (S.explore && S.explore.note) || '';
+    }
+    // Mostrar/ocultar botón cerrar explorar en historial
+    if (historyScreen) {
+      if (on) {
+        historyScreen.classList.add('explore-active');
+      } else {
+        historyScreen.classList.remove('explore-active');
+      }
     }
     // El botón Explorar actúa como interruptor: entrar / salir
     ['#btn-explore', '#btn-explore-review'].forEach(function (sel) {
@@ -3062,6 +3216,10 @@
     if (ms <= 0) return '0:00';
     var total = Math.max(0, Math.floor(ms / 1000));
     var m = Math.floor(total / 60), s = total % 60;
+    // Formato 130:00 en lugar de 2:10:00 cuando >= 60 minutos
+    if (m >= 60) {
+      return m + ':' + String(s).padStart(2, '0');
+    }
     return m + ':' + String(s).padStart(2, '0');
   }
 
@@ -5381,7 +5539,7 @@
   function renderEngineSelector() {
     var src = S.settings.engineSource || 'local';
     var fullMode = currentEngineMode() === 'full';
-    if (!fullMode && src !== 'local') { src = 'local'; S.settings.engineSource = 'local'; }
+    if (!fullMode && src !== 'local' && src !== 'auto') { src = 'local'; S.settings.engineSource = 'local'; }
     document.querySelectorAll('#seg-engine-source button, #seg-engine-source-setup button').forEach(function (b) {
       b.classList.toggle('selected', b.getAttribute('data-v') === src);
       var v = b.getAttribute('data-v');
@@ -7186,7 +7344,21 @@
       var editBtn = e.target.closest('[data-edit="rail"]');
       if (editBtn) { openRailModal(); return; }
       var btn = e.target.closest('[data-rail]');
-      if (btn) navigateRail(btn.getAttribute('data-rail'));
+      if (btn) {
+        var railId = btn.getAttribute('data-rail');
+        // Botón especial: salir de la partida
+        if (railId === 'exit-game') {
+          if (S.currentScreen === 'game' && S.hasBoard && S.game) {
+            // Guardar estado actual en historia antes de ir al home
+            if (S.currentScreen && S.currentScreen !== 'home') {
+              screenHistory.push(S.currentScreen);
+            }
+            setScreen('home');
+          }
+          return;
+        }
+        navigateRail(railId);
+      }
     });
     renderRail();
 
@@ -7765,6 +7937,9 @@
     if (btnExploreReset) btnExploreReset.addEventListener('click', resetExplore);
     var btnExploreCopy = $('#btn-explore-copy');
     if (btnExploreCopy) btnExploreCopy.addEventListener('click', copyExplorePgn);
+    // Botón cerrar explorar en panel de historial
+    var btnCloseExplore = $('#btn-close-explore');
+    if (btnCloseExplore) btnCloseExplore.addEventListener('click', exitExplore);
     $('#btn-accept-draw').addEventListener('click', function () { sendDrawResponse(true); });
     $('#btn-decline-draw').addEventListener('click', function () { sendDrawResponse(false); });
     var sameBtn = $('#btn-same-game');
@@ -8355,6 +8530,18 @@
       });
       board.addEventListener('pointerup', function () { clearTimeout(lpTimer); });
       board.addEventListener('pointercancel', function () { clearTimeout(lpTimer); });
+      
+      // Handler para clics en el fondo del tablero (coordenadas, espacios entre casillas)
+      // Cancela premoves si hay piezas seleccionadas o premoves en cola
+      board.addEventListener('click', function (e) {
+        if (S.premoveQueue.length > 0 || S.selected !== null) {
+          // Verificar que el clic NO fue en una casilla (las casillas manejan su propio click)
+          var cell = e.target.closest ? e.target.closest('.square') : null;
+          if (!cell) {
+            cancelPremove(false);
+          }
+        }
+      });
     }
     renderCache.orientation = S.orientation;
     renderCache.showCoords = (S.settings.showCoordinates !== false);
@@ -8678,7 +8865,10 @@
   // pointerdown (instantáneo) y, por si el WebView se lo traga, de
   // respaldo en click. Idempotente: la segunda vez no hace nada.
   function premoveOutsideHandler(e) {
-    var inPremoveContext = S.premoveQueue.length > 0 || (!isLocalTurn() && S.selected !== null);
+    // Detectar cualquier contexto de premove:
+    // 1. Hay premoves en cola
+    // 2. Hay una pieza seleccionada (preparando premove) - independientemente del turno
+    var inPremoveContext = S.premoveQueue.length > 0 || S.selected !== null;
     if (!inPremoveContext) return;
     var board = $('#board');
     if (board && board.contains(e.target)) return;
@@ -8686,6 +8876,19 @@
   }
   window.addEventListener('pointerdown', premoveOutsideHandler, true);
   document.addEventListener('click', premoveOutsideHandler, true);
+  
+  // Cancelar modo explorar al hacer clic fuera del tablero
+  function exploreOutsideHandler(e) {
+    var board = $('#board');
+    if (!board) return;
+    if (board && board.contains(e.target)) return;
+    if (S.explore && S.explore.active) {
+      exitExplore();
+      renderExploreBar();
+    }
+  }
+  window.addEventListener('pointerdown', exploreOutsideHandler, true);
+  document.addEventListener('click', exploreOutsideHandler, true);
 
   function renderBoard() {
     var board = $('#board');
@@ -9555,6 +9758,9 @@
     var radioWatchTimer = null;
     var lastAudioTime = 0;
     var stallCount = 0;
+    var audioContext = null;
+    var analyserNode = null;
+    var gradientTimer = null;
     function setSoundDetected(v) {
       soundDetected = !!v;
       var card = $('media-player-card');
@@ -9566,6 +9772,63 @@
       });
       // Indicador verde del rail (Multimedia)
       try { if (typeof updateRailActive === 'function') updateRailActive(); } catch (e) {}
+      // Iniciar/parar análisis de frecuencia si se detectó sonido
+      if (soundDetected) {
+        try { startAudioAnalysis(); } catch (e) {}
+      } else {
+        try { stopAudioAnalysis(); } catch (e) {}
+      }
+    }
+    function startAudioAnalysis() {
+      try {
+        if (window.AudioContext || window.webkitAudioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          // Crear un nodo analizador para obtener datos de frecuencia
+          analyserNode = audioContext.createAnalyser();
+          analyserNode.fftSize = 64;
+          // Intentar conectar el elemento de audio si existe
+          var audio = document.querySelector('audio');
+          if (audio && !audioContext.suspended) {
+            audioContext.resume();
+            var source = audioContext.createMediaElementSource(audio);
+            source.connect(analyserNode);
+            analyserNode.connect(audioContext.destination);
+            // Iniciar timer de actualización visual
+            if (gradientTimer) clearInterval(gradientTimer);
+            gradientTimer = setInterval(updateVisualGradient, 50);
+          }
+        }
+      } catch (e) {}
+    }
+    function stopAudioAnalysis() {
+      try {
+        if (gradientTimer) { clearInterval(gradientTimer); gradientTimer = null; }
+        if (analyserNode) { analyserNode.disconnect(); analyserNode = null; }
+        if (audioContext) { audioContext.suspend(); audioContext = null; }
+      } catch (e) {}
+    }
+    function updateVisualGradient() {
+      try {
+        if (!analyserNode || !audioContext) return;
+        var dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+        analyserNode.getByteFrequencyData(dataArray);
+        var average = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+        var intensity = Math.min(1, average / 255);
+        // Aplicar gradiento basado en la intensidad del sonido
+        var cover = $('media-cover');
+        if (cover) {
+          cover.style.background = `linear-gradient(135deg, rgba(0, 202, 2, ${0.1 + intensity * 0.4}) 0%, transparent 50%)`;
+        }
+        // Mover indicadores EQ basados en datos
+        var eqBars = document.querySelectorAll('.media-eq i');
+        if (eqBars) {
+          eqBars.forEach(function (el, i) {
+            var height = dataArray[i] || 0;
+            el.style.height = Math.max(0, height - 4) + 'px';
+            el.style.opacity = 0.3 + (intensity * 0.7);
+          });
+        }
+      } catch (e) {}
     }
     function startRadioWatch() {
       stopRadioWatch();

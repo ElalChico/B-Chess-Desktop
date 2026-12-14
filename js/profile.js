@@ -351,11 +351,14 @@ window.BCHESS_PROFILE = (function () {
       // Avatar preset B-Chess: SIN marco de foto. Foto subida por el usuario: SÍ marco redondo.
       var isPreset = String(profile.avatar).indexOf('assets/img/avatars/') === 0;
       el.classList.toggle('avatar-preset', isPreset);
+      // Marco verde SOLO para fotos subidas por el usuario (NO preset)
+      el.classList.toggle('custom-upload', !isPreset);
     } else {
       el.textContent = avatarInitial(profile.name);
       el.style.backgroundImage = '';
       el.classList.remove('has-photo');
       el.classList.remove('avatar-preset');
+      el.classList.remove('custom-upload');
     }
   }
 

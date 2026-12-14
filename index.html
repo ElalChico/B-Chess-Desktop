@@ -1639,26 +1639,65 @@
             <div class="media-player-wrapper" id="media-player-wrapper" data-dev="media-player-wrapper">
               <!-- Player lateral izquierdo -->
               <div class="media-player-left" id="media-player-left" data-dev="media-player-left">
-                <div class="media-cover" id="media-cover" aria-hidden="true">
-                  <img id="media-cover-img" class="media-cover-img hidden" alt="">
-                  <div class="media-cover-progress-wrap hidden" id="media-cover-progress-wrap" aria-label="Progreso de reproducción">
-                    <div class="media-cover-progress-bar" id="media-cover-progress-bar" style="width: 0%"></div>
-                    <div class="media-cover-progress-time" id="media-cover-progress-time">0:00 / 0:00</div>
+                <div class="media-player-card" id="media-player-card" data-dev="media-player-card">
+                  <div class="media-cover" id="media-cover" aria-hidden="true">
+                    <img id="media-cover-img" class="media-cover-img hidden" alt="">
+                    <div class="media-cover-progress-wrap hidden" id="media-cover-progress-wrap" aria-label="Progreso de reproducción">
+                      <div class="media-cover-progress-bar" id="media-cover-progress-bar" style="width: 0%"></div>
+                      <div class="media-cover-progress-time" id="media-cover-progress-time">0:00 / 0:00</div>
+                    </div>
+                    <span class="media-cover-initial" id="media-cover-initial">B</span>
+                    <span class="media-eq" id="media-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                   </div>
-                  <span class="media-cover-initial" id="media-cover-initial">B</span>
-                  <span class="media-eq" id="media-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </div>
-                <div class="media-player-info">
-                  <div class="media-now-eyebrow" id="media-now-eyebrow">Nada sonando</div>
-                  <div class="media-now-title" id="media-now-title">Elige una emisora o tu playlist</div>
-                  <div class="media-now-sub" id="media-now-sub">Pulsa «Escuchar» y la música empieza aquí.</div>
-                </div>
-                <div class="media-progress-panel hidden" id="media-progress-panel" data-dev="media-progress-panel">
-                  <input id="media-progress-seek" class="media-progress-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder pista" disabled>
-                  <div class="media-progress-meta">
-                    <span id="media-progress-time" class="media-progress-time">0:00 / 0:00</span>
-                    <span id="media-progress-remaining" class="media-progress-remaining">-0:00</span>
+                  <div class="media-player-info">
+                    <div class="media-now-eyebrow" id="media-now-eyebrow">Nada sonando</div>
+                    <div class="media-now-title" id="media-now-title">Elige una emisora o tu playlist</div>
+                    <div class="media-now-sub" id="media-now-sub">Pulsa «Escuchar» y la música empieza aquí.</div>
+                    <div class="media-progress-panel hidden" id="media-progress-panel" data-dev="media-progress-panel">
+                      <input id="media-progress-seek" class="media-progress-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder pista" disabled>
+                      <div class="media-progress-meta">
+                        <span id="media-progress-time" class="media-progress-time">0:00 / 0:00</span>
+                        <span id="media-progress-remaining" class="media-progress-remaining">-0:00</span>
+                      </div>
+                    </div>
                   </div>
+                  <div class="media-player-controls">
+                    <button id="btn-media-prev" class="media-skip-btn" type="button" data-dev="btn-media-prev" title="Pista / emisora anterior" aria-label="Anterior"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+                    <button id="btn-media-toggle" class="media-play-btn" type="button" data-dev="btn-media-toggle" aria-label="Reproducir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg></button>
+                    <button id="btn-media-next" class="media-skip-btn" type="button" data-dev="btn-media-next" title="Pista / emisora siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+                    <button id="btn-media-reset-pos" class="btn btn-ghost btn-small" type="button" data-dev="btn-media-reset-pos">Restablecer posición del reproductor</button>
+                    <label class="media-volume-label" for="media-volume">Volumen de la música <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
+                    <div class="media-view-toggle" role="group" aria-label="Vista del reproductor">
+                      <button id="btn-media-view-cover" class="media-view-btn" type="button" data-media-view="cover">Portada</button>
+                      <button id="btn-media-view-bars" class="media-view-btn" type="button" data-media-view="bars">Barras</button>
+                    </div>
+                    <label class="media-fx-label" for="media-wave-type">Onda
+                      <select id="media-wave-type" class="media-view-select" data-dev="media-wave-type">
+                        <option value="bars">Barras</option>
+                        <option value="wave">Ola</option>
+                        <option value="pulse">Pulso</option>
+                        <option value="mirror">Espejo</option>
+                      </select>
+                    </label>
+                    <label class="media-fx-label" for="media-theme-type">Tema
+                      <select id="media-theme-type" class="media-view-select" data-dev="media-theme-type">
+                        <option value="forest">Bosque</option>
+                        <option value="midnight">Medianoche</option>
+                        <option value="sepia">Sepia</option>
+                        <option value="coal">Carbón</option>
+                      </select>
+                    </label>
+                  </div>
+                  <section id="media-diagnostic-panel" class="media-diagnostic-panel hidden" data-dev="media-diagnostic-panel" aria-label="Diagnóstico multimedia">
+                    <div class="media-diagnostic-head">
+                      <strong>Diagnóstico multimedia · Devs</strong>
+                      <div class="media-diagnostic-actions">
+                        <button id="btn-media-diag-clear" class="btn btn-small btn-ghost" type="button">Limpiar</button>
+                        <button id="btn-media-diag-copy" class="btn btn-small btn-ghost" type="button">Copiar</button>
+                      </div>
+                    </div>
+                    <div id="media-diagnostic-log" class="media-diagnostic-log" role="log" aria-live="polite"></div>
+                  </section>
                 </div>
                 <!-- Botón configurar: reproducir todos -->
                 <button id="btn-media-config" class="media-config-btn" type="button" data-dev="btn-media-config" title="Configurar reproductor" aria-label="Configurar reproductor">
@@ -1666,23 +1705,11 @@
                   Configurar
                 </button>
               </div>
-              
+
               <!-- Lista lateral derecha -->
               <div class="media-player-right" id="media-player-right" data-dev="media-player-right">
-                <div class="media-player-info">
-                  <div class="media-now-eyebrow" id="media-now-eyebrow-right">Nada sonando</div>
-                  <div class="media-now-title" id="media-now-title-right">Elige una emisora o tu playlist</div>
-                  <div class="media-now-sub" id="media-now-sub-right">Pulsa «Escuchar» y la música empieza aquí.</div>
-                </div>
-                <div class="media-progress-panel hidden" id="media-progress-panel-right" data-dev="media-progress-panel-right">
-                  <input id="media-progress-seek-right" class="media-progress-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder pista" disabled>
-                  <div class="media-progress-meta">
-                    <span id="media-progress-time-right" class="media-progress-time">0:00 / 0:00</span>
-                    <span id="media-progress-remaining-right" class="media-progress-remaining">-0:00</span>
-                  </div>
-                </div>
-                <!-- Lista de estaciones/playlists -->
-                <div class="media-stations-list" id="media-stations-list" data-dev="media-stations-list">
+                <!-- Radio (pestaña Radio) -->
+                <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
                   <div class="media-stations-head">
                     <label class="media-radio-filter" for="media-radio-genre">Género
                       <select id="media-radio-genre" class="media-view-select">
@@ -1698,54 +1725,31 @@
                       </select>
                     </label>
                     <span id="media-stations-status" class="muted" role="status">Buscando radios en el directorio público…</span>
+                    <button id="btn-media-refresh-stations" class="btn btn-ghost btn-small" type="button">Revisar emisoras</button>
                   </div>
-                  <div class="media-stations-body" id="media-stations-body">
-                    <!-- Las estaciones se cargan dinámicamente -->
+                  <div id="media-stations" class="media-stations"></div>
+                  <p id="media-radio-status" class="media-status" role="status"></p>
+                </div>
+                <!-- Playlist (pestaña Playlist) -->
+                <div id="media-pane-mix" class="media-pane hidden media-console" data-dev="media-pane-mix">
+                  <div class="media-console-stage">
+                    <div class="media-console-badge">Audio</div>
+                    <h3 class="media-console-title">Música de fondo de B-Chess</h3>
+                    <p class="media-console-desc">Lista fija de la app, sin enlaces que pegar ni configurar. Suena en segundo plano: aquí no se pinta vídeo para que no consuma recursos.</p>
+                    <div id="media-mix-empty" class="media-yt-empty">Pulsa ▶ para empezar por la primera pista, o elige una en la lista.</div>
+                    <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
+                    <p id="media-mix-status" class="media-status" role="status"></p>
                   </div>
+                  <aside id="media-up-next" class="media-queue" aria-label="Lista de reproducción">
+                    <header class="media-queue-head">
+                      <span class="media-queue-title">Lista</span>
+                      <span id="media-playlist-position" class="media-playlist-position">—</span>
+                    </header>
+                    <div id="media-up-next-list" class="media-up-next-list" role="list"></div>
+                  </aside>
                 </div>
               </div>
             </div>
-
-            <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
-              <div class="media-stations-head">
-                <label class="media-radio-filter" for="media-radio-genre">Género
-                  <select id="media-radio-genre" class="media-view-select">
-                    <option value="latin">Latino (todos)</option>
-                    <option value="salsa">Salsa</option>
-                    <option value="cumbia">Cumbia</option>
-                    <option value="reggaeton">Reggaetón</option>
-                    <option value="bachata">Bachata</option>
-                    <option value="tango">Tango</option>
-                    <option value="merengue">Merengue</option>
-                    <option value="folklore">Folklore</option>
-                    <option value="latin pop">Pop latino</option>
-                  </select>
-                </label>
-                <span id="media-stations-status" class="muted" role="status">Buscando radios en el directorio público…</span>
-                <button id="btn-media-refresh-stations" class="btn btn-ghost btn-small" type="button">Revisar emisoras</button>
-              </div>
-              <div id="media-stations" class="media-stations"></div>
-              <p id="media-radio-status" class="media-status" role="status"></p>
-            </div>
-
-            <div id="media-pane-mix" class="media-pane hidden media-console" data-dev="media-pane-mix">
-              <div class="media-console-stage">
-                <div class="media-console-badge">Audio</div>
-                <h3 class="media-console-title">Música de fondo de B-Chess</h3>
-                <p class="media-console-desc">Lista fija de la app, sin enlaces que pegar ni configurar. Suena en segundo plano: aquí no se pinta vídeo para que no consuma recursos.</p>
-                <div id="media-mix-empty" class="media-yt-empty">Pulsa ▶ para empezar por la primera pista, o elige una en la lista.</div>
-                <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
-                <p id="media-mix-status" class="media-status" role="status"></p>
-              </div>
-              <aside id="media-up-next" class="media-queue" aria-label="Lista de reproducción">
-                <header class="media-queue-head">
-                  <span class="media-queue-title">Lista</span>
-                  <span id="media-playlist-position" class="media-playlist-position">—</span>
-                </header>
-                <div id="media-up-next-list" class="media-up-next-list" role="list"></div>
-              </aside>
-            </div>
-
             <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>
           </div>
         </section>

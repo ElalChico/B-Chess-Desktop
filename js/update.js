@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.5.5'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.5.6'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases?per_page=20';
@@ -512,6 +512,7 @@ window.BCHESS_UPDATE = (function () {
     }
     var pWrap = document.getElementById('update-progress-wrap');
     var errWrap = document.getElementById('update-error-wrap');
+    var hasUpdateAvailable = compareSemver(ver, currentVer) > 0;
     if (opts.state === 'downloading') {
       if (pWrap) pWrap.classList.remove('hidden');
       if (errWrap) errWrap.classList.add('hidden');
@@ -536,45 +537,59 @@ window.BCHESS_UPDATE = (function () {
       var label2 = primary ? primary.querySelector('.update-btn-label') : null;
       if (label2) label2.textContent = 'Reintentar ahora';
     } else {
-      // Estado inicial
-      if (pWrap) pWrap.classList.add('hidden');
-      if (errWrap) errWrap.classList.add('hidden');
+      // Estado inicial: solo mostrar versión actual si hay actualización disponible
       var heroTitle = document.getElementById('update-hero-title');
-      var isWeb = !isDesktop;
       if (heroTitle) {
-        if (isWeb) {
-          // Web/Tablet: siempre actualizada en tiempo real, solo mostrar versión actual
+        if (isWeb && hasUpdateAvailable) {
+          // Web/Tablet: mostrar versión actual solo si hay actualización disponible
           heroTitle.textContent = 'Versión actual: v' + currentVer + ' (se actualiza sola al recargar)';
-        } else {
+        } else if (!isWeb && hasUpdateAvailable) {
           // Desktop: comparar con GitHub
-          var hasUpdate = compareSemver(ver, currentVer) > 0;
-          heroTitle.textContent = hasUpdate ? 'Una nueva versión está disponible' : 'Estás en la última versión';
+          heroTitle.textContent = 'Una nueva versión está disponible';
+        } else if (!isWeb) {
+          // Desktop: sin actualización
+          heroTitle.textContent = 'Estás en la última versión';
+        } else {
+          // Web sin actualización: no mostrar mensaje de versión
+          heroTitle.textContent = '';
         }
       }
       // Actualizar badge de versión
       var badge = document.getElementById('update-version-badge');
       if (badge) {
-        if (isWeb) {
+        if (isWeb && hasUpdateAvailable) {
           badge.textContent = '(se actualiza sola al recargar)';
           badge.style.display = 'inline-block';
-        } else {
-          var hasUpdate = compareSemver(ver, currentVer) > 0;
-          badge.textContent = hasUpdate ? '(hay nueva en GitHub)' : '(última versión)';
+        } else if (!isWeb && hasUpdateAvailable) {
+          badge.textContent = '(hay nueva en GitHub)';
           badge.style.display = 'inline-block';
+        } else if (!isWeb) {
+          badge.textContent = '(última versión)';
+          badge.style.display = 'inline-block';
+        } else {
+          // Web sin actualización: ocultar badge
+          badge.style.display = 'none';
         }
       }
       if (primary) {
-        if (isWeb) {
-          // Web/Tablet: ocultar botón principal, no hay nada que instalar
-          primary.classList.add('hidden');
+        if (isWeb && hasUpdateAvailable) {
+          // Web/Tablet: mostrar botón de actualizar solo si hay disponible
+          primary.classList.remove('hidden');
+        } else if (!isWeb && hasUpdateAvailable) {
+          primary.classList.remove('hidden');
         } else {
-          var hasUpdate = compareSemver(ver, currentVer) > 0;
-          if (hasUpdate) primary.classList.remove('hidden');
-          else primary.classList.add('hidden');
+          primary.classList.add('hidden');
+        }
+        if (primary && primary.classList.contains('update-btn-primary')) {
           var label3 = primary.querySelector('.update-btn-label');
           if (label3) {
-            label3.textContent = 'Descargar e instalar';
-            primary.onclick = function() { startInstalling(); };
+            if (hasUpdateAvailable) {
+              label3.textContent = 'Descargar e instalar';
+              primary.onclick = function() { startInstalling(); };
+            } else {
+              label3.textContent = 'No hay actualizaciones disponibles';
+              primary.onclick = function() { showToast('Ya tienes la versión más reciente'); };
+            }
           }
         }
       }
