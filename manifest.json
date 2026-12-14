@@ -2,7 +2,7 @@
   "name": "B-Chess Desktop",
   "short_name": "B-Chess",
   "description": "Ajedrez de escritorio real: Stockfish ~400-3190 Elo, online P2P compatible con el APK. Se actualiza solo desde GitHub Releases. Compatible con tablet (PWA instalable).",
-  "version": "2.5.6",
+  "version": "2.5.7",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./",

@@ -12,7 +12,7 @@ window.BCHESS_UPDATE = (function () {
     return window.BCHESS_DESKTOP || (window.BCHESS_LAN && window.BCHESS_LAN.isElectron ? window.BCHESS_LAN : null);
   }
 
-  var CURRENT_VERSION = '2.5.6'; // Fallback para navegadores
+  var CURRENT_VERSION = '2.5.7'; // Fallback para navegadores
   var REPO = 'ElalChico/B-Chess-Desktop';
   var CHECK_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases/latest';
   var RELEASES_API_URL = 'https://api.github.com' + '/repos/' + REPO + '/releases?per_page=20';
@@ -189,7 +189,7 @@ window.BCHESS_UPDATE = (function () {
 
   // Versión del Service Worker publicada (debe coincidir con service-worker.js).
   // Sirve para detectar en la tablet/APK (sin SW) que hay una web más nueva.
-  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.5-2026-12-12-i';
+  var LOCAL_SW_VERSION = 'b-chess-desktop-v2.5.7-2026-12-14-i';
   var REMOTE_WEB_URL = 'https://elalchico.github.io/B-Chess-Desktop/';
 
   function registerSW() {

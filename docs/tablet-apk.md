@@ -60,7 +60,7 @@ npm install
 # 2) server.url (una sola vez; ya está en capacitor.config.json)
 #    server.url = https://elalchico.github.io/B-Chess-Desktop/
 
-# 3) Subir versión en android\app\build.gradle: versionCode +1, versionName = nueva (p. ej. 256 / "2.5.6")
+# 3) Subir versión en android\app\build.gradle: versionCode +1, versionName = nueva (p. ej. 257 / "2.5.7")
 
 # 4) Sincronizar y compilar
 npx cap sync android
