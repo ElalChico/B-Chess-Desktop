@@ -418,16 +418,17 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 }
 
 .btn-warning {
-  background: #1a1000;
-  color: #ffaa00;
-  border-color: #332200;
-  font-weight: 700;
+  background: #2a1800;
+  color: #ffd24d;
+  border-color: #ffd24d;
+  font-weight: 800;
+  box-shadow: 0 0 0 1px #2a1800, inset 0 1px 0 rgba(255,210,77,.15);
 }
 .btn-warning:hover { 
-  background: #2a1800; 
-  border-color: #ffaa00; 
-  color: #ffcc00; 
-  box-shadow: none;
+  background: #ffd24d; 
+  border-color: #ffd24d; 
+  color: #001000; 
+  box-shadow: 0 0 0 1px #ffd24d, 0 2px 10px rgba(255,210,77,.35);
 }
 
 .btn-small { padding: 10px 16px; font-size: 12px; }
@@ -2618,6 +2619,55 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 }
 .btn-end-close-top:hover { background: var(--panel-3); border-color: var(--ok); color: var(--ok-strong); }
 
+/* Botón cerrar explorar en panel de historial */
+.btn-close-explore {
+  background: #000000;
+  color: #9f5ffd; /* violeta */
+  border: 2px solid rgba(159, 95, 253, 0.5);
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  backdrop-filter: blur(2px);
+  transition: all 0.2s ease;
+  margin-top: 8px;
+}
+.btn-close-explore:hover {
+  border-color: #9f5ffd;
+  color: #ffffff;
+  background: rgba(159, 95, 253, 0.2);
+  box-shadow: 0 0 10px rgba(159, 95, 253, 0.3);
+}
+/* Estilo cuando el modo explorar está activo */
+.history-screen .btn-close-explore {
+  display: none;
+}
+/* Mostrar cuando explore está activo (añadido por JS) */
+.history-screen.explore-active .btn-close-explore {
+  display: block;
+}
+.history-screen.explore-active .history-header-meta {
+  position: relative;
+}
+/* Efecto marco gradiente estilo antiguo */
+.btn-close-explore::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #9f5ffd, #6c5ce7, #9f5ffd);
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.history-screen.explore-active .btn-close-explore::before {
+  opacity: 1;
+}
+.btn-close-explore:active {
+  transform: scale(0.98);
+}
 /* Bottom close button: natural flow, no sticky overlap */
 .modal-content.end-modal {
   display: flex; flex-direction: column; min-height: 0;
@@ -5709,8 +5759,138 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
   .media-station.active.is-sounding .media-station-eq i { animation: none !important; }
 }
 
-/* ===== Torneo: vista previa de formato + ayuda de participantes ===== */
-.tourney-type-preview {
+/* ===== Nuevo layout reproductor: player izq / lista der ===== */
+.media-player-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.media-player-left,
+.media-player-right {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.media-player-left {
+  grid-row: 1 / -1;
+}
+.media-player-right {
+  max-height: 400px;
+  overflow-y: auto;
+}
+.media-player-right::-webkit-scrollbar {
+  width: 6px;
+}
+.media-player-right::-webkit-scrollbar-thumb {
+  background: var(--panel-3);
+  border-radius: 3px;
+}
+.media-player-info {
+  flex: 1;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.media-now-eyebrow {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.media-now-title {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.media-now-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.media-config-btn {
+  background: transparent;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  backdrop-filter: blur(2px);
+  transition: all 0.2s ease;
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.media-config-btn:hover {
+  border-color: var(--ok);
+  color: var(--ok-strong);
+  background: rgba(0, 202, 2, 0.1);
+}
+.media-stations-list {
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 12px;
+}
+.media-stations-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.media-stations-status {
+  font-size: 10px;
+  color: var(--muted);
+}
+/* Efecto ondas en la cubierta cuando suena */
+.media-cover.is-sounding .media-eq i {
+  animation: media-eq-wave 0.3s ease-in-out infinite;
+}
+@keyframes media-eq-wave {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+/* Barra de sonido reactiva */
+.media-cover.is-sounding::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: radial-gradient(circle at 30% 20%, rgba(0, 202, 2, 0.15) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 1;
+}
+.media-cover.is-sounding .media-cover-initial {
+  animation: cover-pulse 1s ease-in-out infinite;
+}
+@keyframes cover-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(0.95); }
+}
+/* Cuando hay estación activa */
+.media-station.active {
+  background: var(--panel-3);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 4px 0;
+}
+/* Botones verdes activos (regla opc-green) */
+.btn-green-active {
+  background: #3dff6e !important;
+  color: #000 !important;
+}
+/* Estilo para el botón Home activo */
+.home-act-active {
+  background: #3dff6e !important;
+  color: #000 !important;
+}
   margin-top: 10px; padding: 12px 14px; border-radius: 12px;
   background: var(--panel-2); border: 1px solid var(--line-2); color: var(--muted);
 }
