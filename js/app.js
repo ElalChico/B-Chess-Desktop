@@ -9702,6 +9702,7 @@
             name: String(row.name).trim(),
             genre: tags.slice(0, 3).join(' · ') || genre,
             url: String(row.url_resolved),
+            favicon: /^https:\/\//i.test(String(row.favicon || '')) ? String(row.favicon) : '',
             source: 'Radio Browser'
           };
         });
@@ -9895,6 +9896,9 @@
       setNowPlaying('Radio en vivo', st.name, st.genre, st.name);
       setPlayingUI(true);
       setSoundDetected(false);
+      showStationThumb(st);
+      updateCoverVisibility();
+      updateProgressVisibility();
       markStation(st.url);
       audio.onloadstart = function () { mixLog('debug', 'radio loadstart ' + st.name + ' ' + audioState(st.name)); };
       audio.onloadedmetadata = function () { mixLog('debug', 'radio loadedmetadata ' + st.name + ' ' + audioState(st.name)); };
@@ -10691,6 +10695,14 @@
     function clearCoverThumb() {
       var img = $('media-cover-img');
       if (img) { img.removeAttribute('src'); img.classList.add('hidden'); }
+    }
+    // La radio se presenta igual que la playlist: carátula con imagen (favicon
+    // HTTPS de la emisora); si no hay o falla, vuelve la inicial (sin romperse).
+    function showStationThumb(st) {
+      var img = $('media-cover-img');
+      if (!img || !st || !st.favicon) return;
+      if (!img.onerror) img.onerror = function () { img.removeAttribute('src'); img.classList.add('hidden'); };
+      if (img.getAttribute('src') !== st.favicon) img.src = st.favicon;
     }
     function showMixThumb(videoId, title) {
       if (!videoId) return;
