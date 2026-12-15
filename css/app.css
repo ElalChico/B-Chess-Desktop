@@ -4178,6 +4178,13 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 }
 /* Solo debe mostrarse cuando está activa: #id gana sobre .screen{display:none} */
 #screen-setup.active { display: flex; flex-direction: column; }
+/* El flujo scrollea; las acciones quedan SIEMPRE visibles abajo (barra fija) */
+#screen-setup .setup-hero, #screen-setup .setup-grid { flex: 0 0 auto; }
+#screen-setup .setup-actions {
+  position: sticky; bottom: 0; z-index: 20;
+  margin-top: auto; padding: 8px 0 2px;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, #000000 30%);
+}
 .setup-hero { margin-bottom: 2px; }
 .setup-hero .screen-title { font-size: 15px; letter-spacing: .3px; margin-bottom: 3px; padding-bottom: 5px; }
 .setup-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
