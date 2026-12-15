@@ -5,7 +5,7 @@
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
  * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.5.8-2026-12-15-a';
+const VERSION = 'b-chess-desktop-v2.5.8-2026-12-15-b';
 const CORE = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const CORE = [
   './css/settings_redesign.css',
   './js/app.js',
   './js/update.js',
+  './js/splash.js',
   './js/setup-mode.js',
   './js/skills-library.js',
   './js/modules.js',
@@ -76,9 +77,6 @@ const CORE = [
   './assets/img/avatars/sheet2-5.webp',
   './assets/img/avatars/sheet2-6.webp',
   './assets/img/avatars/anime.webp',
-  './assets/img/skins/preview-alto-contraste.jpg',
-  './assets/img/skins/preview-letra-grande.jpg',
-  './assets/img/skins/preview-tablero-tranquilo.jpg',
   './assets/img/skins/preview-relojes-arriba-abajo.jpg',
   './assets/img/skins/preview-movimiento-reducido.jpg',
   './skins-catalog.json'

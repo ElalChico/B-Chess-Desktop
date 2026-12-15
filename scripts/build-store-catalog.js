@@ -20,6 +20,15 @@ const SOURCES = [
 ];
 const OUT = path.join(ROOT, 'js', 'skills-library.js');
 
+// Skins retirados del catálogo oficial. Se publican en el catálogo remoto
+// ("removed") para que la app los ignore aunque venga un catálogo cacheado
+// en localStorage con ellos dentro, y se purgan si estaban instalados.
+const RETIRED = [
+  'alto-contraste',      // bordes/contraste: efecto casi invisible, no aportaba nada
+  'letra-grande',        // +6% de fuente: indistinguible, no servía para nada
+  'tablero-tranquilo'    // filtro saturate(0.88) sobre el tablero: apenas se notaba
+];
+
 function readCatalogDir(baseDir, fileName, errors) {
   const items = [];
   if (!fs.existsSync(baseDir)) return items;
@@ -94,11 +103,13 @@ function main() {
     format: 1,
     generatedAt: new Date().toISOString(),
     catalogVersion: items.map((i) => i.id + '@' + i.version).join(','),
+    removed: RETIRED,
     items
   };
   fs.writeFileSync(path.join(ROOT, 'skins-catalog.json'), JSON.stringify(remote, null, 2) + '\n', 'utf8');
   console.log('Catálogo remoto regenerado -> skins-catalog.json');
   items.forEach((i) => console.log('  - ' + i.id + ' (' + (i.type || 'feature') + ')'));
+  if (RETIRED.length) console.log('  (retirados: ' + RETIRED.join(', ') + ')');
 }
 
 main();

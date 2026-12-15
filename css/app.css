@@ -69,7 +69,9 @@ body[data-desktop].full-board #top-bar {
   padding-right: 18px;
 }
 
-/* ===== Splash de arranque: mismo tamaño que el logo del Home, fundido suave ===== */
+/* ===== Splash de arranque: mismo tamaño que el logo del Home, fundido suave =====
+   El logo del splash se coloca exactamente donde está el del Inicio (js/splash.js
+   mide la caja real y la replica), así la transición parece un solo elemento. */
 #app-splash {
   position: fixed;
   inset: 0;
@@ -81,12 +83,24 @@ body[data-desktop].full-board #top-bar {
   justify-content: center;
   gap: 14px;
   pointer-events: none;
-  animation: splash-out .5s ease-out .7s forwards;
+  /* Red de seguridad: si el JS no arranca, el splash se funde a los 3s.
+     Con JS (body.splash-ready) el fundido arranca en cuanto el logo está
+     ya colocado, para que no se vea "saltar" de sitio. */
+  animation: splash-out .5s ease-out 3s forwards;
+}
+body.splash-ready #app-splash {
+  animation: splash-out .5s ease-out .15s forwards;
+}
+#app-splash.is-aligned { display: block; }
+#app-splash.is-aligned .app-splash-logo,
+#app-splash.is-aligned .app-splash-name {
+  position: fixed;
+  margin: 0;
 }
 .app-splash-logo {
-  /* Mismo tamaño que .home-logo (128px): al fundirse parece el mismo elemento */
-  width: 128px;
-  height: 128px;
+  /* Mismo tamaño que .home-logo: al fundirse parece el mismo elemento */
+  width: var(--home-logo-size, 128px);
+  height: var(--home-logo-size, 128px);
   object-fit: contain;
   filter: drop-shadow(0 10px 22px rgba(0,0,0,.55));
   opacity: 0;
@@ -114,7 +128,8 @@ body[data-desktop].full-board #top-bar {
   to { opacity: 0; visibility: hidden; }
 }
 /* En equipos débiles el splash es más corto (sin ráfagas), pero se sigue viendo */
-html.low-power #app-splash { animation-duration: .35s !important; animation-delay: .7s !important; }
+html.low-power #app-splash { animation-duration: .35s !important; }
+html.low-power body.splash-ready #app-splash { animation-delay: .12s !important; }
 html.low-power .app-splash-logo,
 html.low-power .app-splash-name { animation-duration: .3s !important; animation-delay: 0s !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -2201,7 +2216,9 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Título: sin animación intensiva, solo el gradiente */
+/* Título: sin animación intensiva, solo el gradiente.
+   Margen superior negativo: el logo tiene ~33% de espacio transparente abajo,
+   así que sin esto el título queda separado del emblema por un hueco enorme. */
 .home-title {
   font-size: 32px;
   font-weight: 700;
@@ -2210,7 +2227,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin: 0 0 4px;
+  margin: calc(var(--home-logo-size, 320px) * -0.32) 0 4px;
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -7464,12 +7481,18 @@ html.low-power .screen.active { animation: none; }
 /* ===== Inicio: logo más grande y botones estilo consola antigua =====
    Retro de consola mate: bordes duros, sombra desplazada, fuente
    monoespaciada en mayúsculas. Sin brillo ni neón. */
-.home-logo, .app-splash-logo { width: 320px; height: 320px; image-rendering: -webkit-optimize-contrast; }
+/* El logo.png tiene mucho margen transparente (el emblema ocupa solo el 35%
+   central), por eso el título sube con margen negativo: así queda pegado
+   al emblema en vez de flotar separado debajo de un hueco enorme. */
+:root { --home-logo-size: 320px; }
+.home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); image-rendering: -webkit-optimize-contrast; }
 @media (max-width: 560px) {
-  .home-logo, .app-splash-logo { width: 170px; height: 170px; }
+  :root { --home-logo-size: 170px; }
+  .home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); }
 }
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
-  .home-logo, .app-splash-logo { width: 180px; height: 180px; image-rendering: -webkit-optimize-contrast; }
+  :root { --home-logo-size: 180px; }
+  .home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); image-rendering: -webkit-optimize-contrast; }
 }
 #screen-home .home-hero-actions .home-act,
 #screen-home .home-hero-actions .home-act-bot,

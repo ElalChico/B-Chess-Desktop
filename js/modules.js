@@ -232,6 +232,25 @@ window.BCHESS_MODULES = (function () {
     location.reload();
   }
 
+  // Purga silenciosa (sin confirm ni recarga) de módulos retirados del
+  // catálogo oficial: se quitan del registro y se limpian sus estilos/JS.
+  function purge(ids) {
+    var kill = Array.isArray(ids) ? ids.slice() : [ids];
+    if (!kill.length) return 0;
+    var list = readRegistry();
+    var removed = 0;
+    kill.forEach(function (id) {
+      if (list.some(function (m) { return m.id === id; })) {
+        stop(id);
+        removePayload(id);
+        removed++;
+      }
+    });
+    if (!removed) return 0;
+    writeRegistry(list.filter(function (m) { return kill.indexOf(m.id) === -1; }));
+    return removed;
+  }
+
   var statusEl = null;
   function terminalLine(txt) {
     var out = $('skills-terminal-output');
@@ -420,6 +439,7 @@ window.BCHESS_MODULES = (function () {
     list: readRegistry,
     installFromText: installFromText,
     uninstall: uninstall,
+    purge: purge,
     setEnabled: setEnabled,
     renderPanel: renderPanel,
     appVersion: appVersion

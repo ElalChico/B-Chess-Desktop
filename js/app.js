@@ -5249,6 +5249,10 @@
   // solo desplegar la web; la app nueva solo hace falta si el skin exige
   // capacidades nuevas (minApp mayor). Sin red, se usa el catálogo local.
   var STORE_CATALOG_URL = 'https://elalchico.github.io/B-Chess-Desktop/skins-catalog.json';
+  // Skins retirados del catálogo oficial: no hacen nada útil (efectos casi
+  // invisibles) y se han eliminado de la Tienda. Se ignoran aunque venga un
+  // catálogo remoto cacheado en el navegador, y se purgan si estaban instalados.
+  var STORE_RETIRED_IDS = ['alto-contraste', 'letra-grande', 'tablero-tranquilo'];
   var _remoteCatalogPromise = null;
   function compareStoreVersions(a, b) {
     var pa = String(a || '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
@@ -5261,12 +5265,17 @@
   }
   function storeCatalogMerged() {
     var byId = {};
+    var retired = STORE_RETIRED_IDS.slice();
     var local = [];
     try { local = Array.isArray(window.BCHESS_SKILLS_LIBRARY) ? window.BCHESS_SKILLS_LIBRARY : []; } catch (e) {}
     local.forEach(function (m) { if (m && m.id) byId[m.id] = m; });
     try {
       var rc = JSON.parse(localStorage.getItem('bchess-remote-catalog') || 'null');
       if (rc && Array.isArray(rc.items)) {
+        // El catálogo remoto puede marcar ids retirados ("removed")
+        if (Array.isArray(rc.removed)) {
+          rc.removed.forEach(function (id) { if (retired.indexOf(id) === -1) retired.push(id); });
+        }
         rc.items.forEach(function (m) {
           if (!m || !m.id) return;
           var cur = byId[m.id];
@@ -5274,7 +5283,9 @@
         });
       }
     } catch (e) {}
-    return Object.keys(byId).map(function (k) { return byId[k]; });
+    return Object.keys(byId)
+      .filter(function (k) { return retired.indexOf(k) === -1; })
+      .map(function (k) { return byId[k]; });
   }
   function maybeFetchRemoteCatalog() {
     if (_remoteCatalogPromise) return _remoteCatalogPromise;
@@ -9563,6 +9574,18 @@
     } catch (e) {}
     try { _init(); }
     catch (e) { try { console.error('[app] init:', e); } catch (e2) {} }
+    // Skins retirados de la Tienda: si el usuario los tenía instalados, se
+    // purgan (sin restos de CSS) y la app vuelve a su estado base.
+    try {
+      var modsApi = window.BCHESS_MODULES;
+      if (modsApi && typeof modsApi.purge === 'function') {
+        var purged = modsApi.purge(STORE_RETIRED_IDS);
+        if (purged) {
+          try { modsApi.renderPanel(); } catch (e2b) {}
+          try { showToast('Se retiraron ' + purged + ' skin(s) que ya no hacían nada.'); } catch (e2c) {}
+        }
+      }
+    } catch (e) {}
     // Multimedia se inicializa al arrancar para que el mini-reproductor responda
     // desde cualquier pantalla (antes solo se enlazaba al entrar en Multimedia).
     // Se difiere para no competir con el arranque de la app.
