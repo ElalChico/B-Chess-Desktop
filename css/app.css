@@ -7418,13 +7418,13 @@ body:has(#screen-store.active) #top-bar {
 #btn-start-ai {
   font-family: "Cascadia Mono", Consolas, "Courier New", monospace !important;
   text-transform: uppercase; letter-spacing: 1.5px;
-  background: #1a1c20 !important; color: #e8e5df !important;
-  border: 2px solid #8a8f98 !important; border-radius: 6px !important;
+  background: #8fe3a0 !important; color: #0b120c !important;
+  border: 2px solid #4da862 !important; border-radius: 6px !important;
   box-shadow: 4px 4px 0 #000 !important;
   transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease !important;
 }
 #btn-start-ai:hover {
-  background: #22242a !important;
+  background: #a5f0b4 !important;
   transform: translate(1px, 1px); box-shadow: 3px 3px 0 #000 !important;
 }
 #btn-start-ai:active {
