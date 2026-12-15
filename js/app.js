@@ -3389,7 +3389,7 @@
       difficulty: S.settings.difficulty,
       timeOn: S.timeMs > 0,
       turnMs: S.clocks[S.game.turn()],
-      engineSource: S.settings.engineSource || 'local'
+      engineSource: S.settings.engineSource || 'auto'
     }).then(function (move) {
       if (token !== aiRequestToken) return; // respuesta de una partida/posición anterior
 
@@ -3557,7 +3557,7 @@
     if (analysisCache[fen]) { renderAnalysis(analysisCache[fen]); return; }
     if (!window.BCHESS_ENGINE || !window.BCHESS_ENGINE.analyzePosition) return;
     window.BCHESS_ENGINE.analyzePosition(fen, {
-      engineSource: S.settings.engineSource || 'local',
+      engineSource: S.settings.engineSource || 'auto',
       depth: parseInt(S.settings.engineDepth, 10) || 18
     }).then(function (a) {
       // No cachear resultados vacíos: se reintenta al abrir el panel otra vez
@@ -5537,13 +5537,14 @@
   window.BCHESS_RENDER_STORE = renderStore;
 
   function renderEngineSelector() {
-    var src = S.settings.engineSource || 'local';
+    var src = S.settings.engineSource || 'auto';
     var fullMode = currentEngineMode() === 'full';
     if (!fullMode && src !== 'local' && src !== 'auto') { src = 'local'; S.settings.engineSource = 'local'; }
     document.querySelectorAll('#seg-engine-source button, #seg-engine-source-setup button').forEach(function (b) {
       b.classList.toggle('selected', b.getAttribute('data-v') === src);
       var v = b.getAttribute('data-v');
       if (v === 'cloud' || v === 'auto') b.classList.toggle('hidden', !fullMode);
+      if (v === 'local') b.classList.toggle('is-off', src !== 'local');
     });
     var srcText = !fullMode
       ? 'Solo base: la app completa con Stockfish local. Sin complementos externos (Lichess Cloud); descárgalos en la Biblioteca cuando quieras.'
@@ -8265,6 +8266,11 @@
         if ((S.settings.settingsVersion || 1) < 5) {
           if (S.settings.clockStyle === 'border') S.settings.clockStyle = 'fill';
           S.settings.settingsVersion = 5;
+        }
+        // v6: el motor por defecto pasa a Automático (nube primero, local de respaldo)
+        if ((S.settings.settingsVersion || 1) < 6) {
+          S.settings.engineSource = 'auto';
+          S.settings.settingsVersion = 6;
         }
         // Nombre semilla del desarrollador (versiones viejas): no es del usuario, se descarta.
         if (String(S.settings.name || '').toLowerCase() === 'elal_chico') S.settings.name = 'Jugador';

@@ -1507,12 +1507,12 @@ html body.fullscreen #btn-fullscreen-game {
 /* Reloj: chips compactos, todos visibles sin corte */
 #screen-setup .clock-chips {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
   gap: 6px;
 }
 
 #screen-setup .clock-chip {
-  padding: 6px 8px;
+  padding: 8px 8px;
   line-height: 1.25;
   border: 1px solid #3d3d3d;
   border-radius: 5px;
@@ -1530,7 +1530,7 @@ html body.fullscreen #btn-fullscreen-game {
   gap: 1px;
 }
 
-#screen-setup .clock-chip[data-clock="custom"] { letter-spacing: 0; font-size: 10px; }
+#screen-setup .clock-chip[data-clock="custom"] { grid-column: span 2; letter-spacing: 0; font-size: 10px; }
 #screen-setup .clock-chip[data-clock="custom"]::after { content: none; }
 #screen-setup .clock-chip::after {
   content: attr(data-clock);
@@ -1680,12 +1680,15 @@ html body.fullscreen #btn-fullscreen-game {
   border-top: 1px solid #2d2d2d;
 }
 #screen-setup .setup-actions #btn-start-ai {
-  flex: 0 0 auto;
-  width: 76px;
-  aspect-ratio: 1;
-  padding: 6px 4px;
-  font-size: 11px;
+  flex: 1 1 auto;
+  min-height: 54px;
+  padding: 10px 22px;
+  font-size: 16px;
+  font-weight: 900;
   letter-spacing: .5px;
+  background: #8fe3a0;
+  border-color: #4da862;
+  color: #0b120c;
 }
 #screen-setup .setup-actions #btn-setup-broadcast,
 #screen-setup .setup-actions #btn-setup-back { padding: 6px 10px; font-size: 11px; }
@@ -1755,6 +1758,8 @@ html body.fullscreen #btn-fullscreen-game {
 /* Perfil compacto: la tarjeta no domina la pantalla */
 #screen-profile .profile-card { padding: 16px 18px !important; gap: 12px !important; }
 #screen-profile .profile-avatar { width: 84px !important; height: 84px !important; }
+/* Motor local "apagado" mientras manda Automático (la nube); sigue siendo elegible a mano */
+.seg button.is-off { opacity: .45; }
 
 /* ============================================================
    PERFIL - Avatares con marco verde SOLO para fotos subidas

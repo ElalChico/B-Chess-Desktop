@@ -411,28 +411,29 @@ window.BCHESS_ENGINE = (function () {
       });
     }
 
-    // auto: pedir local en paralelo con los datos de la API
-    var localP = localBestMove(fen, localOpts);
+    // auto: primero la nube (sin ejecutar el motor local); si no responde
+    // (sin conexión, timeout o sin datos), recién entonces entra el local.
+    // Mientras la nube responde, Stockfish local permanece APAGADO.
     var apiP = Promise.allSettled([cloudEval(fen), lichessOpening(fen), lichessTablebase(fen)]);
-    return Promise.all([localP, apiP]).then(function (res) {
-      out.local = res[0];
-      var a = res[1];
+    return apiP.then(function (a) {
       if (a[0].status === 'fulfilled') out.lichess = a[0].value;
       if (a[1].status === 'fulfilled') out.opening = a[1].value;
       if (a[2].status === 'fulfilled') out.tablebase = a[2].value;
-      if (source === 'auto' && out.lichess && out.lichess.bestmove) {
+      if (out.lichess && out.lichess.bestmove) {
         out.bestmove = out.lichess.bestmove; out.source = 'cloud';
-      } else {
-        out.bestmove = out.local; out.source = 'local';
+        return out;
       }
-      return out;
+      return localBestMove(fen, localOpts).then(function (m) {
+        out.local = m; out.bestmove = m; out.source = 'local-fallback';
+        return out;
+      });
     });
   }
 
   // Punto de entrada usado por la partida
   function findBestMove(fen, opts) {
     opts = opts || {};
-    var source = opts.engineSource || 'local';
+    var source = opts.engineSource || 'auto';
     // En los niveles más altos, si hay red se intenta primero la nube (≈3000+);
     // si no responde o no conoce la posición, cae al motor local sin interrumpir.
     if (source === 'local' && difficultyClamped(opts) >= 9) {
