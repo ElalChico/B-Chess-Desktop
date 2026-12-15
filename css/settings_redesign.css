@@ -1186,7 +1186,7 @@
   align-items: center;
   gap: 12px;
   margin: 0;
-  padding: 0 0 10px;
+  padding: 0 0 6px;
   border-bottom: 1px solid var(--setup-border);
 }
 #screen-setup .setup-engine-image { width: 34px; height: 34px; flex: 0 0 auto; object-fit: contain; display: block; }
@@ -1411,13 +1411,13 @@ html body.fullscreen #btn-fullscreen-game {
 /* Grid: 2 columnas fijas, botones cuadrados/rectangulares, NO expandidos */
 #screen-setup .setup-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 5px;
   align-items: start;
 }
 
 /* Cards: más compactas, estilo "tablero antiguo" */
 #screen-setup .setup-card {
-  padding: 16px;
+  padding: 8px 10px;
   border: 2px solid #3d3d3d;
   border-radius: 4px;
   background: linear-gradient(145deg, #1a1a1a 0%, #121212 100%);
@@ -1425,20 +1425,19 @@ html body.fullscreen #btn-fullscreen-game {
     inset 0 1px 0 rgba(255,255,255,0.05),
     0 2px 4px rgba(0,0,0,0.3),
     inset 0 -1px 0 rgba(0,0,0,0.2);
-  min-height: 200px;
   display: flex;
   flex-direction: column;
 }
 
 #screen-setup .setup-card-head {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
   border-bottom: 1px solid #2d2d2d;
 }
 
 #screen-setup .setup-card-ico {
-  width: 32px;
-  height: 32px;
+  width: 22px;
+  height: 22px;
   background: #1a1a1a;
   border: 1px solid #3d3d3d;
   border-radius: 2px;
@@ -1513,7 +1512,8 @@ html body.fullscreen #btn-fullscreen-game {
 }
 
 #screen-setup .clock-chip {
-  padding: 3px 6px;
+  padding: 2px 6px;
+  line-height: 1.25;
   border: 1px solid #3d3d3d;
   border-radius: 5px;
   background: #1a1a1a;
@@ -1533,6 +1533,7 @@ html body.fullscreen #btn-fullscreen-game {
 #screen-setup .clock-chip::after {
   content: attr(data-clock);
   font-size: 8px;
+  line-height: 1.1;
   font-weight: 400;
   text-transform: none;
   color: #8a7a52;
@@ -1671,8 +1672,8 @@ html body.fullscreen #btn-fullscreen-game {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid #2d2d2d;
 }
 
