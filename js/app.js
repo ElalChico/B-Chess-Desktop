@@ -6773,6 +6773,7 @@
       if (collapseBtn) {
         collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
         collapseBtn.title = collapsed ? 'Mostrar panel de movimientos' : 'Ocultar panel de movimientos';
+        collapseBtn.setAttribute('aria-label', collapsed ? 'Mostrar panel de movimientos' : 'Ocultar panel de movimientos');
       }
       if (expandBtn) expandBtn.classList.toggle('hidden', !collapsed);
       try { localStorage.setItem('bchess-panel-collapsed', collapsed ? '1' : '0'); } catch (e) {}

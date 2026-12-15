@@ -2719,6 +2719,9 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 /* ===== Panel colapsable (movimientos) ===== */
 .game-wrap.panel-collapsed { grid-template-columns: minmax(0, 1fr) !important; }
 .game-wrap.panel-collapsed .game-panel { display: none !important; }
+/* Flecha del botón de pliegue: apunta al borde al ocultar, hacia el panel al mostrar */
+#btn-collapse-panel .collapse-arrow { transition: transform .2s ease; }
+.game-wrap.panel-collapsed #btn-collapse-panel .collapse-arrow { transform: rotate(180deg); }
 /* Prioridad del tablero: en ventanas donde el panel impediría que el
    tablero llegue arriba y abajo, el panel se recoge solo. El asa
    (.panel-expand-fab) permite reabrirlo. */
