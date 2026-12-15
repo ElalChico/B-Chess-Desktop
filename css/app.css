@@ -8503,11 +8503,18 @@ body:not(.clock-stacked):not(.full-board) .board-frame {
    de enlace y sin cuadros translúcidos ===== */
 .media-console {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   align-items: stretch;
-  margin-top: 12px;
+  margin-top: 8px;
 }
+/* Panel derecho compacto + navegación interna Radio/Playlist.
+   La máscara (reproductor) nunca colapsa al elegir emisora/pista. */
+.media-player-right { padding: 10px; gap: 8px; }
+.media-panel-nav { justify-content: flex-start; margin: 0 0 2px; }
+.media-panel-nav .media-tab { padding: 4px 12px; }
+.media-player-card { min-height: 112px; }
+.media-cover { min-width: 84px; min-height: 84px; }
 .media-console-stage {
   min-width: 0;
   position: relative;
@@ -8593,7 +8600,7 @@ body:not(.clock-stacked):not(.full-board) .board-frame {
   margin: 0;
   overflow-y: auto;
   min-height: 0;
-  max-height: min(58vh, 620px);
+  max-height: min(46vh, 520px);
 }
 .media-up-next-item {
   display: grid;

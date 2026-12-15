@@ -1708,6 +1708,11 @@
 
               <!-- Lista lateral derecha -->
               <div class="media-player-right" id="media-player-right" data-dev="media-player-right">
+                <!-- Barra de navegación del panel: Radio / Playlist (sincronizada con las pestañas superiores) -->
+                <div class="media-tabs media-panel-nav" role="tablist" aria-label="Multimedia (panel)" data-dev="media-panel-nav">
+                  <button class="media-tab selected" type="button" role="tab" aria-selected="true" data-media-tab="radio" data-dev="media-panel-tab-radio">Radio</button>
+                  <button class="media-tab" type="button" role="tab" aria-selected="false" data-media-tab="mix" data-dev="media-panel-tab-mix">Playlist</button>
+                </div>
                 <!-- Radio (pestaña Radio) -->
                 <div id="media-pane-radio" class="media-pane" data-dev="media-pane-radio">
                   <div class="media-stations-head">
@@ -1732,14 +1737,8 @@
                 </div>
                 <!-- Playlist (pestaña Playlist) -->
                 <div id="media-pane-mix" class="media-pane hidden media-console" data-dev="media-pane-mix">
-                  <div class="media-console-stage">
-                    <div class="media-console-badge">Audio</div>
-                    <h3 class="media-console-title">Música de fondo de B-Chess</h3>
-                    <p class="media-console-desc">Lista fija de la app, sin enlaces que pegar ni configurar. Suena en segundo plano: aquí no se pinta vídeo para que no consuma recursos.</p>
-                    <div id="media-mix-empty" class="media-yt-empty">Pulsa ▶ para empezar por la primera pista, o elige una en la lista.</div>
-                    <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
-                    <p id="media-mix-status" class="media-status" role="status"></p>
-                  </div>
+                  <div id="media-mix-frame" class="media-yt-frame hidden" aria-label="Reproductor de YouTube"></div>
+                  <p id="media-mix-status" class="media-status" role="status"></p>
                   <aside id="media-up-next" class="media-queue" aria-label="Lista de reproducción">
                     <header class="media-queue-head">
                       <span class="media-queue-title">Lista</span>

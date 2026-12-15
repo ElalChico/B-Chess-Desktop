@@ -10567,6 +10567,8 @@
     function updateCoverVisibility() {
       var img = $('media-cover-img');
       if (!img) return;
+      // Miniatura rota (404): la carátula vuelve a la inicial en vez de romperse.
+      if (img.getAttribute('src') && img.complete && img.naturalWidth === 0) { img.classList.add('hidden'); return; }
       var show = mediaView === 'cover' && !!img.getAttribute('src');
       img.classList.toggle('hidden', !show);
     }
@@ -10695,6 +10697,7 @@
       var img = $('media-cover-img');
       if (img) {
         var src = 'https://i.ytimg.com/vi/' + encodeURIComponent(videoId) + '/hqdefault.jpg';
+        if (!img.onerror) img.onerror = function () { img.removeAttribute('src'); img.classList.add('hidden'); };
         if (img.getAttribute('src') !== src) {
           img.src = src;
           updateCoverVisibility();
@@ -10946,7 +10949,7 @@
           var which = tab.getAttribute('data-media-tab');
           mode = which === 'mix' ? 'mix' : 'radio';
           Array.prototype.forEach.call(document.querySelectorAll('.media-tab'), function (t) {
-            var on = t === tab;
+            var on = t.getAttribute('data-media-tab') === which;
             t.classList.toggle('selected', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
             t.setAttribute('aria-pressed', on ? 'true' : 'false');
