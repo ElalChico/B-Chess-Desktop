@@ -1189,11 +1189,11 @@
   padding: 0 0 10px;
   border-bottom: 1px solid var(--setup-border);
 }
-#screen-setup .setup-engine-image { width: 46px; height: 46px; flex: 0 0 auto; object-fit: contain; display: block; }
+#screen-setup .setup-engine-image { width: 34px; height: 34px; flex: 0 0 auto; object-fit: contain; display: block; }
 #screen-setup .setup-engine-image[src*="stockfish"] { border: 1px solid #3d443c; border-radius: 4px; }
 #screen-setup .setup-engine-image:not([src*="stockfish"]) { opacity: .6; }
 #screen-setup .setup-hero-copy { min-width: 0; }
-#screen-setup .setup-hero .screen-title { margin: 0 0 4px; color: #edf0ec; font-size: 23px; letter-spacing: 0; }
+#screen-setup .setup-hero .screen-title { margin: 0 0 4px; color: #edf0ec; font-size: 15px; letter-spacing: 0; }
 #screen-setup .setup-sub { margin: 0; color: var(--setup-muted); font-size: 13px; }
 
 #screen-setup .setup-grid {
@@ -1201,7 +1201,7 @@
   /* start: cada tarjeta mide lo suyo; cambiar de motor no estira ni encoge
      la tarjeta de dificultad (misma fila) ni desplaza el resto del grid */
   align-items: start;
-  gap: 10px;
+  gap: 5px;
 }
 /* Texto del motor con altura fija (3 líneas): el alto de la tarjeta no varía
    al cambiar Stockfish local / Lichess Cloud / Automático */
@@ -1218,7 +1218,7 @@
 #screen-setup .setup-inline-speed-label b { color: #edf0ec; }
 #screen-setup .setup-card {
   min-width: 0;
-  padding: 11px 13px;
+  padding: 6px 9px;
   border: 1px solid var(--setup-border);
   border-radius: 8px;
   background: var(--setup-panel);
@@ -1226,10 +1226,10 @@
 }
 /* Color y reloj comparten fila: la pantalla cabe sin barra de desplazamiento */
 #screen-setup .setup-card[data-dev="setup-progressive"] { grid-column: 1 / -1; }
-#screen-setup .setup-card-head { gap: 10px; margin-bottom: 7px; }
+#screen-setup .setup-card-head { gap: 6px; margin-bottom: 4px; }
 #screen-setup .setup-card-ico {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border: 0;
   border-radius: 5px;
   background: #252420;
@@ -1242,7 +1242,6 @@
 #screen-setup .text-ok { color: var(--setup-muted); }
 #screen-setup .setup-color-row { gap: 8px; }
 #screen-setup .setup-color-row button {
-  min-height: 80px;
   border-color: var(--setup-border);
   border-radius: 6px;
   background: #222220;
@@ -1257,10 +1256,10 @@
   box-shadow: none;
 }
 #screen-setup .setup-color-row button.selected .setup-color-sub { color: #b7d0bd; }
-#screen-setup .clock-chips { gap: 6px; }
+#screen-setup .clock-chips { gap: 3px; }
 #screen-setup .clock-chip {
-  padding: 5px 9px;
-  font-size: 11.5px;
+  padding: 2px 6px;
+  font-size: 10px;
   border-color: var(--setup-border);
   border-radius: 5px;
   background: #222220;
@@ -1339,10 +1338,10 @@
   #screen-profile .profile-handle { font-size: 17px !important; }
   #screen-profile .profile-elo-badge { font-size: 11px; padding: 4px 8px; }
   #screen-setup .setup-hero { gap: 12px; }
-  #screen-setup .setup-engine-image { width: 48px; height: 48px; }
-  #screen-setup .setup-hero .screen-title { font-size: 20px; }
+  #screen-setup .setup-engine-image { width: 34px; height: 34px; }
+  #screen-setup .setup-hero .screen-title { font-size: 15px; }
   #screen-setup .setup-color-row { gap: 5px; }
-  #screen-setup .setup-color-row button { padding: 10px 4px; }
+  #screen-setup .setup-color-row button { padding: 4px 5px; }
 }
 
 /* App-wide accent cleanup */
@@ -1507,36 +1506,34 @@ html body.fullscreen #btn-fullscreen-game {
   height: 36px;
 }
 
-/* Reloj: chips cuadrados/rectangulares grandes */
+/* Reloj: chips compactos, todos visibles sin corte */
 #screen-setup .clock-chips {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+  gap: 4px;
 }
 
 #screen-setup .clock-chip {
-  aspect-ratio: 1;
-  min-height: 70px;
-  padding: 12px 8px;
-  border: 2px solid #3d3d3d;
-  border-radius: 4px;
+  padding: 3px 6px;
+  border: 1px solid #3d3d3d;
+  border-radius: 5px;
   background: #1a1a1a;
   color: #c9b896;
-  font-size: 13px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   transition: all 0.15s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 1px;
 }
 
 #screen-setup .clock-chip::after {
   content: attr(data-clock);
-  font-size: 10px;
+  font-size: 8px;
   font-weight: 400;
   text-transform: none;
   color: #8a7a52;
@@ -1736,15 +1733,18 @@ html body.fullscreen #btn-fullscreen-game {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tablet horizontal: fuentes más grandes */
+/* Tablet horizontal: mismo tamaño compacto (sin agrandar) */
 @media (min-width: 768px) and (orientation: landscape) {
-  #screen-setup .setup-card-title { font-size: 16px; }
-  #screen-setup .clock-chip { font-size: 16px; min-height: 90px; }
-  #screen-setup .setup-color-row button { font-size: 13px; }
-  #screen-setup .seg button { font-size: 13px; }
-  #screen-setup .setup-actions .btn { font-size: 15px; min-height: 70px; }
-  #screen-setup .setup-card-title { font-size: 16px; }
+  #screen-setup .setup-card-title { font-size: 11px; }
+  #screen-setup .clock-chip { font-size: 10px; }
+  #screen-setup .setup-color-row button { font-size: 11px; }
+  #screen-setup .seg button { font-size: 11px; }
+  #screen-setup .setup-actions .btn { font-size: 13px; }
 }
+
+/* Perfil compacto: la tarjeta no domina la pantalla */
+#screen-profile .profile-card { padding: 16px 18px !important; gap: 12px !important; }
+#screen-profile .profile-avatar { width: 84px !important; height: 84px !important; }
 
 /* ============================================================
    PERFIL - Avatares con marco verde SOLO para fotos subidas
