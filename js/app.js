@@ -9880,6 +9880,8 @@
       }
     }
 
+    var radioFailStreak = 0;
+
     function playStation(st) {
       if (!audio) audio = new Audio();
       mode = 'radio';
@@ -9905,7 +9907,7 @@
       audio.oncanplay = function () { mixLog('info', 'radio canplay ' + st.name + ' ' + audioState(st.name)); };
       audio.oncanplaythrough = function () { mixLog('info', 'radio canplaythrough ' + st.name + ' ' + audioState(st.name)); };
       audio.onplay = function () { mixLog('info', 'radio play ' + st.name + ' ' + audioState(st.name)); };
-      audio.onplaying = function () { mixLog('info', 'radio playing ' + st.name + ' ' + audioState(st.name)); setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); startRadioWatch(); };
+      audio.onplaying = function () { radioFailStreak = 0; mixLog('info', 'radio playing ' + st.name + ' ' + audioState(st.name)); setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); startRadioWatch(); };
       audio.onpause = function () { mixLog('debug', 'radio pause ' + st.name + ' ' + audioState(st.name)); setSoundDetected(false); };
       audio.onwaiting = function () { mixLog('warn', 'radio waiting / buffering ' + st.name + ' ' + audioState(st.name)); setSoundDetected(false); };
       audio.onstalled = function () { mixLog('warn', 'radio stalled / connection problem ' + st.name + ' ' + audioState(st.name)); setSoundDetected(false); };
@@ -9916,14 +9918,23 @@
       audio.onabort = function () { mixLog('warn', 'radio abort ' + st.name + ' ' + audioState(st.name)); };
       audio.onerror = function () {
         mixLog('error', 'radio error ' + st.name + ' ' + audioState(st.name) + ' url=' + st.url);
-        setStatus('«' + st.name + '» ya no responde: la quito de la lista.');
-        setPlayingUI(false);
+        radioFailStreak++;
         setSoundDetected(false);
         if (onlineStations) {
           onlineStations = onlineStations.filter(function (s) { return s.url !== st.url; });
           renderStations(onlineStations, false);
         }
         if (currentStation && currentStation.url === st.url) currentStation = null;
+        var pool = (onlineStations && onlineStations.length) ? onlineStations : STATIONS;
+        if (radioFailStreak < 5 && pool.length) {
+          var idx = -1;
+          for (var k = 0; k < pool.length; k++) if (pool[k].url === st.url) { idx = k; break; }
+          setStatus('«' + st.name + '» no responde. Paso a la siguiente…');
+          playStation(pool[(idx + 1) % pool.length]);
+        } else {
+          setStatus('«' + st.name + '» ya no responde: la quito de la lista.');
+          setPlayingUI(false);
+        }
       };
       mixLog('info', 'radio load ' + st.name + ' url=' + st.url + ' preload=' + audio.preload);
       var p = audio.play();

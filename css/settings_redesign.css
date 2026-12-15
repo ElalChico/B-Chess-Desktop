@@ -1507,12 +1507,12 @@ html body.fullscreen #btn-fullscreen-game {
 /* Reloj: chips compactos, todos visibles sin corte */
 #screen-setup .clock-chips {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
 }
 
 #screen-setup .clock-chip {
-  padding: 2px 6px;
+  padding: 6px 8px;
   line-height: 1.25;
   border: 1px solid #3d3d3d;
   border-radius: 5px;
@@ -1530,6 +1530,8 @@ html body.fullscreen #btn-fullscreen-game {
   gap: 1px;
 }
 
+#screen-setup .clock-chip[data-clock="custom"] { letter-spacing: 0; font-size: 10px; }
+#screen-setup .clock-chip[data-clock="custom"]::after { content: none; }
 #screen-setup .clock-chip::after {
   content: attr(data-clock);
   font-size: 8px;
@@ -1667,15 +1669,26 @@ html body.fullscreen #btn-fullscreen-game {
   color: #e8d5b7;
 }
 
-/* Acciones: botones compactos */
+/* Acciones: Empezar cuadrado y compacto; el resto, botones pequeños */
 #screen-setup .setup-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   gap: 8px;
   margin-top: 6px;
   padding-top: 6px;
+  align-items: flex-start;
+  flex-wrap: wrap;
   border-top: 1px solid #2d2d2d;
 }
+#screen-setup .setup-actions #btn-start-ai {
+  flex: 0 0 auto;
+  width: 76px;
+  aspect-ratio: 1;
+  padding: 6px 4px;
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+#screen-setup .setup-actions #btn-setup-broadcast,
+#screen-setup .setup-actions #btn-setup-back { padding: 6px 10px; font-size: 11px; }
 
 #screen-setup .setup-actions .btn {
   padding: 8px 12px;
