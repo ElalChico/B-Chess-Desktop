@@ -1964,9 +1964,11 @@ var TROPHY_CATALOG = [
 
     if (editBtn) editBtn.addEventListener('click', openEdit);
     // Avatares B-Chess (recortados de las hojas en la raíz del proyecto)
-    var AVATAR_PRESETS = [];
-    for (var pi = 1; pi <= 8; pi++) AVATAR_PRESETS.push('assets/img/avatars/sheet1-' + pi + '.webp');
-    for (var pj = 1; pj <= 6; pj++) AVATAR_PRESETS.push('assets/img/avatars/sheet2-' + pj + '.webp');
+    // Solo clásicos medievales: se excluyen del selector los obispos sheet1-4 y sheet2-4
+    // (motivo religioso). Sus archivos se conservan para quien ya los tenga como avatar.
+    var AVATAR_PRESETS = ['sheet1-1', 'sheet1-2', 'sheet1-3', 'sheet1-5', 'sheet1-6', 'sheet1-7', 'sheet1-8',
+      'sheet2-1', 'sheet2-2', 'sheet2-3', 'sheet2-5', 'sheet2-6']
+      .map(function (n) { return 'assets/img/avatars/' + n + '.webp'; });
     AVATAR_PRESETS.push('assets/img/avatars/anime.webp');
     var presetsBox = document.getElementById('edit-avatar-presets');
     if (presetsBox) {
