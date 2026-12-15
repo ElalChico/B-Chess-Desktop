@@ -10053,13 +10053,24 @@
       return s;
     }
     window.BCHESS_MEDIA_DIAGNOSTICS = { render: renderMediaDiagnostics, clear: clearMediaDiagnostics, logs: function () { return mediaLogBuffer.slice(); } };
+    var mixBootAttempts = 0;
     function armMixWatchdog() {
       stopMixWatchdog();
-      // Watchdog más tolerante: 20s para carga inicial + API YouTube
+      // Watchdog más tolerante: 20s para carga inicial + API YouTube.
+      // Si tampoco suena, reintenta solo (máx. 2) y luego avisa: así la playlist
+      // se recupera sin que el usuario tenga que pulsar ▶ otra vez.
       mixWatchTimer = setTimeout(function () {
         if (mode === 'mix' && mixPlaying && !soundDetected) {
-          mixLog('warn', 'La playlist no empezó a sonar en 20s (sin estado "sonando"). Revisa conexión o que el video permita reproducción embebida.');
-          setMixStatus('Tarda en arrancar. Revisa tu conexión y pulsa ▶ otra vez.');
+          mixBootAttempts++;
+          if (mixBootAttempts <= 2) {
+            mixLog('warn', 'La playlist no empezó a sonar en 20s; reintento ' + mixBootAttempts + '/2.');
+            setMixStatus('Reintentando el arranque de la playlist…');
+            armMixWatchdog();
+            try { if (mixPlayer && typeof mixPlayer.playVideo === 'function') mixPlayer.playVideo(); } catch (e) {}
+            return;
+          }
+          mixLog('warn', 'La playlist no empezó a sonar tras los reintentos. Revisa conexión o que el video permita reproducción embebida.');
+          setMixStatus('No arrancó. Revisa tu conexión y pulsa ▶ otra vez.');
         }
       }, 20000);
     }
@@ -10397,6 +10408,7 @@
     function playMix() {
       mode = 'mix';
       miniDismissed = false;
+      mixBootAttempts = 0;
       stopRadio(false);
       var frame = ensureMixFrame();
       var empty = $('media-mix-empty');
