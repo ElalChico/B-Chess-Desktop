@@ -4176,17 +4176,17 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 /* Solo debe mostrarse cuando está activa: #id gana sobre .screen{display:none} */
 #screen-setup.active { display: flex; flex-direction: column; }
 .setup-hero { margin-bottom: 2px; }
-.setup-hero .screen-title { font-size: 17px; letter-spacing: .3px; margin-bottom: 4px; padding-bottom: 6px; }
+.setup-hero .screen-title { font-size: 15px; letter-spacing: .3px; margin-bottom: 3px; padding-bottom: 5px; }
 .setup-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .setup-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
 }
 .setup-card {
   background: var(--panel-2); border: 1px solid var(--line);
-  border-radius: 10px; padding: 7px 10px;
+  border-radius: 10px; padding: 6px 9px;
 }
 .setup-card-head {
-  display: flex; align-items: center; gap: 7px; margin-bottom: 6px;
+  display: flex; align-items: center; gap: 7px; margin-bottom: 4px;
 }
 .setup-card-ico {
   display: inline-flex; align-items: center; justify-content: center;
@@ -4211,7 +4211,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 .setup-color-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .setup-color-row button {
   background: var(--panel-3); border: 1px solid var(--line-2); border-radius: 10px;
-  padding: 5px 6px 4px; cursor: pointer; color: var(--muted);
+  padding: 4px 5px 3px; cursor: pointer; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   font-family: var(--font-body);
   transition: border-color .15s, background-color .15s, color .15s, box-shadow .15s;
@@ -4222,19 +4222,19 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   box-shadow: 0 0 0 1px var(--ok);
 }
 .setup-color-glyph {
-  font-size: 22px; line-height: 1; width: 26px; height: 26px;
+  font-size: 22px; line-height: 1; width: 20px; height: 20px;
   display: inline-flex; align-items: center; justify-content: center;
 }
-.setup-color-glyph svg { width: 24px; height: 24px; }
+.setup-color-glyph svg { width: 19px; height: 19px; }
 .setup-color-name { font-size: 12px; font-weight: 700; color: inherit; }
 .setup-color-sub { font-size: 10px; color: var(--muted); }
 
 /* Chips de reloj (el <select> real queda oculto como fuente de verdad) */
-.clock-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.clock-chips { display: flex; flex-wrap: wrap; gap: 3px; }
 .clock-chip {
   background: var(--panel-3); border: 1px solid var(--line-2); color: var(--muted);
-  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
-  padding: 3px 7px; border-radius: 6px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  padding: 2px 6px; border-radius: 6px; cursor: pointer;
   transition: border-color .15s, background-color .15s, color .15s;
 }
 .clock-chip:hover { border-color: var(--accent); color: var(--text); }
@@ -4262,15 +4262,15 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 /* Dificultad: slider con marcas */
 .setup-range-marks {
-  display: flex; justify-content: space-between; margin-top: 6px;
+  display: flex; justify-content: space-between; margin-top: 4px;
   font-family: var(--font-mono); font-size: 10px; color: var(--muted);
 }
-#screen-setup .text-ok { font-size: 11px; margin-top: 6px; }
+#screen-setup .text-ok { font-size: 11px; margin-top: 4px; }
 
 /* Velocidad de la IA dentro de la tarjeta de dificultad (más compacta) */
-.setup-card-compact { padding: 7px 10px; }
+.setup-card-compact { padding: 6px 9px; }
 .setup-inline-speed {
-  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+  margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 5px;
 }
 .setup-inline-speed-label {
@@ -4278,12 +4278,12 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
   color: var(--muted);
 }
 .setup-inline-speed-label b { color: var(--text); margin-left: 4px; text-transform: none; letter-spacing: 0; }
-.setup-inline-speed .select { font-size: 12px; padding-top: 8px; padding-bottom: 8px; }
+.setup-inline-speed .select { font-size: 12px; padding-top: 6px; padding-bottom: 6px; }
 
 /* Acciones finales: fijas abajo para que Empezar siempre se vea sin scroll */
 .setup-actions { display: flex; gap: 8px; margin-top: 0; position: sticky; bottom: 0; z-index: 5; background: #000000; padding: 4px 0 0; }
-.setup-actions .btn-big { flex: 1 1 auto; padding: 8px 14px; font-size: 13px; }
-.setup-actions .btn-ghost { flex: 0 0 auto; padding: 8px 10px; font-size: 12px; }
+.setup-actions .btn-big { flex: 1 1 auto; padding: 7px 12px; font-size: 13px; }
+.setup-actions .btn-ghost { flex: 0 0 auto; padding: 7px 9px; font-size: 12px; }
 
 /* El select de velocidad dentro de su tarjeta - ancho fijo, sin desbordar */
 .setup-card .select {
@@ -4669,7 +4669,7 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 /* --- Modo progresivo: casillas consumibles --- */
 .setup-progressive-hero-head { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .progressive-level { font-size: 10.5px; font-weight: 800; color: #e3c071; border: 1px solid rgba(207,166,79,.45); border-radius: 999px; padding: 1px 8px; letter-spacing: .03em; }
-.progressive-boxes { display: flex; gap: 5px; justify-content: center; margin-top: 6px; }
+.progressive-boxes { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
 .progressive-box {
   width: 16px; height: 8px; border-radius: 2px;
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
@@ -6446,12 +6446,12 @@ body[data-desktop].full-board #top-bar { padding-right: 18px; }
     radial-gradient(560px 160px at 12% 0%, rgba(111,174,143,.16), transparent 60%),
     radial-gradient(480px 180px at 88% 0%, rgba(79,125,190,.14), transparent 60%),
     linear-gradient(180deg, #14171c 0%, #0b0d10 100%);
-  padding: 10px 12px;
-  margin: 0 0 8px;
+  padding: 8px 10px;
+  margin: 0 0 6px;
   box-shadow: 0 10px 28px rgba(0,0,0,.35);
 }
 #screen-setup .setup-engine-image {
-  width: 44px; height: 44px;
+  width: 34px; height: 34px;
   border-radius: 10px;
   border: 1px solid rgba(255,255,255,.18);
   background: #05070a;
@@ -7937,7 +7937,7 @@ body:has(#screen-game.active) .board-column { touch-action: none; }
 .end-more-menu > summary { border-radius: 3px !important; }
 
 /* ===== VS IA: contenido centrado con aire mínimo a los lados ===== */
-#screen-setup.active { padding: 12px clamp(12px, 2.5vw, 32px) 14px !important; }
+#screen-setup.active { padding: 10px clamp(10px, 2.5vw, 28px) 10px !important; }
 #screen-setup .setup-hero,
 #screen-setup .setup-grid,
 #screen-setup .setup-actions {
