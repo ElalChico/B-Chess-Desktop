@@ -1,23 +1,20 @@
 /*
  * scripts/publish-release.js
  *
- * Publica la release actual en GitHub con la política de DOS RANURAS:
- *   - la ESTABLE (la que tiene las correcciones probadas; su título contiene
- *     "stable" y existe el tag alias `stable` apuntando a su commit), y
- *   - la NUEVA (la versión recién publicada, en `latest`).
- * Nunca se acumulan releases de prueba: todo lo demás se borra siempre.
- *
- * PROMOCIÓN: cuando una versión nueva sea la estable eficiente, sustituye la
- * estable anterior: renombra su título para incluir "(stable)", mueve el tag
- * `stable` a su commit, y quita "(stable)" del título de la anterior (el
- * script la borrará en la siguiente publicación).
+ * Publica la release de la version actual en GitHub con la politica de
+ * UNA SOLA RELEASE:
+ *   - tag `v<version>-stable`, titulo "B-Chess Desktop v<version> (stable)".
+ *   - assets: instalador versionado, alias Setup.exe, blockmap, latest.yml,
+ *     APK tablet y update.json.
+ * Nunca se acumulan releases de prueba: solo sobrevive la release de la
+ * version actual; todo lo demás se borra siempre.
  *
  * Pasos:
  *   1. Verifica el encoding de todo el repo (npm run verify:encoding).
  *   2. Comprueba que la version es coherente en los 4 sitios donde vive.
  *   3. Crea la release si no existe, o actualiza sus notas y assets.
  *   4. Marca la release como latest.
- *   5. BORRA todas las releases y tags que no sean la nueva ni la estable.
+ *   5. BORRA todas las releases y tags que no sean la de la version actual.
  *   6. Verifica el resultado contra la API de GitHub.
  *
  * Uso:
@@ -120,7 +117,8 @@ if (!yml.includes(installer)) fail('latest.yml no apunta a ' + installer);
 log('latest.yml correcto');
 
 // ------------------------------------------------------------ 4/5. publicar
-const tag = 'v' + version;
+const tag = 'v' + version + '-stable';
+const releaseTitle = 'B-Chess Desktop v' + version + ' (stable)';
 const releaseAssets = required.map(([rel]) => path.join(ROOT, rel));
 
 if (DRY_RUN) {
@@ -131,8 +129,8 @@ if (DRY_RUN) {
   try { gh('release', 'view', tag, '--repo', REPO); } catch (e) { exists = false; }
 
   if (!exists) {
-    const noteArgs = NOTES_FILE ? ['--notes-file', NOTES_FILE] : ['--notes', 'B-Chess Desktop ' + tag];
-    gh('release', 'create', tag, '--repo', REPO, '--target', 'main', '--title', tag, ...noteArgs, ...releaseAssets);
+    const noteArgs = NOTES_FILE ? ['--notes-file', NOTES_FILE] : ['--notes', releaseTitle];
+    gh('release', 'create', tag, '--repo', REPO, '--target', 'main', '--title', releaseTitle, ...noteArgs, ...releaseAssets);
     log('release creada con sus assets');
   } else {
     gh('release', 'upload', tag, '--repo', REPO, '--clobber', ...releaseAssets);
@@ -157,35 +155,22 @@ if (DRY_RUN) {
   }
   log('release marcada como latest');
 
-  console.log('\n== 5. Borrado de releases y tags anteriores (política: estable + nueva) ==');
-  // Ranuras: la NUEVA (tag actual) y la ESTABLE (título con "stable"). Todo lo demás fuera.
-  function isStableRelease(r) {
-    return !!(r && r.name && r.name.toLowerCase().includes('stable'));
-  }
+  console.log('\n== 5. Borrado de releases y tags anteriores ==');
+  // Solo sobrevive la release de la version actual (tag <version>-stable).
   const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
-  // Tags que deben sobrevivir: el tag de esta version + `stable` + tags de la(s) estable(s).
-  const keepTags = new Set([tag, 'stable']);
   for (const r of rels) {
     if (r.tag_name === tag) continue;
-    if (isStableRelease(r)) {
-      log('conservando estable: ' + r.tag_name);
-      if (r.tag_name) keepTags.add(r.tag_name);
-      continue;
-    }
     gh('api', '-X', 'DELETE', 'repos/' + REPO + '/releases/' + r.id);
     log('release borrada: ' + r.tag_name);
   }
-  const oldTags = remoteTags().filter((t) => !keepTags.has(t));
+  const oldTags = remoteTags().filter((t) => t !== tag);
   for (const t of oldTags) {
     try { deleteTag(t); } catch (e) { /* ya borrado */ }
   }
-  log('tags borrados: ' + oldTags.length + ' (se conservan ' + tag + ', stable y la estable si existe)');
+  log('tags borrados: ' + oldTags.length + ' (se conserva solo ' + tag + ')');
 }
 
 // -------------------------------------------------------------- 6. verificacion
-function isStableRelease(r) {
-  return !!(r && r.name && r.name.toLowerCase().includes('stable'));
-}
 console.log('\n== 6. Verificacion final ==');
 const rels = JSON.parse(gh('api', 'repos/' + REPO + '/releases?per_page=100'));
 const currentCount = rels.filter((r) => r.tag_name === tag).length;
@@ -193,16 +178,14 @@ log('releases en GitHub: ' + rels.length + ' -> ' + rels.map((r) => r.tag_name).
 if (currentCount !== 1) {
   fail('debe haber exactamente una release de version (' + tag + '); hay ' + currentCount);
 }
-const leftover = rels.filter((r) => r.tag_name !== tag && !isStableRelease(r));
+const leftover = rels.filter((r) => r.tag_name !== tag);
 if (leftover.length !== 0) {
-  fail('sobran releases no-estables: ' + leftover.map((r) => r.tag_name).join(', '));
+  fail('sobran releases: ' + leftover.map((r) => r.tag_name).join(', '));
 }
 const tagList = remoteTags();
 log('tags en GitHub: ' + tagList.length + ' -> ' + tagList.join(', '));
 if (!tagList.includes(tag)) fail('falta el tag ' + tag);
-const stableReleaseTags = rels.filter((r) => isStableRelease(r) && r.tag_name).map((r) => r.tag_name);
-const allowedTags = new Set([tag, 'stable', ...stableReleaseTags]);
-const unexpectedTags = tagList.filter((t) => !allowedTags.has(t));
+const unexpectedTags = tagList.filter((t) => t !== tag);
 if (unexpectedTags.length !== 0) {
   fail('tags anteriores sin borrar: ' + unexpectedTags.join(', '));
 }
