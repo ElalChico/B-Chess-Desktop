@@ -4672,14 +4672,14 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 /* --- Modo progresivo: casillas consumibles --- */
 .setup-progressive-hero-head { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .progressive-level { font-size: 10.5px; font-weight: 800; color: #e3c071; border: 1px solid rgba(207,166,79,.45); border-radius: 999px; padding: 1px 8px; letter-spacing: .03em; }
-.progressive-boxes { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+.progressive-boxes { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
 .progressive-box {
   width: 16px; height: 8px; border-radius: 2px;
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
   transition: background .2s ease, border-color .2s ease;
 }
 .progressive-box.filled { background: #6fae8f; border-color: #8fd3b0; }
-.progressive-next { margin-top: 4px; font-size: 10.5px; color: #a6b0a9; text-align: center; }
+.progressive-next { margin-top: 2px; font-size: 10px; color: #a6b0a9; text-align: center; }
 
 /* --- Indicador de premove --- */
 .premove-indicator {
