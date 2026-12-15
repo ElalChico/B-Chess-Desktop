@@ -126,6 +126,7 @@
             </div>
           </div>
           <div class="setup-grid">
+            <div class="setup-col">
             <div class="setup-card" data-dev="setup-color">
               <div class="setup-card-head">
                 <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.5a1.5 1.5 0 0 0 0-3H12a1.5 1.5 0 0 1 0-3h2a5 5 0 0 0 5-5c0-3.9-3.1-7-7-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor"/><circle cx="10" cy="7.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8" r="1" fill="currentColor"/></svg></span>
@@ -149,6 +150,27 @@
                 </button>
               </div>
             </div>
+
+            <div class="setup-card setup-card-compact" data-dev="setup-difficulty">
+              <div class="setup-card-head">
+                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="12" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/></svg></span>
+                <span class="setup-card-title">Dificultad <b id="difficulty-value">Normal</b></span>
+              </div>
+              <input id="difficulty" class="range" type="range" min="1" max="10" value="5">
+              <div class="setup-range-marks" aria-hidden="true"><span>1 · Fácil</span><span>10 · Máxima</span></div>
+              <div class="text-ok" id="difficulty-streak" data-dev="difficulty-streak">Racha vs IA: 0/6 — gana 6 seguidas y sube un peldaño</div>
+              <div class="setup-inline-speed" data-dev="setup-speed">
+                <label class="setup-inline-speed-label" for="ai-speed">Velocidad respuesta <b id="ai-speed-value">Normal</b></label>
+                <select id="ai-speed" class="select" data-dev="ai-speed">
+                  <option value="instant">Instantánea — juega al momento</option>
+                  <option value="fast">Rápida — ~1 segundo</option>
+                  <option value="normal" selected>Normal — ~2 segundos</option>
+                  <option value="slow">Pensativa — ~4 segundos</option>
+                </select>
+              </div>
+            </div>
+            </div>
+            <div class="setup-col">
             <div class="setup-card" data-dev="setup-clock">
               <div class="setup-card-head">
                 <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -193,24 +215,7 @@
                 </div>
               </div>
             </div>
-            <div class="setup-card setup-card-compact" data-dev="setup-difficulty">
-              <div class="setup-card-head">
-                <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="12" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.1" fill="#101012" stroke="currentColor" stroke-width="1.7"/></svg></span>
-                <span class="setup-card-title">Dificultad <b id="difficulty-value">Normal</b></span>
-              </div>
-              <input id="difficulty" class="range" type="range" min="1" max="10" value="5">
-              <div class="setup-range-marks" aria-hidden="true"><span>1 · Fácil</span><span>10 · Máxima</span></div>
-              <div class="text-ok" id="difficulty-streak" data-dev="difficulty-streak">Racha vs IA: 0/6 — gana 6 seguidas y sube un peldaño</div>
-              <div class="setup-inline-speed" data-dev="setup-speed">
-                <label class="setup-inline-speed-label" for="ai-speed">Velocidad respuesta <b id="ai-speed-value">Normal</b></label>
-                <select id="ai-speed" class="select" data-dev="ai-speed">
-                  <option value="instant">Instantánea — juega al momento</option>
-                  <option value="fast">Rápida — ~1 segundo</option>
-                  <option value="normal" selected>Normal — ~2 segundos</option>
-                  <option value="slow">Pensativa — ~4 segundos</option>
-                </select>
-              </div>
-            </div>
+
             <div class="setup-card" data-dev="setup-engine">
               <div class="setup-card-head">
                 <span class="setup-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
@@ -225,7 +230,8 @@
                 Stockfish lite incluido: fuerza real ≈400–2100 Elo según la dificultad. Lichess Cloud (gratis, sin cuenta): ≈3000+ Elo.
               </div>
             </div>
-</div>
+            </div>
+          </div>
             <div class="setup-actions">
               <button id="btn-start-ai" class="btn btn-primary btn-big" data-dev="btn-start-ai">Empezar partida</button>
               <button id="btn-abort-game" class="btn btn-danger hidden" data-dev="btn-abort-game" title="Detiene y finaliza la partida en curso">Detener partida</button>

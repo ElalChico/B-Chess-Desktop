@@ -1411,9 +1411,17 @@ html body.fullscreen #btn-fullscreen-game {
 /* Grid: 2 columnas fijas, botones cuadrados/rectangulares, NO expandidos */
 #screen-setup .setup-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px 8px;
   align-items: start;
 }
+/* Columnas juntas: Dificultad pegada a Tu color (y Motor pegado a Reloj) */
+#screen-setup .setup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+#screen-setup .setup-col > .setup-card { flex: 0 0 auto; }
 
 /* Cards: más compactas, estilo "tablero antiguo" */
 #screen-setup .setup-card {
