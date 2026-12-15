@@ -792,9 +792,20 @@ window.BCHESS_PROFILE = (function () {
   }
 
   var filters = { profile: 'all', history: 'all' };
-  var viewMode = 'grid'; // 'grid' | 'compact' | 'list'
+  // Vista por defecto: COMPACTA (antes "grid"). Si el usuario ya eligió otra
+  // vista antes, esa se respeta: solo cambia el punto de partida.
+  var viewMode = 'compact'; // 'grid' | 'compact' | 'list'
 
-  try { viewMode = localStorage.getItem('bchess-history-view') || 'grid'; } catch (e) {}
+  // Migración única: la primera vez que se abre la app tras el cambio se
+  // impone "compact"; a partir de ahí manda siempre lo que el usuario elija.
+  try {
+    if (localStorage.getItem('bchess-history-view-v2') !== '1') {
+      localStorage.setItem('bchess-history-view-v2', '1');
+      localStorage.setItem('bchess-history-view', 'compact');
+    }
+  } catch (e) {}
+
+  try { viewMode = localStorage.getItem('bchess-history-view') || 'compact'; } catch (e) {}
 
   function bindViewToggle() {
     var containers = document.querySelectorAll('.history-view-toggle');

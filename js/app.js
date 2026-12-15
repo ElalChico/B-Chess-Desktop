@@ -1123,52 +1123,34 @@
     }
   }
 
+  // La barra lateral es MARCA ESTRUCTURAL en index.html: los botones ya existen
+  // y NO se regeneran. Antes se reconstruía con innerHTML en cada repintado, y
+  // el nodo bajo el cursor del usuario podía desaparecer en mitad del clic
+  // (el botón "Inicio" parecía muerto). Aquí solo se sincroniza el estado:
+  // visible, orden, activo, deshabilitado e indicadores.
   function renderRail() {
     var rail = $('#side-rail');
     if (!rail) return;
     try { applyBuiltinFeatures(); } catch (e) {}
     var config = getRailConfig();
-    var html = '';
-    config.forEach(function (id) {
-      var item = null;
-      for (var i = 0; i < RAIL_CATALOG.length; i++) if (RAIL_CATALOG[i].id === id) { item = RAIL_CATALOG[i]; break; }
-      if (!item) return;
-      var active = railActiveFor(id) ? ' active' : '';
-      var disabled = (id === 'board' && !S.hasBoard) ? ' disabled' : '';
-      var antenna = id === 'online' ? '<span class="rail-antenna" data-state="idle" title="Sin conexión"></span>' : '';
-      // Punto "partida en curso": calcular el estado real AQUÍ para que el rail
-      // nunca pierda el indicador si se re-renderiza en medio de una partida.
-      var live = !!(S.hasBoard && S.game && !S.gameOver && !S.reviewingGame && S.currentScreen !== 'game');
-      var liveDot = id === 'board' ? '<span class="rail-live-dot' + (live ? '' : ' hidden') + '" title="Partida en curso"></span>' : '';
-      // Luz de transmisión: verde si está conectada y emitiendo, rojo si no
-      var bdot = '';
-      if (id === 'broadcast') {
-        var bst = (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.getState) ? window.BCHESS_BROADCAST_UI.getState() : null;
-        var liveB = !!(bst && bst.live);
-        bdot = '<span class="rail-antenna rail-broadcast-dot" data-state="' + (liveB ? 'connected' : 'disconnected') + '" title="' + (liveB ? 'Transmisión EN VIVO' : 'Transmisión desconectada') + '"></span>';
-      }
-      // Indicador multimedia: verde encendido solo cuando hay sonido real
-      var mediaDot = '';
-      if (id === 'multimedia') {
-        var sounding = !!(window.BCHESS_MULTIMEDIA && BCHESS_MULTIMEDIA.isSounding && BCHESS_MULTIMEDIA.isSounding());
-        mediaDot = '<span class="rail-live-dot rail-media-dot' + (sounding ? '' : ' hidden') + '" title="Multimedia sonando"></span>';
-      }
-      // Indicador de torneo activo
-      var tourneyDot = '';
-      if (id === 'tournament') {
-        tourneyDot = '<span class="rail-live-dot rail-tourney-dot' + (S.tournamentActive ? '' : ' hidden') + '" title="Torneo en curso"></span>';
-      }
-      if (id === 'settings') html += '<div class="rail-spacer"></div>';
-      // Botón de salir de partida: solo aparece cuando el usuario está en la partida
-      var exitBtn = '';
-      if (S.currentScreen === 'game' && S.hasBoard && S.game) {
-        exitBtn = '<button class="rail-btn' + active + disabled + '" data-rail="exit-game" title="Salir partida" aria-label="Salir de la partida actual">' + '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg><span class="rail-tip">Salir</span></button>';
-      }
-      html += exitBtn;
-      html += '<button class="rail-btn' + active + disabled + '" data-rail="' + id + '" title="' + item.label + '" aria-label="' + item.label + '"' + (disabled ? ' disabled' : '') + '>' + antenna + liveDot + bdot + mediaDot + tourneyDot + railIcon(item) + '<span class="rail-tip">' + item.label + '</span></button>';
+    var order = {};
+    config.forEach(function (id, i) { order[id] = i + 1; });
+    var last = config.length + 1;
+    Array.prototype.forEach.call(rail.querySelectorAll('[data-rail]'), function (btn) {
+      var id = btn.getAttribute('data-rail');
+      if (id === 'exit-game') return; // el botón de salir se muestra aparte
+      var pos = order[id];
+      var visible = pos !== undefined;
+      btn.style.display = visible ? '' : 'none';
+      btn.style.order = visible ? String(pos) : String(last);
     });
-    if (config.indexOf('settings') === -1) html += '<div class="rail-spacer"></div>';
-    rail.innerHTML = html;
+    var spacer = rail.querySelector('.rail-spacer');
+    if (spacer) {
+      // `order` solo admite enteros: el separador comparte el orden de
+      // Ajustes y, por el orden del DOM, queda justo antes de él.
+      var sPos = order['settings'];
+      spacer.style.order = String(sPos !== undefined ? sPos : last);
+    }
     updateRailAntenna();
     updateRailActive();
   }
@@ -1195,6 +1177,20 @@
       }
       var tourneyDot = btn.querySelector('.rail-tourney-dot');
       if (tourneyDot) tourneyDot.classList.toggle('hidden', !S.tournamentActive);
+      var bdot = btn.querySelector('.rail-broadcast-dot');
+      if (bdot) {
+        var bst = (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.getState) ? window.BCHESS_BROADCAST_UI.getState() : null;
+        var liveB = !!(bst && bst.live);
+        bdot.setAttribute('data-state', liveB ? 'connected' : 'disconnected');
+        bdot.title = liveB ? 'Transmisión EN VIVO' : 'Transmisión desconectada';
+      }
+      // Botón "Salir": solo en partida, y solo UNO (antes se duplicaba por cada
+      // entrada del rail porque se generaba dentro del bucle).
+      if (id === 'exit-game') {
+        btn.style.display = (S.currentScreen === 'game' && S.hasBoard && S.game) ? '' : 'none';
+        btn.style.order = '-1';
+        return;
+      }
       btn.classList.toggle('active', !!active && !disabled);
       btn.classList.toggle('disabled', !!disabled);
       btn.disabled = !!disabled;
@@ -5133,10 +5129,48 @@
     var st = builtinFeatureState();
     st[id] = !!on;
     try { localStorage.setItem(BUILTIN_FEATURES_KEY, JSON.stringify(st)); } catch (e) {}
+    if (!on) {
+      try { uninstallFeatureCleanup(id); } catch (e) {}
+    }
     applyBuiltinFeatures();
     try { renderEngineModeSelector(); } catch (e) {}
     showToast(f.name + (on ? ' instalado' : ' desinstalado'));
     return true;
+  }
+
+  // Desinstalar una función debe DESAPARECER por completo: su pantalla, sus
+  // botones de acceso (rail, barra superior, Ajustes › Devs), el minirreproductor
+  // y cualquier proceso que siguiera vivo (sonido, emisión). Sin esto la app
+  // se quedaba a medias: el botón desaparecía pero el panel seguía abierto.
+  function uninstallFeatureCleanup(id) {
+    if (id === 'multimedia') {
+      // Parar el sonido y cerrar el reproductor (radio + playlist).
+      try { if (window.BCHESS_MULTIMEDIA && window.BCHESS_MULTIMEDIA.stopAll) window.BCHESS_MULTIMEDIA.stopAll(); } catch (e) {}
+      var bar = document.getElementById('media-mini-bar');
+      if (bar) {
+        bar.classList.add('hidden');
+        bar.classList.remove('is-playing', 'mini-floating');
+        bar.style.left = ''; bar.style.top = '';
+      }
+      var mscr = document.getElementById('screen-multimedia');
+      if (mscr) mscr.classList.remove('active');
+      try { if (S.currentScreen === 'multimedia') setScreen('home'); } catch (e) {}
+    }
+    if (id === 'transmitir') {
+      try { if (window.BCHESS_BROADCAST_UI && window.BCHESS_BROADCAST_UI.closeWindow) window.BCHESS_BROADCAST_UI.closeWindow(); } catch (e) {}
+      var bscr = document.getElementById('screen-broadcast');
+      if (bscr) bscr.classList.remove('active');
+      try { if (S.currentScreen === 'broadcast') setScreen('home'); } catch (e) {}
+    }
+    if (id === 'tienda') {
+      var sscr = document.getElementById('screen-store');
+      if (sscr) sscr.classList.remove('active');
+      try { if (S.currentScreen === 'store') setScreen('home'); } catch (e) {}
+    }
+    if (id === 'chat') {
+      var widget = document.getElementById('game-chat-widget');
+      if (widget) { widget.classList.add('hidden'); widget.innerHTML = ''; }
+    }
   }
   function applyBuiltinFeatures() {
     ['tienda', 'multimedia', 'transmitir', 'chat'].forEach(function (id) {

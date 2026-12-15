@@ -450,6 +450,26 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 
 .btn-big { width: 100%; padding: 16px 24px; font-size: 15px; }
 
+/* Crear sala: los dos botones principales, RECTANGULARES y uno al lado del
+   otro (antes iban a lo ancho de la pantalla, uno debajo del otro). */
+.create-actions {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px;
+}
+.create-actions .btn-big {
+  width: auto; flex: 1 1 220px; max-width: 330px;
+  border-radius: 0 !important;
+  padding: 14px 18px; font-size: 14px;
+}
+/* El botón de QR ya no es violeta: verde oscuro, acorde con la app. */
+#btn-create-with-qr.btn-qr {
+  background: linear-gradient(180deg, #245c43, #163b2c);
+  border-color: #2f7a52; color: #d8f0e2;
+}
+#btn-create-with-qr.btn-qr:hover {
+  background: linear-gradient(180deg, #2f7a52, #1d4d37);
+  border-color: #3d9163; color: #eafff4;
+}
+
 .btn-small { padding: 8px 14px; font-size: 12px; }
 
 .btn-danger { 
@@ -4858,8 +4878,13 @@ html.low-power .board-frame { box-shadow: none !important; }
 #screen-setup .setup-hero { flex-wrap: wrap; }
 #screen-setup .setup-progressive-hero {
   margin-left: auto;
-  flex: 0 0 auto;
-  min-width: 230px;
+  /* Ancho FIJO: antes el bloque crecía/encogía con el texto ("Nivel 5" ->
+     "Nivel 10", "Faltan 6 victorias" -> "Faltan 1") y la caja se movía sola
+     al cambiar la dificultad. Ahora no se desplaza ni un píxel. */
+  flex: 0 0 280px;
+  width: 280px;
+  min-width: 280px;
+  max-width: 280px;
   padding: 12px 14px;
   border: 1px solid #393832;
   border-radius: 10px;
@@ -4867,9 +4892,23 @@ html.low-power .board-frame { box-shadow: none !important; }
   position: relative;
   z-index: 2;
 }
-#screen-setup .setup-progressive-hero-head { justify-content: space-between; }
-#screen-setup .setup-progressive-hero-title { font-size: 12px; font-weight: 800; color: #e8e5df; letter-spacing: .3px; }
+#screen-setup .setup-progressive-hero-head {
+  justify-content: space-between;
+  flex-wrap: nowrap; gap: 8px;
+}
+#screen-setup .setup-progressive-hero-title {
+  font-size: 12px; font-weight: 800; color: #e8e5df; letter-spacing: .3px;
+  flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 #screen-setup .setup-progressive-hero-desc { font-size: 10.5px; color: #8d9099; margin-top: 3px; }
+/* El nivel ocupa SIEMPRE el mismo hueco: el interruptor no baila al cambiarlo. */
+#screen-setup .progressive-level {
+  flex: 0 0 62px; width: 62px; min-width: 62px; max-width: 62px;
+  text-align: center; padding: 0 4px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#screen-setup #toggle-progressive { flex: 0 0 auto; }
+#screen-setup .progressive-next { white-space: nowrap; }
 #screen-setup .progressive-boxes { justify-content: flex-start; }
 #screen-setup .progressive-box { width: 22px; height: 9px; }
 #screen-setup .progressive-next { text-align: left; }
@@ -5154,7 +5193,13 @@ html.low-power .board-frame { box-shadow: none !important; }
 .screen.active { scrollbar-gutter: auto; }
 
 /* ===== v2.3.0: transmisión como pantalla normal desde el rail ===== */
-#screen-broadcast.active { height: 100%; overflow-y: auto; padding: 10px clamp(14px, 2.5vw, 30px) 12px; box-sizing: border-box; }
+#screen-broadcast.active {
+  /* El bloque entero sube: quedaba un hueco vacío enorme sobre el título. */
+  height: 100%; overflow-y: auto;
+  padding: 0 clamp(14px, 2.5vw, 30px) 12px;
+  box-sizing: border-box;
+  margin-top: -12px;
+}
 #screen-broadcast .screen-title { font-size: 14px; margin-bottom: 4px; padding-bottom: 4px; }
 #screen-broadcast .broadcast-window-sub { max-width: 720px; margin-bottom: 10px; }
 .broadcast-window-body { width: min(100%, 940px); margin: 0 auto 14px; }
@@ -6463,7 +6508,11 @@ body[data-desktop] #top-bar { padding-right: 152px; }
 body[data-desktop].full-board #top-bar { padding-right: 18px; }
 /* El aire superior del marco de Inicio se define al final del archivo
    (mismo espacio que a los demás lados); aquí ya no se anula. */
-.side-rail { z-index: 110; }
+/* La barra lateral va SIEMPRE por encima de la barra superior y de cualquier
+   overlay: así ningún botón (empezando por "Inicio") queda tapado por una
+   capa invisible que se come el clic. */
+.side-rail { z-index: 1400; }
+.side-rail .rail-btn { position: relative; z-index: 2; pointer-events: auto; }
 @media (max-width: 560px) {
   #top-bar { padding-left: 68px; padding-right: 8px; padding-top: 6px; padding-bottom: 6px; }
   body[data-desktop] #top-bar { padding-right: 120px; }
@@ -6808,7 +6857,7 @@ body:has(#screen-home.active) #screens {
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 .store-chip:hover { border-color: rgba(255,255,255,.34); color: var(--text); }
-.store-chip.selected { background: #E95420; border-color: #E95420; color: #fff; }
+.store-chip.selected { background: #1b1f26; border-color: #3a424e; color: #e9eef6; }
 .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
 .store-card {
   display: flex; flex-direction: column; gap: 8px;
@@ -7383,8 +7432,12 @@ body:has(#screen-store.active) #top-bar {
   background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
 }
 #screen-store .store-chip.selected {
-  background: linear-gradient(180deg, #5470c9, #425cae);
-  border-color: rgba(255,255,255,.22); color: #ffffff;
+  /* Oscuro (antes azul degradado): la categoría activa se marca por
+     contraste de fondo, no por un color chillón. */
+  background: #1b1f26;
+  border-color: #3a424e;
+  color: #e9eef6;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
 }
 #screen-store .store-section-head h3 {
   font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px; color: #c7d2e8;
@@ -7535,15 +7588,26 @@ html.low-power .screen.active { animation: none; }
 }
 .modal-content.end-modal::-webkit-scrollbar { display: none; }
 
-/* ===== Funciones integradas desinstaladas: fuera de la vista ===== */
+/* ===== Funciones integradas desinstaladas: fuera de la vista =====
+   Al desinstalar una función desaparece TODO lo suyo: su pantalla, su
+   botón del rail, el minirreproductor y cualquier acceso desde otros
+   sitios (Ajustes › Devs, barra superior, herramientas). */
 body.feat-off-tienda [data-rail="store"],
-body.feat-off-tienda #btn-open-store { display: none !important; }
+body.feat-off-tienda #btn-open-store,
+body.feat-off-tienda #screen-store,
+body.feat-off-tienda [data-feature-link="tienda"] { display: none !important; }
 body.feat-off-multimedia [data-rail="multimedia"],
-body.feat-off-multimedia #btn-open-multimedia-from-devs { display: none !important; }
+body.feat-off-multimedia #btn-open-multimedia-from-devs,
+body.feat-off-multimedia #screen-multimedia,
+body.feat-off-multimedia #media-mini-bar,
+body.feat-off-multimedia [data-feature-link="multimedia"] { display: none !important; }
 body.feat-off-transmitir [data-rail="broadcast"],
 body.feat-off-transmitir #btn-setup-broadcast,
-body.feat-off-transmitir #btn-online-broadcast { display: none !important; }
-body.feat-off-chat #game-chat-widget { display: none !important; }
+body.feat-off-transmitir #btn-online-broadcast,
+body.feat-off-transmitir #screen-broadcast,
+body.feat-off-transmitir [data-feature-link="transmitir"] { display: none !important; }
+body.feat-off-chat #game-chat-widget,
+body.feat-off-chat [data-feature-link="chat"] { display: none !important; }
 
 /* ===== Ajustes: lista de complementos de Full y versión instalada ===== */
 .engine-complements-list {
