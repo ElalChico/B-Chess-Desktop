@@ -1562,8 +1562,25 @@
     S.lastMove = { from: result.from, to: result.to };
     // Captura al paso: franja diminuta con lo ocurrido
     try { if (result.flags && result.flags.indexOf('e') !== -1) showEnPassantFlash(result); } catch (e) {}
-    S.selected = null;
-    S.legalTargets = [];
+    // Si tengo una pieza seleccionada y el movimiento es del rival, la selección
+    // se MANTIENE (recalculando sus destinos legales): así no "desaparece" la
+    // pieza y puedo seguir preparando mi jugada. Sí se limpia si la casilla ya no
+    // tiene una pieza mía (p. ej. me la comieron o la moví yo).
+    var moveByOpponent = (result.color === 'w' || result.color === 'b') ? result.color !== S.localColor : false;
+    if (moveByOpponent && S.selected !== null) {
+      var selAlg = sqToAlgebraic(S.selected);
+      var selPiece = null;
+      try { selPiece = S.game.get(selAlg); } catch (e) {}
+      if (!selPiece || selPiece.color !== S.localColor) {
+        S.selected = null;
+        S.legalTargets = [];
+      } else {
+        S.legalTargets = legalTargetsFrom(S.selected);
+      }
+    } else {
+      S.selected = null;
+      S.legalTargets = [];
+    }
     S.fens.push(S.game.fen());
     S.viewPly = S.fens.length - 1;
 
