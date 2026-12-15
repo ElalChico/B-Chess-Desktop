@@ -4671,10 +4671,10 @@ body.fullscreen #btn-fullscreen-game, html body.fullscreen #btn-fullscreen-game 
 
 /* --- Modo progresivo: casillas consumibles --- */
 .setup-progressive-hero-head { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.progressive-level { font-size: 10.5px; font-weight: 800; color: #e3c071; border: 1px solid rgba(207,166,79,.45); border-radius: 999px; padding: 1px 8px; letter-spacing: .03em; }
+.progressive-level { font-size: 10px; font-weight: 800; color: #e3c071; border: 1px solid rgba(207,166,79,.45); border-radius: 999px; padding: 0 7px; letter-spacing: .03em; }
 .progressive-boxes { display: flex; gap: 4px; justify-content: center; margin-top: 2px; }
 .progressive-box {
-  width: 16px; height: 8px; border-radius: 2px;
+  width: 13px; height: 7px; border-radius: 2px;
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
   transition: background .2s ease, border-color .2s ease;
 }
@@ -7942,7 +7942,7 @@ body:has(#screen-game.active) .board-column { touch-action: none; }
 .end-more-menu > summary { border-radius: 3px !important; }
 
 /* ===== VS IA: contenido centrado con aire mínimo a los lados ===== */
-#screen-setup.active { padding: 10px clamp(10px, 2.5vw, 28px) 10px !important; }
+#screen-setup.active { padding: 6px clamp(10px, 2.5vw, 28px) 8px !important; }
 #screen-setup .setup-hero,
 #screen-setup .setup-grid,
 #screen-setup .setup-actions {
@@ -8651,6 +8651,22 @@ body:not(.clock-stacked):not(.full-board) .board-frame {
   border: 1px solid #2f343c;
   box-shadow: 0 10px 26px rgba(0,0,0,.5);
 }
+
+/* ===== Mini-reproductor: ecualizador + pulso cuando suena ===== */
+.media-mini-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: 0 0 auto; padding: 0 2px; opacity: .35; }
+.media-mini-eq i { width: 3px; height: 4px; border-radius: 1px; background: #7fb08c; }
+.media-mini-bar.is-playing .media-mini-eq { opacity: 1; }
+.media-mini-bar.is-playing .media-mini-eq i { animation: miniEqBounce .9s ease-in-out infinite; }
+.media-mini-bar.is-playing .media-mini-eq i:nth-child(2) { animation-delay: .12s; }
+.media-mini-bar.is-playing .media-mini-eq i:nth-child(3) { animation-delay: .24s; }
+.media-mini-bar.is-playing .media-mini-eq i:nth-child(4) { animation-delay: .36s; }
+@keyframes miniEqBounce { 0%, 100% { height: 4px; } 50% { height: 13px; } }
+.media-mini-bar.is-playing .media-mini-main { animation: miniPulse 1.6s ease-in-out infinite; }
+@keyframes miniPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(111, 176, 140, .55); }
+  50% { box-shadow: 0 0 0 5px rgba(111, 176, 140, 0); }
+}
+.media-mini-bar.is-playing { border-color: rgba(111, 176, 140, .55); }
 
 /* Tienda: tarjetas rectangulares y SIN capturas de producto */
 #screen-store .store-card,

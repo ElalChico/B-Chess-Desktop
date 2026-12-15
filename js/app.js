@@ -10841,6 +10841,7 @@
       var onMediaScreen = S.currentScreen === 'multimedia';
       var hasSource = !miniDismissed && (playing || mixPlaying || !!currentStation);
       bar.classList.toggle('hidden', !hasSource || onMediaScreen);
+      bar.classList.toggle('is-playing', !!playing);
       if (playing) {
         var titleEl = $('media-mini-title');
         if (titleEl) {
