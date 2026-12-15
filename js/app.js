@@ -9881,6 +9881,8 @@
     }
 
     var radioFailStreak = 0;
+    var mixLockedIndex = -1;
+    var mixIndexLockUntil = 0;
 
     function playStation(st) {
       if (!audio) audio = new Audio();
@@ -10130,6 +10132,7 @@
                 clearTimeout(timeout);
                 mixPlayer = {
                   loadPlaylist: function (options) { postDesktopMixCommand('loadPlaylist', [options]); },
+                  cuePlaylist: function (options) { postDesktopMixCommand('cuePlaylist', [options]); },
                   playVideo: function () { postDesktopMixCommand('playVideo'); },
                   pauseVideo: function () { postDesktopMixCommand('pauseVideo'); },
                   stopVideo: function () { postDesktopMixCommand('stopVideo'); },
@@ -10213,6 +10216,7 @@
                   onReady: function (e) {
                     mixPlayerReady = true;
                     mixLog('info', 'YT.Player ready');
+                    try { if (window.BCHESS_ADBLOCK && window.BCHESS_ADBLOCK.attachYouTubeAdSkip) window.BCHESS_ADBLOCK.attachYouTubeAdSkip(e.target, function () { return mixPlaylist[mixPlaylistIndex] || ''; }); } catch (e2) {}
                     var playerFrame = e.target.getIframe();
                     if (playerFrame) {
                       playerFrame.id = 'media-mix-frame';
@@ -10322,6 +10326,46 @@
         } catch (e) { return ''; }
       }
       return /^[A-Za-z0-9_-]{10,128}$/.test(id) ? id : '';
+    }
+
+    // Al entrar en la pestaña Playlist: cargar la lista SIN reproducirla
+    // (cuePlaylist deja el primer vídeo cargado en pausa; el ▶ lo arranca).
+    function loadMixList() {
+      if (mode !== 'mix' || mixPlaying) return;
+      var frame = ensureMixFrame();
+      if (!frame) return;
+      var requestedId = parsePlaylistId(mixPlaylistId) || parsePlaylistId(MIX_LIST_ID);
+      if (!requestedId) return;
+      mixPlaylistId = requestedId;
+      try { localStorage.setItem(MIX_PLAYLIST_KEY, mixPlaylistId); } catch (e) {}
+      frame.classList.remove('hidden');
+      frame.classList.add('is-audio-only');
+      if (mixPlayerReady && mixPlayer && mixLoadedPlaylistId === mixPlaylistId) {
+        refreshMixData();
+        renderMixUpNext();
+        return;
+      }
+      setMixStatus('Cargando lista…');
+      createMixPlayer().then(function (player) {
+        if (mode !== 'mix' || mixPlaying) return;
+        var useCue = typeof player.cuePlaylist === 'function' && !isDesktopMixPlayer();
+        if (useCue) {
+          player.cuePlaylist({ listType: 'playlist', list: mixPlaylistId, index: 0 });
+        } else {
+          player.loadPlaylist({ listType: 'playlist', list: mixPlaylistId, index: 0 });
+          if (typeof player.pauseVideo === 'function') player.pauseVideo();
+        }
+        mixLoadedPlaylistId = mixPlaylistId;
+        mixPlaylist = [];
+        mixPlaylistIndex = 0;
+        if (typeof player.requestSnapshot === 'function') player.requestSnapshot();
+        refreshMixData();
+        renderMixUpNext();
+        setTimeout(function () { if (mode === 'mix' && !mixPlaying) { refreshMixData(); renderMixUpNext(); } }, 900);
+        setMixStatus('');
+      }).catch(function (error) {
+        mixLog('warn', 'loadMixList: ' + (error && error.message || error));
+      });
     }
 
     function playMix() {
@@ -10519,6 +10563,8 @@
       if (mixPlayerReady && mixPlayer && mixPlaying) {
         mixCommand('playVideoAt', [idx]);
         mixPlaylistIndex = idx;
+        mixLockedIndex = idx;
+        mixIndexLockUntil = Date.now() + 5000;
         mixPendingIndex = 0;
         renderMixUpNext();
       } else {
@@ -10636,7 +10682,7 @@
       renderMixProgress(currentTime, duration, !!force);
     }
     function refreshMixData() {
-      if (!mixPlayerReady || !mixPlayer || mode !== 'mix' || !mixPlaying) return;
+      if (!mixPlayerReady || !mixPlayer || mode !== 'mix') return;
       try {
         updateMixProgress(mixPlayer.getCurrentTime(), mixPlayer.getDuration());
         var playlist = mixPlayer.getPlaylist();
@@ -10645,7 +10691,16 @@
         var changed = oldPlaylist !== mixPlaylist.join(',');
         var oldIndex = mixPlaylistIndex;
         var index = mixPlayer.getPlaylistIndex();
-        if (typeof index === 'number' && index >= 0) mixPlaylistIndex = index;
+        if (typeof index === 'number' && index >= 0) {
+          // Tras un clic en la lista, el jugador aún puede reportar la pista anterior
+          // unos instantes: no revertir el índice elegido por el usuario.
+          if (Date.now() < mixIndexLockUntil && index !== mixLockedIndex) {
+            mixPlaylistIndex = mixLockedIndex;
+          } else {
+            mixPlaylistIndex = index;
+            if (index === mixLockedIndex) mixIndexLockUntil = 0;
+          }
+        }
         if (oldIndex !== mixPlaylistIndex) changed = true;
         var video = mixPlayer.getVideoData();
         if (video && video.video_id) {
@@ -10982,7 +11037,7 @@
           if (radioPane) radioPane.classList.toggle('hidden', which !== 'radio');
           if (mixPane) mixPane.classList.toggle('hidden', which !== 'mix');
           if (which === 'radio') { stopMix(false); setPlayingUI(!!(audio && currentStation && !audio.paused)); }
-          else { stopRadio(false); setPlayingUI(mixPlaying); }
+          else { stopRadio(false); setPlayingUI(mixPlaying); loadMixList(); }
         });
       });
       initMixProgress();
