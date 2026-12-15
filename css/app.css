@@ -7686,15 +7686,15 @@ body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
 
 /* ===== Vídeo VS IA (WebM rápido) en la cabecera de configuración ===== */
 .setup-engine-media {
-  position: relative; flex: 0 0 auto; width: 232px; aspect-ratio: 16/9;
-  border-radius: 14px; overflow: hidden; border: 1px solid var(--line-2); background: #0b0d10;
+  position: relative; flex: 0 0 auto; width: 44px; height: 44px;
+  border-radius: 10px; overflow: hidden; border: 1px solid var(--line-2); background: #0b0d10;
 }
 
 #screen-setup .setup-engine-media .setup-engine-image {
-  position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px;
+  position: absolute; inset: 5px; width: 34px; height: 34px;
   object-fit: contain; opacity: .95; border-radius: 6px;
 }
-@media (max-width: 640px) { .setup-engine-media { width: 150px; } }
+@media (max-width: 640px) { .setup-engine-media { width: 44px; height: 44px; } }
 
 /* ===== Insignias Principiante/Profesional en la presentación ===== */
 .onboarding-badge { width: 104px; height: 104px; object-fit: contain; align-self: center; }

@@ -1207,12 +1207,12 @@
    al cambiar Stockfish local / Lichess Cloud / Automático */
 #screen-setup #engine-info-setup,
 #screen-setup #engine-info {
-  min-height: 54px; /* 3 líneas a 12px/1.5: el alto no cambia entre motores */
+  min-height: 36px; /* 2 líneas a 12px/1.5: el alto no cambia entre motores */
 }
 #screen-setup .setup-inline-speed {
-  margin-top: 8px; padding-top: 8px;
+  margin-top: 6px; padding-top: 6px;
   border-top: 1px solid var(--setup-border);
-  gap: 5px;
+  gap: 4px;
 }
 #screen-setup .setup-inline-speed-label { color: var(--setup-muted); font-size: 10px; letter-spacing: .6px; }
 #screen-setup .setup-inline-speed-label b { color: #edf0ec; }
@@ -1461,8 +1461,7 @@ html body.fullscreen #btn-fullscreen-game {
 }
 
 #screen-setup .setup-color-row button {
-  aspect-ratio: 1;
-  padding: 16px 8px;
+  padding: 5px 6px;
   border: 2px solid #3d3d3d;
   border-radius: 4px;
   background: #1a1a1a;
@@ -1476,7 +1475,7 @@ html body.fullscreen #btn-fullscreen-game {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 3px;
 }
 
 #screen-setup .setup-color-row button:hover {
@@ -1494,16 +1493,16 @@ html body.fullscreen #btn-fullscreen-game {
 }
 
 #screen-setup .setup-color-glyph {
-  width: 40px;
-  height: 40px;
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 #screen-setup .setup-color-piece {
-  width: 36px;
-  height: 36px;
+  width: 20px;
+  height: 20px;
 }
 
 /* Reloj: chips compactos, todos visibles sin corte */
@@ -1636,8 +1635,7 @@ html body.fullscreen #btn-fullscreen-game {
 }
 
 #screen-setup .seg button {
-  aspect-ratio: 1;
-  padding: 14px 8px;
+  padding: 6px 8px;
   border: 2px solid #3d3d3d;
   border-radius: 4px;
   background: #1a1a1a;
@@ -1651,7 +1649,7 @@ html body.fullscreen #btn-fullscreen-game {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 #screen-setup .seg button:hover {
@@ -1668,20 +1666,18 @@ html body.fullscreen #btn-fullscreen-game {
   color: #e8d5b7;
 }
 
-/* Acciones: botones cuadrados estilo antiguo */
+/* Acciones: botones compactos */
 #screen-setup .setup-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 20px;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid #2d2d2d;
 }
 
 #screen-setup .setup-actions .btn {
-  aspect-ratio: 1;
-  min-height: 60px;
-  padding: 14px 16px;
+  padding: 8px 12px;
   border: 2px solid #3d3d3d;
   border-radius: 4px;
   font-size: 13px;
@@ -1692,7 +1688,7 @@ html body.fullscreen #btn-fullscreen-game {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   transition: all 0.15s ease;
 }
 
