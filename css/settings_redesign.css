@@ -1401,7 +1401,7 @@ html body.fullscreen #btn-fullscreen-game {
 }
 .update-toast { background: #17231b; border-color: #4f8065; color: #9fe0ba; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
 #screen-home.active { background: #0c0c0c; border-color: #262626; }
-.home-logo { filter: drop-shadow(0 10px 24px rgba(0,0,0,.4)); }
+.home-logo { filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
 .btn-ghost:hover { background: rgba(111,174,143,.08); }
 
 /* ============================================================

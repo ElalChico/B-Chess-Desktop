@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="B-Chess">
+  <!--
+    Versión vectorial (nítida a cualquier tamaño) del emblema de B-Chess.
+    Geometría idéntica al logo.png original (4 cuadrados de 37x37 en una
+    retícula 2x2, lienzo 256x256, emblema de 89x89 centrado):
+      superior izq. #E7EFEA   superior der. #789889
+      inferior izq. #789889   inferior der. #E2B94E
+  -->
+  <rect x="83" y="83" width="37" height="37" fill="#E7EFEA"/>
+  <rect x="135" y="83" width="37" height="37" fill="#789889"/>
+  <rect x="83" y="135" width="37" height="37" fill="#789889"/>
+  <rect x="135" y="135" width="37" height="37" fill="#E2B94E"/>
+</svg>

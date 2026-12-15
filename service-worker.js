@@ -54,6 +54,7 @@ const CORE = [
   './js/vendor/stockfish-19-lite-single.wasm',
   './assets/animations/kitten-success.png',
   './assets/img/stockfish.png',
+  './assets/img/logo.svg',
   './icono.ico',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',

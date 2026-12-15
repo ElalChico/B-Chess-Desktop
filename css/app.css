@@ -102,7 +102,7 @@ body.splash-ready #app-splash {
   width: var(--home-logo-size, 128px);
   height: var(--home-logo-size, 128px);
   object-fit: contain;
-  filter: drop-shadow(0 10px 22px rgba(0,0,0,.55));
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.5));
   opacity: 0;
   transform: scale(.9);
   animation: splash-logo-in .6s cubic-bezier(.2,.9,.3,1.15) forwards;
@@ -117,8 +117,8 @@ body.splash-ready #app-splash {
   animation: splash-name-in .5s ease-out .18s forwards;
 }
 @keyframes splash-logo-in {
-  from { opacity: 0; transform: scale(.9); filter: blur(4px) drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
-  to { opacity: 1; transform: scale(1); filter: blur(0) drop-shadow(0 10px 22px rgba(0,0,0,.55)); }
+  from { opacity: 0; transform: scale(.9); filter: blur(4px) drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+  to { opacity: 1; transform: scale(1); filter: blur(0) drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 }
 @keyframes splash-name-in {
   from { opacity: 0; transform: translateY(8px); }
@@ -2179,7 +2179,9 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 #screen-home.active.welcome-seen .home-welcome { display: none; }
 #screen-home.active.welcome-seen .home-quick-actions { display: flex !important; }
 
-/* Home screen - compacto con flexbox, menos expansión vertical */
+/* Home screen - compacto con flexbox, menos expansión vertical
+   (padding superior reducido: el bloque del hero sube y deja más aire
+   entre los botones y el logo) */
 .home-welcome {
   width: 100%;
   max-width: 600px;
@@ -2187,7 +2189,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 24px 16px;
+  padding: 8px 16px 24px;
   box-sizing: border-box;
 }
 
@@ -2202,11 +2204,12 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 }
 
 .home-logo {
-  width: 128px;
-  height: 128px;
+  width: var(--home-logo-size, 128px);
+  height: var(--home-logo-size, 128px);
   object-fit: contain;
   margin: 0 auto;
-  filter: drop-shadow(0 10px 22px rgba(0,0,0,.55));
+  /* Sombra corta: con 22-24 px de desenfoque el emblema parecía difuminado */
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,.5));
   background: transparent;
   /* Entra justo cuando el splash se funde: sensación de continuidad */
   animation: home-logo-in .5s ease-out .75s both;
@@ -2246,7 +2249,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 /* ===== Botones en el hero (arriba del título) ===== */
 .home-hero-actions {
   display: flex; flex-direction: row; gap: 10px;
-  margin: 16px auto 12px;
+  margin: 8px auto 12px;
   justify-content: center;
   flex-wrap: wrap;
 }
@@ -7484,15 +7487,17 @@ html.low-power .screen.active { animation: none; }
 /* El logo.png tiene mucho margen transparente (el emblema ocupa solo el 35%
    central), por eso el título sube con margen negativo: así queda pegado
    al emblema en vez de flotar separado debajo de un hueco enorme. */
+/* El logo.svg es vectorial (nítido a cualquier tamaño): nada de
+   image-rendering (esa técnica es para pixel-art y lo emborronaba). */
 :root { --home-logo-size: 320px; }
-.home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); image-rendering: -webkit-optimize-contrast; }
+.home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); }
 @media (max-width: 560px) {
   :root { --home-logo-size: 170px; }
   .home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); }
 }
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
   :root { --home-logo-size: 180px; }
-  .home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); image-rendering: -webkit-optimize-contrast; }
+  .home-logo, .app-splash-logo { width: var(--home-logo-size); height: var(--home-logo-size); }
 }
 #screen-home .home-hero-actions .home-act,
 #screen-home .home-hero-actions .home-act-bot,
