@@ -1041,6 +1041,19 @@
 #screen-profile.active.stats-only > #favorites-empty { display: none !important; }
 #screen-profile.active.stats-only > #profile-stats-panel { display: block !important; max-width: 1120px; margin: 0 auto; }
 
+/* Trofeos: pestaña propia (botón "Trofeos" junto a "Estadísticas").
+   La sección solo se muestra en su pestaña; en Partidas/Favoritos/Estadísticas queda oculta. */
+#profile-trophies { display: none; }
+#screen-profile.active.trophies-only > .profile-card,
+#screen-profile.active.trophies-only > .profile-tabs,
+#screen-profile.active.trophies-only > .profile-filters-wrap,
+#screen-profile.active.trophies-only > #profile-games-grid,
+#screen-profile.active.trophies-only > #profile-empty,
+#screen-profile.active.trophies-only > #profile-favorites-grid,
+#screen-profile.active.trophies-only > #favorites-empty,
+#screen-profile.active.trophies-only > #profile-stats-panel { display: none !important; }
+#screen-profile.active.trophies-only > #profile-trophies { display: block !important; max-width: 1120px; margin: 0 auto; }
+
 /* Fuerza ocultar stats-panel cuando tiene .hidden (charts en canvas no respetan display:none del padre) */
 #profile-stats-panel.hidden { display: none !important; visibility: hidden !important; }
 #profile-stats-panel.hidden canvas { display: none !important; width: 0 !important; height: 0 !important; }

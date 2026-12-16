@@ -1174,6 +1174,7 @@ var TROPHY_CATALOG = [
     var gamesBtn = document.getElementById('profile-tab-games');
     var favBtn = document.getElementById('profile-tab-favorites');
     var statsBtn = document.getElementById('profile-tab-stats');
+    var trophiesBtn = document.getElementById('profile-tab-trophies');
     var filtersEl = document.getElementById('profile-filters');
     var grid = document.getElementById('profile-games-grid');
     var empty = document.getElementById('profile-empty');
@@ -1182,9 +1183,11 @@ var TROPHY_CATALOG = [
     var statsPanel = document.getElementById('profile-stats-panel');
     var profileScreen = document.getElementById('screen-profile');
     if (profileScreen) profileScreen.classList.toggle('stats-only', which === 'stats');
+    if (profileScreen) profileScreen.classList.toggle('trophies-only', which === 'trophies');
     if (gamesBtn) gamesBtn.classList.toggle('active', which === 'games');
     if (favBtn) favBtn.classList.toggle('active', which === 'favorites');
     if (statsBtn) statsBtn.classList.toggle('active', which === 'stats');
+    if (trophiesBtn) trophiesBtn.classList.toggle('active', which === 'trophies');
     if (filtersEl) filtersEl.classList.toggle('hidden', which !== 'games');
     if (grid) grid.classList.toggle('hidden', which !== 'games');
     if (favGrid) favGrid.classList.toggle('hidden', which !== 'favorites');
@@ -1203,6 +1206,9 @@ var TROPHY_CATALOG = [
     }
     if (which === 'favorites') {
       renderFavoritesGrid();
+    }
+    if (which === 'trophies') {
+      try { renderTrophies(); } catch (e) {}
     }
     // El rail de navegación refleja la pestaña visible (Perfil vs Estadísticas)
     try { if (window.__updateRailActive) window.__updateRailActive(); } catch (e) {}
@@ -1950,9 +1956,11 @@ var TROPHY_CATALOG = [
     var tabGames = document.getElementById('profile-tab-games');
     var tabFav = document.getElementById('profile-tab-favorites');
     var tabStats = document.getElementById('profile-tab-stats');
+    var tabTrophies = document.getElementById('profile-tab-trophies');
     if (tabGames) tabGames.addEventListener('click', function () { setProfileTab('games'); });
     if (tabFav) tabFav.addEventListener('click', function () { setProfileTab('favorites'); });
     if (tabStats) tabStats.addEventListener('click', function () { setProfileTab('stats'); });
+    if (tabTrophies) tabTrophies.addEventListener('click', function () { setProfileTab('trophies'); });
 
     // Editar perfil
     var editBtn = document.getElementById('btn-edit-profile');
