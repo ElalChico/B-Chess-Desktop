@@ -1882,8 +1882,42 @@
     }
     return pgn;
   }
+  // Convierte notación española a inglesa en un PGN
+  // A=Alfil=B, C=Caballo=N, D=Dama=Q, R=Rey=K, T=Torre=R
+  // Los peones no tienen letra en inglés
+  function pgnEsToEn(pgn) {
+    if (!pgn) return pgn;
+    // Separar headers y movimientos
+    var parts = pgn.split(/\n\s*\n/);
+    if (parts.length < 2) return pgn;
+    var headers = parts.slice(0, -1).join('\n\n');
+    var moves = parts[parts.length - 1];
+    // Reemplazar letras de piezas españolas por inglesas en los movimientos
+    // Solo afecta a las letras de pieza al inicio de un movimiento o después de captura (x)
+    // No afecta a coordenadas (a-h, 1-8) ni a símbolos (=, +, #, !, ?, etc.)
+    var enMoves = moves.replace(
+      /\b([ACDRT])(?=[a-h][1-8])/g,
+      function(m) { return ({ A: 'B', C: 'N', D: 'Q', R: 'K', T: 'R' })[m]; }
+    ).replace(
+      /\bx([ACDRT])(?=[a-h][1-8])/g,
+      function(m, p1) { return 'x' + ({ A: 'B', C: 'N', D: 'Q', R: 'K', T: 'R' })[p1]; }
+    ).replace(
+      // Promociones: a8=D -> a8=Q
+      /=([ACDRT])/g,
+      function(m, p1) { return '=' + ({ A: 'B', C: 'N', D: 'Q', R: 'K', T: 'R' })[p1]; }
+    ).replace(
+      // Enroques: 0-0 y 0-0-0 se quedan igual
+      // Jaques y mates: + y # se quedan igual
+      // Comentarios y variantes {...} se quedan igual
+      // Números de jugada (1., 2., etc.) se quedan igual
+      // Peones: movimientos sin letra al inicio (e4, exd5) se quedan igual
+    );
+    return headers + '\n\n' + enMoves;
+  }
+
   // Extrae notas {…} de un PGN (copias viejas u otro software): {ply: texto}
   function parsePgnMoveNotes(pgn) {
+    pgn = pgnEsToEn(pgn);
     var out = {};
     try {
       var body = String(pgn || '').replace(/\[[^\]]*\]/g, ' ');
@@ -3864,7 +3898,6 @@
       S.aiPaused = false; S.notesOpen = false;
       noteInputPly = -1; noteInputDirty = false;
       try { refreshNotesUI(); } catch (e) {}
-      try { showReviewResultBox(currentRec); } catch (e) {}
     }
     if (currentRec && currentRec.annotation) {
       try { window.showToast('Anotación: ' + currentRec.annotation); } catch (e) {}
@@ -6190,7 +6223,7 @@
     var replay = new Chess();
     var fens = [replay.fen()];
     var ok = false;
-    try { ok = replay.load_pgn(record.pgn || ''); } catch (e) {}
+    try { ok = replay.load_pgn(pgnEsToEn(record.pgn || '')); } catch (e) {}
     if (!ok) {
       replay = new Chess();
       try { replay.load(record.finalFen || START_FEN); } catch (e) { replay.reset(); }
@@ -6225,6 +6258,7 @@
     S.autoPlaying = false;
     S.reviewingGame = true;
     S.reviewGameId = record.id || null;
+    BCHESS_PROFILE.setCurrentSavedGame(record);
     S.aiPaused = false;
     S.notesOpen = false;
     noteInputPly = -1; noteInputDirty = false;
@@ -6267,7 +6301,6 @@
     if (apRev) apRev.classList.remove('hidden'); // en revisión sí se puede analizar
     try { refreshNotesUI(); } catch (e) {}
     try { updatePlaybackUI(); } catch (e) {}
-    try { showReviewResultBox(record); } catch (e) {}
     // Mostrar acciones de revisión, ocultar en vivo
     $('#game-actions-live').classList.add('hidden');
     $('#game-actions-review').classList.remove('hidden');
