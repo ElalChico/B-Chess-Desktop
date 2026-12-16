@@ -9919,6 +9919,23 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, cw, ch);
       var live = vizRoutedEl === audio && !!audio && !audio.paused && mode === 'radio';
+      var glCanvas = $('media-viz-gl');
+      if (live && ensureButterchurn()) {
+        try {
+          if (glCanvas.width !== cw || glCanvas.height !== ch) butter.setRendererSize(cw, ch);
+          if (Date.now() > butterNextAt && butterKeys.length > 1) {
+            butterIdx = (butterIdx + 1) % butterKeys.length;
+            butter.loadPreset(window.butterchurnPresets.getPresets()[butterKeys[butterIdx]], 2.0);
+            butterNextAt = Date.now() + 25000;
+          }
+          glCanvas.classList.add('is-live');
+          canvas.style.visibility = 'hidden';
+          butter.render();
+          return;
+        } catch (e) { butter = null; butterFailed = true; }
+      }
+      if (glCanvas) glCanvas.classList.remove('is-live');
+      canvas.style.visibility = '';
       if (live) {
         if (!vizData || vizData.length !== vizAnalyser.frequencyBinCount) vizData = new Uint8Array(vizAnalyser.frequencyBinCount);
         vizAnalyser.getByteFrequencyData(vizData);
@@ -9951,6 +9968,35 @@
     }
     function stopViz() {
       if (vizRaf) { cancelAnimationFrame(vizRaf); vizRaf = 0; }
+    }
+    // Butterchurn (MIT, jberg/butterchurn + butterchurn-presets, vendorizado en
+    // js/vendor/): visualizador MilkDrop/WebGL sobre el MISMO AnalyserNode.
+    // Solo con datos reales (radio enrutada); si WebGL2 no está disponible se
+    // queda el lienzo 2D de barras. Presets en rotación con mezcla de 2 s.
+    var butter = null;
+    var butterFailed = false;
+    var butterKeys = [];
+    var butterIdx = 0;
+    var butterNextAt = 0;
+    function ensureButterchurn() {
+      if (butter) return true;
+      if (butterFailed) return false;
+      // La build UMD expone { default: fn } (interop): createVisualizer cuelga del default.
+      var BC = window.butterchurn && (window.butterchurn.default || window.butterchurn);
+      if (!BC || typeof BC.createVisualizer !== 'function' || !window.butterchurnPresets || !vizCtx || !vizAnalyser) return false;
+      try {
+        var probe = document.createElement('canvas');
+        if (!probe.getContext('webgl2')) { butterFailed = true; return false; }
+        var glCanvas = $('media-viz-gl');
+        if (!glCanvas) return false;
+        butter = BC.createVisualizer(vizCtx, glCanvas, { width: 320, height: 180, pixelRatio: 1 });
+        butter.connectAudio(vizAnalyser);
+        var presets = window.butterchurnPresets.getPresets();
+        butterKeys = Object.keys(presets || {});
+        if (butterKeys.length) butter.loadPreset(presets[butterKeys[0]], 0);
+        butterNextAt = Date.now() + 25000;
+        return true;
+      } catch (e) { butter = null; butterFailed = true; return false; }
     }
     function startRadioWatch() {
       stopRadioWatch();
