@@ -1020,7 +1020,7 @@
   var RAIL_SCREENS = {
     home: 'home', ai: 'setup', online: 'online', board: 'game',
     broadcast: 'broadcast', multimedia: 'multimedia', tournament: 'tournament',
-    profile: 'profile', history: 'history', settings: 'settings', store: 'store'
+    profile: 'profile', history: 'history', settings: 'settings', store: 'store', mensajes: 'announcements'
   };
 
   // Estado "activo" real: stats/perfil dependen de la pestaña visible; tablero requiere partida
@@ -1116,6 +1116,7 @@
       case 'multimedia': setScreen('multimedia'); if (window.BCHESS_MULTIMEDIA) window.BCHESS_MULTIMEDIA.init(); break;
       case 'board': if (S.hasBoard) setScreen('game'); break;
       case 'tournament': setScreen('tournament'); BCHESS_TOURNAMENT.init(); break;
+      case 'mensajes': setScreen('announcements'); if (window.BCHESS_ANNOUNCE) window.BCHESS_ANNOUNCE.onScreenShown(); break;
       case 'store': setScreen('store'); renderStore(); break;
       case 'profile': setScreen('profile'); BCHESS_PROFILE.refreshProfile(); break;
       case 'history': BCHESS_PROFILE.refreshHistory(); setScreen('history'); break;

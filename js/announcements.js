@@ -5,9 +5,9 @@
  * actualizador): publicar un aviso = editar ese archivo en el repo y hacer
  * push; Pages lo sirve en ~1 min y la app lo recoge al abrirse.
  *
- * La ventana de Mensajes (botón con contador en la barra superior) lista el
- * historial completo; los no leídos se marcan y se limpian al abrirla.
- * Sin red o sin archivo: silencio (cero ruido para el jugador).
+ * La pantalla de Mensajes (botón de la barra lateral, tras Torneos) lista el
+ * historial completo; los no leídos se marcan con un foquito verde en el botón
+ * y quedan leídos al abrir la pantalla. Sin red o sin archivo: silencio.
  */
 window.BCHESS_ANNOUNCE = (function () {
   'use strict';
@@ -47,8 +47,9 @@ window.BCHESS_ANNOUNCE = (function () {
     var btn = $('btn-announcements');
     var n = unreadItems().length;
     if (badge) {
-      badge.textContent = String(n);
+      badge.textContent = '';
       badge.classList.toggle('hidden', n === 0);
+      badge.setAttribute('aria-hidden', 'true');
     }
     if (btn) btn.setAttribute('aria-label', n > 0 ? 'Mensajes (' + n + ' sin leer)' : 'Mensajes');
   }
@@ -71,18 +72,11 @@ window.BCHESS_ANNOUNCE = (function () {
         '</article>';
     }).join('');
   }
-  function openWindow() {
-    var modal = $('announcements-modal');
-    if (!modal) return;
+  // Al mostrar la pantalla de Mensajes: pinta la lista y marca todo como leído.
+  function onScreenShown() {
     renderList();
-    modal.classList.add('show');
-    // Al abrir la ventana, todo queda leído.
     saveSeen(items.map(function (a) { return a.id; }));
     renderBadge();
-  }
-  function closeWindow() {
-    var modal = $('announcements-modal');
-    if (modal) modal.classList.remove('show');
   }
   function load() {
     return fetch(URL + '?t=' + Date.now(), { cache: 'no-cache' })
@@ -91,21 +85,18 @@ window.BCHESS_ANNOUNCE = (function () {
         if (!Array.isArray(list)) return;
         items = list.filter(function (a) { return a && a.id && a.title; });
         renderBadge();
+        // Si la pantalla ya está visible, repinta con los datos frescos.
+        var scr = $('screen-announcements');
+        if (scr && scr.classList.contains('active')) renderList();
       })
       .catch(function () { /* sin red o sin avisos: silencio */ });
   }
   function init() {
     if (inited) return;
     inited = true;
-    var btn = $('btn-announcements');
-    if (btn) btn.addEventListener('click', openWindow);
-    var closeBtn = $('btn-close-announcements');
-    if (closeBtn) closeBtn.addEventListener('click', closeWindow);
-    var modal = $('announcements-modal');
-    if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeWindow(); });
     load();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  return { init: init, refresh: load, open: openWindow };
+  return { init: init, refresh: load, onScreenShown: onScreenShown };
 })();

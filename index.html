@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="assets/img/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/app.css?v=20261215i">
+  <link rel="stylesheet" href="css/app.css?v=20261215j">
   <link rel="stylesheet" href="css/activity-ribbon.css?v=20261215a">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
@@ -1665,6 +1665,14 @@
             <div id="trophy-grid" class="trophy-grid" data-dev="trophy-grid"></div>
           </section>
         </section>
+        <!-- ============ MENSAJES (avisos del desarrollador) ============ -->
+        <section id="screen-announcements" class="screen" data-dev="screen-announcements">
+          <div class="announce-screen">
+            <h2 class="screen-title" data-dev="announcements-title">Mensajes</h2>
+            <p class="muted announce-screen-sub">Avisos de B-Chess: torneos, novedades y actualizaciones.</p>
+            <div id="announcements-list" class="announce-list"></div>
+          </div>
+        </section>
         <!-- ============ HISTORY ============ -->
         <section id="screen-history" class="screen" data-dev="screen-history">
           <div class="history-header">
@@ -1947,17 +1955,6 @@
           </div>
         </section>
       </main>
-    </div>
-    <!-- Mensajes / avisos del desarrollador (announcements.json en GitHub Pages) -->
-    <div id="announcements-modal" class="modal" data-dev="announcements-modal" role="dialog" aria-modal="true" aria-labelledby="announcements-title">
-      <div class="modal-content announce-content">
-        <h2 id="announcements-title">Mensajes</h2>
-        <p class="muted">Avisos de B-Chess: torneos, novedades y actualizaciones.</p>
-        <div id="announcements-list" class="announce-list"></div>
-        <div class="modal-actions">
-          <button id="btn-close-announcements" class="btn btn-primary" type="button" data-dev="btn-close-announcements">Cerrar</button>
-        </div>
-      </div>
     </div>
     <div id="toast" class="toast" data-dev="toast"></div>
     <div id="conn-anim" class="conn-anim" data-dev="conn-anim" aria-hidden="true">
@@ -2293,8 +2290,8 @@
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
   <script src="js/splash.js?v=20261215a"></script>
-  <script src="js/announcements.js?v=20261216a"></script>
-  <script src="js/app.js?v=20261215e"></script>
+  <script src="js/announcements.js?v=20261216b"></script>
+  <script src="js/app.js?v=20261215f"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──

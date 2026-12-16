@@ -5612,13 +5612,16 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
 }
 .media-viz-gl.is-live { display: block; }
 
-/* ===== Mensajes (avisos del desarrollador): botón, contador y ventana ===== */
+/* ===== Mensajes (avisos del desarrollador): foquito, pantalla y lista ===== */
 .announce-btn { position: relative; flex: 0 0 auto; }
+.announce-screen { max-width: 760px; margin: 0 auto; width: 100%; }
+.announce-screen-sub { margin-bottom: 16px; }
 .announce-badge {
-  position: absolute; top: 2px; right: 2px;
-  min-width: 17px; height: 17px; padding: 0 4px;
-  border-radius: 999px; background: #c9a227; color: #14161c;
-  font-size: 10px; font-weight: 800; line-height: 17px; text-align: center;
+  /* Foquito verde: solo indica "hay algo nuevo" (el contador va en el aria-label). */
+  position: absolute; top: 4px; right: 4px;
+  width: 10px; height: 10px; padding: 0;
+  border-radius: 50%; background: #2ea043;
+  box-shadow: 0 0 0 2px rgba(46,160,67,.35);
 }
 .announce-badge.hidden { display: none; }
 .announce-content { min-width: min(520px, 92vw); text-align: left; }
