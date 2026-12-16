@@ -5604,6 +5604,34 @@ body[data-desktop] .full-board-exit { top: 56px !important; }
   display: none;
 }
 .media-viz-gl.is-live { display: block; }
+
+/* ===== Mensajes (avisos del desarrollador): botón, contador y ventana ===== */
+.announce-btn { position: relative; flex: 0 0 auto; }
+.announce-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: #c9a227; color: #14161c;
+  font-size: 10px; font-weight: 800; line-height: 17px; text-align: center;
+}
+.announce-badge.hidden { display: none; }
+.announce-content { min-width: min(520px, 92vw); text-align: left; }
+.announce-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; max-height: 55vh; overflow-y: auto; text-align: left; }
+.announce-empty { margin: 0; }
+.announce-item {
+  position: relative; text-align: left;
+  border: 1px solid var(--line, #2c2f36); border-radius: 12px;
+  padding: 12px 14px; background: var(--panel-2, #14161c);
+}
+.announce-item.is-unread { border-color: #a8894a; background: rgba(201,162,39,.08); }
+.announce-new {
+  position: absolute; top: 10px; right: 10px;
+  font-size: 10px; font-weight: 800; letter-spacing: .04em;
+  color: #14161c; background: #c9a227; border-radius: 999px; padding: 2px 8px;
+}
+.announce-item-title { margin: 0 64px 2px 0; font-size: 15px; color: var(--text, #e6e6e6); }
+.announce-item-date { font-size: 11px; color: var(--muted, #8b949e); margin-bottom: 6px; }
+.announce-item-body { margin: 0; font-size: 13px; line-height: 1.55; white-space: pre-line; color: var(--text, #e6e6e6); }
+.announce-item-link { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; color: #c9a86a; }
 .media-eq { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; gap: 4px; justify-content: center; align-items: flex-end; height: 26px; }
 .media-eq i { width: 5px; height: 6px; border-radius: 3px; background: #7fb08c; opacity: .35; }
 .media-cover.is-sounding .media-eq i { opacity: 1; animation: media-eq-bounce .9s ease-in-out infinite; }
@@ -7624,8 +7652,6 @@ body.feat-off-transmitir #btn-setup-broadcast,
 body.feat-off-transmitir #btn-online-broadcast,
 body.feat-off-transmitir #screen-broadcast,
 body.feat-off-transmitir [data-feature-link="transmitir"] { display: none !important; }
-body.feat-off-chat #game-chat-widget,
-body.feat-off-chat [data-feature-link="chat"] { display: none !important; }
 
 /* ===== Ajustes: lista de complementos de Full y versión instalada ===== */
 .engine-complements-list {

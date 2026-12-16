@@ -54,6 +54,10 @@
         <label class="media-mini-vol-label" for="media-mini-volume"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><input id="media-mini-volume" class="range media-mini-volume" type="range" min="0" max="100" value="80" aria-label="Volumen de la música"></label>
         <button id="btn-media-mini-close" class="media-mini-btn media-mini-close" type="button" title="Cerrar (detener)" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
+      <button id="btn-announcements" class="icon-btn announce-btn" type="button" data-dev="btn-announcements" title="Mensajes" aria-label="Mensajes">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        <span id="announce-badge" class="announce-badge hidden">0</span>
+      </button>
       <button id="btn-top-profile" class="top-profile" data-dev="btn-top-profile" title="Mi perfil" aria-label="Mi perfil">
         <span class="top-avatar" id="top-avatar" data-dev="top-avatar">J</span>
         <span class="top-profile-handle" id="top-profile-handle" data-dev="top-profile-handle">Jugador</span>
@@ -1025,7 +1029,6 @@
                     <label class="addon-row"><input type="checkbox" data-feature-check="tienda" checked> <span><strong>Tienda B-Chess</strong> — skins y extensiones oficiales</span></label>
                     <label class="addon-row"><input type="checkbox" data-feature-check="multimedia" checked> <span><strong>Multimedia</strong> — radio y playlist de música</span></label>
                     <label class="addon-row"><input type="checkbox" data-feature-check="transmitir" checked> <span><strong>Transmitir partida</strong> — emitir y seguir partidas en vivo</span></label>
-                    <label class="addon-row"><input type="checkbox" data-feature-check="chat" checked> <span><strong>Chat de partida</strong> — hablar durante la partida en pantalla completa</span></label>
                   </div>
                   <p id="engine-version-summary" class="engine-version-summary" role="status"></p>
                 </div>
@@ -1943,23 +1946,17 @@
           </div>
         </section>
       </main>
-    </div>    <!-- Chat flotante (solo pantalla completa + tablero completo) -->
-    <div id="game-chat-widget" class="game-chat-widget" data-dev="game-chat-widget">
-      <div id="game-chat-panel" class="game-chat-panel hidden" data-dev="game-chat-panel">
-        <div id="game-chat-header" class="game-chat-header" title="Arrastra para mover">
-          <span class="game-chat-title">Chat</span>
-          <button id="btn-close-game-chat" class="icon-small" type="button" aria-label="Cerrar chat">×</button>
+    </div>
+    <!-- Mensajes / avisos del desarrollador (announcements.json en GitHub Pages) -->
+    <div id="announcements-modal" class="modal" data-dev="announcements-modal" role="dialog" aria-modal="true" aria-labelledby="announcements-title">
+      <div class="modal-content announce-content">
+        <h2 id="announcements-title">Mensajes</h2>
+        <p class="muted">Avisos de B-Chess: torneos, novedades y actualizaciones.</p>
+        <div id="announcements-list" class="announce-list"></div>
+        <div class="modal-actions">
+          <button id="btn-close-announcements" class="btn btn-primary" type="button" data-dev="btn-close-announcements">Cerrar</button>
         </div>
-        <div id="game-chat-messages" class="game-chat-messages" aria-live="polite"></div>
-        <form id="game-chat-form" class="game-chat-form">
-          <input id="game-chat-input" class="text-input" type="text" maxlength="300" placeholder="Escribe un mensaje…" autocomplete="off" spellcheck="false">
-          <button id="btn-send-game-chat" class="btn btn-primary btn-small" type="submit">Enviar</button>
-        </form>
       </div>
-      <button id="btn-open-game-chat" class="game-chat-fab" type="button" data-dev="btn-open-game-chat" aria-label="Abrir chat">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        <span id="game-chat-unread" class="game-chat-unread hidden">0</span>
-      </button>
     </div>
     <div id="toast" class="toast" data-dev="toast"></div>
     <div id="conn-anim" class="conn-anim" data-dev="conn-anim" aria-hidden="true">
@@ -2295,7 +2292,8 @@
   <script src="js/broadcast.js?v=20261206a"></script>
   <script src="js/broadcast-ui.js?v=20261207e"></script>
   <script src="js/splash.js?v=20261215a"></script>
-  <script src="js/app.js?v=20261215c"></script>
+  <script src="js/announcements.js?v=20261216a"></script>
+  <script src="js/app.js?v=20261215d"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──

@@ -4633,10 +4633,6 @@
         try { handleProfileMessage(msg); } catch (e) { console.warn('[net] error procesando PROFILE', e); }
         break;
 
-      case 'CHAT':
-        try { if (window.BCHESS_GAME_CHAT) window.BCHESS_GAME_CHAT.receive(msg.from || S.remoteName || 'Rival', msg.text || ''); } catch (e) {}
-        break;
-
       case 'CLOCK':
         // El invitado sincroniza los relojes desde el anfitrión (autoridad).
         // Entre paquetes cuenta en local (ver tickClock); al recibir CLOCK:
@@ -5125,8 +5121,7 @@
   var BUILTIN_FEATURES = [
     { id: 'tienda', name: 'Tienda B-Chess', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'store', description: 'Catálogo oficial de skins y extensiones dentro de la app. Si la desinstalas, reinstálala desde Ajustes › Devs.' },
     { id: 'multimedia', name: 'Multimedia', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'multimedia', description: 'Radio en vivo y playlist de música con minirreproductor.' },
-    { id: 'transmitir', name: 'Transmitir partida', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'broadcast', description: 'Emite tu partida en vivo y sigue transmisiones de otros.' },
-    { id: 'chat', name: 'Chat de partida', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: null, description: 'Chat durante la partida en pantalla completa + tablero completo. Elígelo tú.' }
+    { id: 'transmitir', name: 'Transmitir partida', type: 'feature', version: '1.0.0', author: 'B-Chess', screen: 'broadcast', description: 'Emite tu partida en vivo y sigue transmisiones de otros.' }
   ];
   function builtinFeatureState() {
     try { var o = JSON.parse(localStorage.getItem(BUILTIN_FEATURES_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }
@@ -5181,13 +5176,9 @@
       if (sscr) sscr.classList.remove('active');
       try { if (S.currentScreen === 'store') setScreen('home'); } catch (e) {}
     }
-    if (id === 'chat') {
-      var widget = document.getElementById('game-chat-widget');
-      if (widget) { widget.classList.add('hidden'); widget.innerHTML = ''; }
-    }
   }
   function applyBuiltinFeatures() {
-    ['tienda', 'multimedia', 'transmitir', 'chat'].forEach(function (id) {
+    ['tienda', 'multimedia', 'transmitir'].forEach(function (id) {
       document.body.classList.toggle('feat-off-' + id, !featureEnabled(id));
     });
     var box = $('#store-reinstall-box');
@@ -11203,161 +11194,6 @@
     return { init: init, stopRadio: stopRadio, stopYouTube: stopMix, stopMix: stopMix, stopAll: stopAll, refreshMini: refreshMini, togglePlay: togglePlay, isSounding: isSounding, stepStation: stepStation, resetMiniPosition: resetMiniPosition };
   })();
 
-  // ── Chat flotante de partida (solo en pantalla completa + tablero completo) ──
-  window.BCHESS_GAME_CHAT = (function () {
-    var messages = []; // [{from, text, mine}]
-    var unread = 0;
-    var open = false;
-    var inited = false;
-
-    function $(id) { return document.getElementById(id); }
-    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function inFullBoard() { return document.body.classList.contains('fullscreen') && document.body.classList.contains('full-board'); }
-
-    function render() {
-      var box = $('game-chat-messages');
-      if (!box) return;
-      box.innerHTML = messages.map(function (m) {
-        return '<div class="game-chat-msg' + (m.mine ? ' mine' : '') + '">' +
-          '<span class="game-chat-from">' + esc(m.from) + '</span>' +
-          '<span class="game-chat-text">' + esc(m.text) + '</span></div>';
-      }).join('');
-      box.scrollTop = box.scrollHeight;
-    }
-    function renderUnread() {
-      var badge = $('game-chat-unread');
-      var fab = $('btn-open-game-chat');
-      var widget = $('game-chat-widget');
-      if (badge) {
-        badge.textContent = String(unread);
-        badge.classList.toggle('hidden', unread === 0 || open);
-      }
-      // El flotante se muestra SIEMPRE en tablero completo: si solo apareciera
-      // con mensajes nuevos, nunca se podría abrir el chat para escribir el
-      // primero (en vs IA no llega ninguno y quedaba inalcanzable).
-      var show = inFullBoard();
-      if (widget) widget.classList.toggle('chat-visible', show);
-      if (fab) fab.classList.toggle('chat-pulse', unread > 0 && !open);
-    }
-
-    function setOpen(v) {
-      open = !!v;
-      var panel = $('game-chat-panel');
-      if (panel) panel.classList.toggle('hidden', !open);
-      if (open) {
-        unread = 0;
-        render();
-        var inp = $('game-chat-input');
-        if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);
-      }
-      renderUnread();
-    }
-
-    function receive(from, text) {
-      text = String(text || '').trim();
-      if (!text) return;
-      messages.push({ from: from || 'Rival', text: text.slice(0, 300), mine: false });
-      if (messages.length > 200) messages.shift();
-      if (!open) unread++;
-      if (open) render();
-      renderUnread();
-    }
-
-    function send(text) {
-      text = String(text || '').trim();
-      if (!text) return false;
-      if (S.mode !== 'online' || !window.BCHESS_NET) {
-        messages.push({ from: S.settings.name || 'Tú', text: text.slice(0, 300), mine: true });
-        render();
-        return true;
-      }
-      try {
-        BCHESS_NET.sendLine(JSON.stringify({ v: 2, type: 'CHAT', from: S.settings.name || 'Jugador', text: text.slice(0, 300) }));
-      } catch (e) { return false; }
-      messages.push({ from: S.settings.name || 'Tú', text: text.slice(0, 300), mine: true });
-      render();
-      return true;
-    }
-
-    function initDrag() {
-      var widget = $('game-chat-widget');
-      var header = $('game-chat-header');
-      var fab = $('btn-open-game-chat');
-      if (!widget || !header) return;
-      var drag = null;
-      header.addEventListener('pointerdown', function (e) {
-        if (e.target.closest('button')) return;
-        var r = widget.getBoundingClientRect();
-        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-        widget.style.left = r.left + 'px';
-        widget.style.top = r.top + 'px';
-        widget.style.right = 'auto';
-        widget.style.bottom = 'auto';
-        widget.style.transform = 'none';
-        try { header.setPointerCapture(e.pointerId); } catch (err) {}
-        e.preventDefault();
-      });
-      header.addEventListener('pointermove', function (e) {
-        if (!drag) return;
-        var x = Math.max(4, Math.min(window.innerWidth - 60, e.clientX - drag.dx));
-        var y = Math.max(4, Math.min(window.innerHeight - 60, e.clientY - drag.dy));
-        widget.style.left = x + 'px';
-        widget.style.top = y + 'px';
-      });
-      function endDrag() { drag = null; }
-      header.addEventListener('pointerup', endDrag);
-      header.addEventListener('pointercancel', endDrag);
-      // Arrastrar desde el botón flotante también mueve el widget (sin abrir al arrastrar)
-      if (fab) {
-        var fStart = null;
-        fab.addEventListener('pointerdown', function (e) {
-          var r = widget.getBoundingClientRect();
-          fStart = { x: e.clientX, y: e.clientY, left: r.left, top: r.top, moved: false };
-        });
-        fab.addEventListener('pointermove', function (e) {
-          if (!fStart) return;
-          var dx = e.clientX - fStart.x, dy = e.clientY - fStart.y;
-          if (Math.abs(dx) + Math.abs(dy) > 6) {
-            fStart.moved = true;
-            widget.style.left = Math.max(4, Math.min(window.innerWidth - 60, fStart.left + dx)) + 'px';
-            widget.style.top = Math.max(4, Math.min(window.innerHeight - 60, fStart.top + dy)) + 'px';
-            widget.style.right = 'auto'; widget.style.bottom = 'auto'; widget.style.transform = 'none';
-          }
-        });
-        fab.addEventListener('pointerup', function (e) {
-          var wasDrag = fStart && fStart.moved;
-          fStart = null;
-          if (wasDrag) { e.preventDefault(); e.stopPropagation(); }
-        }, true);
-      }
-    }
-
-    function init() {
-      if (inited) return;
-      inited = true;
-      var widget = $('game-chat-widget');
-      if (!widget) return;
-      var fab = $('btn-open-game-chat');
-      if (fab) fab.addEventListener('click', function () { setOpen(!open); });
-      var closeBtn = $('btn-close-game-chat');
-      if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
-      var form = $('game-chat-form');
-      var inp = $('game-chat-input');
-      if (form && inp) form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (send(inp.value)) inp.value = '';
-      });
-      initDrag();
-      // Al entrar/salir del modo tablero completo, reevaluar visibilidad
-      var observer = new MutationObserver(function () { renderUnread(); });
-      observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-      renderUnread();
-    }
-
-    return { init: init, receive: receive, send: send, setOpen: setOpen, refresh: renderUnread };
-  })();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { window.BCHESS_GAME_CHAT.init(); });
-  else window.BCHESS_GAME_CHAT.init();
   // ── Torneo ──
   window.BCHESS_TOURNAMENT = (function () {
     var self = this;

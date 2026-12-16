@@ -5,7 +5,7 @@
  * Auto-update de verdad: al instalar un SW nuevo, toma el control al instante.
  * Al publicar una nueva versión en GitHub Pages, basta con recargar para recibirla.
  */
-const VERSION = 'b-chess-desktop-v2.5.9-2026-12-15-g';
+const VERSION = 'b-chess-desktop-v2.5.9-2026-12-15-h';
 const CORE = [
   './',
   './index.html',
@@ -35,6 +35,8 @@ const CORE = [
   './js/activity-ribbon.js',
   './js/vendor/butterchurn.min.js',
   './js/vendor/butterchurnPresets.min.js',
+  './js/announcements.js',
+  './announcements.json',
   './js/stats.js',
   './js/firebase-config.js',
   './js/lichess.js',
