@@ -9859,9 +9859,17 @@
     var radioWatchTimer = null;
     var lastAudioTime = 0;
     var stallCount = 0;
-    var audioContext = null;
-    var analyserNode = null;
-    var gradientTimer = null;
+    // Visualizador REAL (Web Audio API): AnalyserNode sobre el <audio> de radio.
+    // El contexto y la fuente se crean UNA sola vez (dentro del gesto de play).
+    // Emisoras sin CORS: se marcan en vizBadUrls y suenan directas (sin viz),
+    // sin romper la reproducción. En modo Playlist no hay datos: línea en reposo.
+    var vizCtx = null;
+    var vizAnalyser = null;
+    var vizSource = null;
+    var vizRoutedEl = null;
+    var vizBadUrls = {};
+    var vizRaf = 0;
+    var vizData = null;
     function setSoundDetected(v) {
       soundDetected = !!v;
       var card = $('media-player-card');
@@ -9873,63 +9881,76 @@
       });
       // Indicador verde del rail (Multimedia)
       try { if (typeof updateRailActive === 'function') updateRailActive(); } catch (e) {}
-      // Iniciar/parar análisis de frecuencia si se detectó sonido
-      if (soundDetected) {
-        try { startAudioAnalysis(); } catch (e) {}
-      } else {
-        try { stopAudioAnalysis(); } catch (e) {}
+    }
+    function ensureVizGraph(el) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC || !el) return false;
+        if (!vizCtx) {
+          vizCtx = new AC();
+          vizAnalyser = vizCtx.createAnalyser();
+          vizAnalyser.fftSize = 256;
+          vizAnalyser.smoothingTimeConstant = 0.82;
+          vizAnalyser.connect(vizCtx.destination);
+        }
+        if (vizCtx.state === 'suspended') vizCtx.resume();
+        if (vizRoutedEl !== el) {
+          if (vizSource) { try { vizSource.disconnect(); } catch (e) {} vizSource = null; }
+          vizSource = vizCtx.createMediaElementSource(el);
+          vizSource.connect(vizAnalyser);
+          vizRoutedEl = el;
+        }
+        return true;
+      } catch (e) { return false; }
+    }
+    function drawVizFrame() {
+      vizRaf = requestAnimationFrame(drawVizFrame);
+      var canvas = $('media-viz-canvas');
+      if (!canvas || !vizAnalyser) return;
+      var cw = canvas.clientWidth, ch = canvas.clientHeight;
+      if (!cw || !ch) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
       }
-    }
-    function startAudioAnalysis() {
-      try {
-        if (window.AudioContext || window.webkitAudioContext) {
-          audioContext = new (window.AudioContext || window.webkitAudioContext)();
-          // Crear un nodo analizador para obtener datos de frecuencia
-          analyserNode = audioContext.createAnalyser();
-          analyserNode.fftSize = 64;
-          // Intentar conectar el elemento de audio si existe
-          var audio = document.querySelector('audio');
-          if (audio && !audioContext.suspended) {
-            audioContext.resume();
-            var source = audioContext.createMediaElementSource(audio);
-            source.connect(analyserNode);
-            analyserNode.connect(audioContext.destination);
-            // Iniciar timer de actualización visual
-            if (gradientTimer) clearInterval(gradientTimer);
-            gradientTimer = setInterval(updateVisualGradient, 50);
-          }
+      var g = canvas.getContext('2d');
+      if (!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, cw, ch);
+      var live = vizRoutedEl === audio && !!audio && !audio.paused && mode === 'radio';
+      if (live) {
+        if (!vizData || vizData.length !== vizAnalyser.frequencyBinCount) vizData = new Uint8Array(vizAnalyser.frequencyBinCount);
+        vizAnalyser.getByteFrequencyData(vizData);
+      }
+      var bars = 36;
+      var gap = 2;
+      var bw = Math.max(1, (cw - gap * (bars + 1)) / bars);
+      var grad = g.createLinearGradient(0, ch, 0, 0);
+      grad.addColorStop(0, 'rgba(201,162,39,.30)');
+      grad.addColorStop(1, '#c9a86a');
+      g.fillStyle = grad;
+      for (var i = 0; i < bars; i++) {
+        var v = 0;
+        if (live && vizData) {
+          var idx = Math.min(vizData.length - 1, Math.floor(Math.pow(i / bars, 1.6) * vizData.length * 0.72));
+          v = vizData[idx] / 255;
         }
-      } catch (e) {}
+        var h = live ? Math.max(2, v * (ch - 4)) : 3;
+        g.globalAlpha = live ? (0.45 + 0.55 * v) : 0.30;
+        var x = gap + i * (bw + gap);
+        g.beginPath();
+        if (g.roundRect) g.roundRect(x, ch - h, bw, h, Math.min(3, bw / 2));
+        else g.rect(x, ch - h, bw, h);
+        g.fill();
+      }
+      g.globalAlpha = 1;
     }
-    function stopAudioAnalysis() {
-      try {
-        if (gradientTimer) { clearInterval(gradientTimer); gradientTimer = null; }
-        if (analyserNode) { analyserNode.disconnect(); analyserNode = null; }
-        if (audioContext) { audioContext.suspend(); audioContext = null; }
-      } catch (e) {}
+    function startViz() {
+      if (!vizRaf) vizRaf = requestAnimationFrame(drawVizFrame);
     }
-    function updateVisualGradient() {
-      try {
-        if (!analyserNode || !audioContext) return;
-        var dataArray = new Uint8Array(analyserNode.frequencyBinCount);
-        analyserNode.getByteFrequencyData(dataArray);
-        var average = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-        var intensity = Math.min(1, average / 255);
-        // Aplicar gradiento basado en la intensidad del sonido
-        var cover = $('media-cover');
-        if (cover) {
-          cover.style.background = `linear-gradient(135deg, rgba(0, 202, 2, ${0.1 + intensity * 0.4}) 0%, transparent 50%)`;
-        }
-        // Mover indicadores EQ basados en datos
-        var eqBars = document.querySelectorAll('.media-eq i');
-        if (eqBars) {
-          eqBars.forEach(function (el, i) {
-            var height = dataArray[i] || 0;
-            el.style.height = Math.max(0, height - 4) + 'px';
-            el.style.opacity = 0.3 + (intensity * 0.7);
-          });
-        }
-      } catch (e) {}
+    function stopViz() {
+      if (vizRaf) { cancelAnimationFrame(vizRaf); vizRaf = 0; }
     }
     function startRadioWatch() {
       stopRadioWatch();
@@ -9984,13 +10005,19 @@
     var mixLockedIndex = -1;
     var mixIndexLockUntil = 0;
 
-    function playStation(st) {
-      if (!audio) audio = new Audio();
+    function playStation(st, forceDirect) {
       mode = 'radio';
       miniDismissed = false;
       clearCoverThumb();
       stopMix(false);
-      if (currentStation && currentStation.url === st.url && !audio.paused) { stopRadio(); return; }
+      if (!forceDirect && currentStation && currentStation.url === st.url && audio && !audio.paused) { stopRadio(); return; }
+      if (audio) { try { audio.pause(); } catch (e) {} }
+      // Elemento nuevo por emisora: permite intentar la ruta con CORS (para el
+      // visualizador real) sin romper las emisoras que no lo admiten.
+      var routed = !forceDirect && !vizBadUrls[st.url];
+      audio = new Audio();
+      if (routed) { try { audio.crossOrigin = 'anonymous'; } catch (e) {} }
+      var canplayed = false;
       currentStation = st;
       audio.src = st.url;
       audio.preload = 'metadata'; // mejor buffering en tablet/mobile
@@ -10006,7 +10033,7 @@
       markStation(st.url);
       audio.onloadstart = function () { mixLog('debug', 'radio loadstart ' + st.name + ' ' + audioState(st.name)); };
       audio.onloadedmetadata = function () { mixLog('debug', 'radio loadedmetadata ' + st.name + ' ' + audioState(st.name)); };
-      audio.oncanplay = function () { mixLog('info', 'radio canplay ' + st.name + ' ' + audioState(st.name)); };
+      audio.oncanplay = function () { canplayed = true; mixLog('info', 'radio canplay ' + st.name + ' ' + audioState(st.name)); };
       audio.oncanplaythrough = function () { mixLog('info', 'radio canplaythrough ' + st.name + ' ' + audioState(st.name)); };
       audio.onplay = function () { mixLog('info', 'radio play ' + st.name + ' ' + audioState(st.name)); };
       audio.onplaying = function () { radioFailStreak = 0; mixLog('info', 'radio playing ' + st.name + ' ' + audioState(st.name)); setStatus('Sonando ahora: ' + st.name); setPlayingUI(true); startRadioWatch(); };
@@ -10019,6 +10046,13 @@
       audio.onended = function () { mixLog('info', 'radio ended ' + st.name + ' ' + audioState(st.name)); };
       audio.onabort = function () { mixLog('warn', 'radio abort ' + st.name + ' ' + audioState(st.name)); };
       audio.onerror = function () {
+        if (routed && !canplayed) {
+          // Sin CORS no carga enrutada: se reintenta directa (sin visualizador).
+          vizBadUrls[st.url] = true;
+          mixLog('warn', 'radio sin CORS, reintento directo: ' + st.name);
+          playStation(st, true);
+          return;
+        }
         mixLog('error', 'radio error ' + st.name + ' ' + audioState(st.name) + ' url=' + st.url);
         radioFailStreak++;
         setSoundDetected(false);
@@ -10039,6 +10073,7 @@
         }
       };
       mixLog('info', 'radio load ' + st.name + ' url=' + st.url + ' preload=' + audio.preload);
+      if (routed) { try { if (ensureVizGraph(audio)) startViz(); } catch (e) {} }
       var p = audio.play();
       if (p && p.catch) p.catch(function (err) {
         mixLog('error', 'radio play() rejected ' + st.name + ' name=' + (err && err.name || 'Error') + ' message=' + (err && err.message || err || '') + ' ' + audioState(st.name));
@@ -10317,7 +10352,7 @@
                 width: '640',
                 height: '360',
                 playerVars: {
-                  autoplay: 1,
+                  autoplay: 0,
                   controls: 1,
                   playsinline: 1,
                   rel: 0,
@@ -10376,6 +10411,14 @@
       var state = e.data;
       mixLog('debug', 'YT state: ' + state);
       if (state === 1) {
+        if (!mixPlaying) {
+          // Cargada sin reproducir (pestaña Playlist): nadie ha dado a play
+          // todavía — se deja en pausa aunque YouTube arranque solo.
+          try { if (e.target && typeof e.target.pauseVideo === 'function') e.target.pauseVideo(); } catch (errP) {}
+          setSoundDetected(false);
+          setPlayingUI(false);
+          return;
+        }
         // La calidad se reinicia por pista: volver a forzar la mínima (menos CPU/ancho).
         try { if (e.target && typeof e.target.setPlaybackQuality === 'function') e.target.setPlaybackQuality('small'); } catch (errQ) {}
         stopMixWatchdog();
@@ -10386,7 +10429,7 @@
         refreshMixData();
       } else if (state === 3) {
         setSoundDetected(false);
-        setPlayingUI(true);
+        setPlayingUI(!!mixPlaying);
       } else if (state === 0 || state === 2) {
         setSoundDetected(false);
         setPlayingUI(false);
@@ -10571,6 +10614,7 @@
       miniDismissed = true;
       stopRadio(false);
       stopMix(false);
+      try { stopViz(); } catch (e) {}
       setPlayingUI(false);
       setNowPlaying('Nada sonando', 'Elige una emisora o tu playlist', 'Pulsa «Escuchar» y la música empieza aquí.', 'B');
       refreshMini();
@@ -10685,71 +10729,18 @@
       }
     }
 
-    // Vista del reproductor: 'cover' (miniatura del tema) o 'bars' (barras de sonido)
-    var MEDIA_VIEW_KEY = 'bchess-v2-media-view';
-    var MEDIA_WAVE_KEY = 'bchess-v2-media-wave';
-    var MEDIA_THEME_KEY = 'bchess-v2-media-theme';
-    var mediaView = 'cover';
-    var mediaWave = 'bars';
-    var mediaTheme = 'forest';
-    try {
-      var savedView = localStorage.getItem(MEDIA_VIEW_KEY);
-      if (savedView === 'bars' || savedView === 'cover') mediaView = savedView;
-      var savedWave = localStorage.getItem(MEDIA_WAVE_KEY);
-      if (['bars', 'wave', 'pulse', 'mirror'].indexOf(savedWave) !== -1) mediaWave = savedWave;
-      var savedTheme = localStorage.getItem(MEDIA_THEME_KEY);
-      if (['forest', 'midnight', 'sepia', 'coal'].indexOf(savedTheme) !== -1) mediaTheme = savedTheme;
-    } catch (e) {}
-    function applyMediaFx() {
-      var card = $('media-player-card');
-      var cover = $('media-cover');
-      var initial = $('media-cover-initial');
-      if (card) { card.setAttribute('data-wave', mediaWave); card.setAttribute('data-theme', mediaTheme); }
-      if (cover) cover.setAttribute('data-wave', mediaWave);
-      if (initial) {
-        var themeChars = { forest: 'R', midnight: 'B', sepia: 'N', coal: 'K' };
-        initial.textContent = themeChars[mediaTheme] || 'B';
-      }
-      var wSel = $('media-wave-type'); if (wSel) wSel.value = mediaWave;
-      var tSel = $('media-theme-type'); if (tSel) tSel.value = mediaTheme;
-    }
-    function setMediaWave(v) {
-      mediaWave = ['bars', 'wave', 'pulse', 'mirror'].indexOf(v) !== -1 ? v : 'bars';
-      try { localStorage.setItem(MEDIA_WAVE_KEY, mediaWave); } catch (e) {}
-      applyMediaFx();
-    }
-    function setMediaTheme(v) {
-      mediaTheme = ['forest', 'midnight', 'sepia', 'coal'].indexOf(v) !== -1 ? v : 'forest';
-      try { localStorage.setItem(MEDIA_THEME_KEY, mediaTheme); } catch (e) {}
-      applyMediaFx();
-    }
-    function applyMediaView() {
-      var card = $('media-player-card');
-      if (card) {
-        card.classList.toggle('view-cover', mediaView === 'cover');
-        card.classList.toggle('view-bars', mediaView === 'bars');
-      }
-      Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
-        var on = b.getAttribute('data-media-view') === mediaView;
-        b.classList.toggle('selected', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      updateCoverVisibility();
-      updateProgressVisibility();
-    }
     function updateCoverVisibility() {
       var img = $('media-cover-img');
       if (!img) return;
       // Miniatura rota (404): la carátula vuelve a la inicial en vez de romperse.
       if (img.getAttribute('src') && img.complete && img.naturalWidth === 0) { img.classList.add('hidden'); return; }
-      var show = mediaView === 'cover' && !!img.getAttribute('src');
-      img.classList.toggle('hidden', !show);
+      img.classList.toggle('hidden', !img.getAttribute('src'));
     }
     function updateProgressVisibility() {
       var panel = $('media-progress-panel');
       if (panel) panel.classList.toggle('hidden', !(mode === 'mix' && mixPlaying));
       var wrap = $('media-cover-progress-wrap');
-      if (wrap) wrap.classList.toggle('hidden', !(mediaView === 'cover' && mode === 'mix' && mixPlaying));
+      if (wrap) wrap.classList.toggle('hidden', !(mode === 'mix' && mixPlaying));
     }
     function formatMediaTime(seconds) {
       var s = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -10864,11 +10855,6 @@
       });
       seek.addEventListener('pointercancel', function () { mixSeeking = false; });
       seek.addEventListener('touchcancel', function () { mixSeeking = false; });
-    }
-    function setMediaView(v) {
-      mediaView = v === 'bars' ? 'bars' : 'cover';
-      try { localStorage.setItem(MEDIA_VIEW_KEY, mediaView); } catch (e) {}
-      applyMediaView();
     }
     function clearCoverThumb() {
       var img = $('media-cover-img');
@@ -11094,15 +11080,8 @@
         }
         else stepStation(1);
       });
-      Array.prototype.forEach.call(document.querySelectorAll('.media-view-btn'), function (b) {
-        b.addEventListener('click', function () { setMediaView(b.getAttribute('data-media-view')); });
-      });
-      applyMediaView();
-      applyMediaFx();
-      var waveSel = $('media-wave-type');
-      if (waveSel) waveSel.addEventListener('change', function () { setMediaWave(waveSel.value); });
-      var themeSel = $('media-theme-type');
-      if (themeSel) themeSel.addEventListener('change', function () { setMediaTheme(themeSel.value); });
+      updateCoverVisibility();
+      updateProgressVisibility();
       var vol = $('media-volume');
       if (vol) vol.addEventListener('input', function () { setVolume(vol.value); });
       var miniVol = $('media-mini-volume');
@@ -11150,7 +11129,12 @@
           if (radioPane) radioPane.classList.toggle('hidden', which !== 'radio');
           if (mixPane) mixPane.classList.toggle('hidden', which !== 'mix');
           if (which === 'radio') { stopMix(false); setPlayingUI(!!(audio && currentStation && !audio.paused)); }
-          else { stopRadio(false); setPlayingUI(mixPlaying); loadMixList(); }
+          else {
+            stopRadio(false);
+            setPlayingUI(mixPlaying);
+            loadMixList();
+            if (!mixPlaying) setNowPlaying('Playlist', 'Pulsa ▶ para escucharla', 'O toca una pista de la lista', 'P');
+          }
         });
       });
       initMixProgress();

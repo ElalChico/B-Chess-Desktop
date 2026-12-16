@@ -1720,7 +1720,7 @@
                       <div class="media-cover-progress-time" id="media-cover-progress-time">0:00 / 0:00</div>
                     </div>
                     <span class="media-cover-initial" id="media-cover-initial">B</span>
-                    <span class="media-eq" id="media-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <canvas id="media-viz-canvas" class="media-viz-canvas" aria-hidden="true"></canvas>
                   </div>
                   <div class="media-player-info">
                     <div class="media-now-eyebrow" id="media-now-eyebrow">Nada sonando</div>
@@ -1740,26 +1740,6 @@
                     <button id="btn-media-next" class="media-skip-btn" type="button" data-dev="btn-media-next" title="Pista / emisora siguiente" aria-label="Siguiente"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
                     <button id="btn-media-reset-pos" class="btn btn-ghost btn-small" type="button" data-dev="btn-media-reset-pos">Restablecer posición del reproductor</button>
                     <label class="media-volume-label" for="media-volume">Volumen de la música <input id="media-volume" class="range media-volume" type="range" min="0" max="100" value="80"></label>
-                    <div class="media-view-toggle" role="group" aria-label="Vista del reproductor">
-                      <button id="btn-media-view-cover" class="media-view-btn" type="button" data-media-view="cover">Portada</button>
-                      <button id="btn-media-view-bars" class="media-view-btn" type="button" data-media-view="bars">Barras</button>
-                    </div>
-                    <label class="media-fx-label" for="media-wave-type">Onda
-                      <select id="media-wave-type" class="media-view-select" data-dev="media-wave-type">
-                        <option value="bars">Barras</option>
-                        <option value="wave">Ola</option>
-                        <option value="pulse">Pulso</option>
-                        <option value="mirror">Espejo</option>
-                      </select>
-                    </label>
-                    <label class="media-fx-label" for="media-theme-type">Tema
-                      <select id="media-theme-type" class="media-view-select" data-dev="media-theme-type">
-                        <option value="forest">Bosque</option>
-                        <option value="midnight">Medianoche</option>
-                        <option value="sepia">Sepia</option>
-                        <option value="coal">Carbón</option>
-                      </select>
-                    </label>
                   </div>
                   <section id="media-diagnostic-panel" class="media-diagnostic-panel hidden" data-dev="media-diagnostic-panel" aria-label="Diagnóstico multimedia">
                     <div class="media-diagnostic-head">
