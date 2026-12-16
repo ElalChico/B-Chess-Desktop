@@ -1921,3 +1921,48 @@ html body.fullscreen #btn-fullscreen-game {
   cursor: pointer;
 }
 .calibration-toast-close:hover { filter: brightness(1.15); }
+
+/* ===== Botones seleccionados (segmentados): amarillo apagado unificado =====
+   El verde brillante (#00ca02) se queda fuera: seleccionado = ámbar apagado
+   en todas las pantallas (Setup ya iba dorado; Ajustes iba verde chillón). */
+.seg button.selected {
+  background: linear-gradient(180deg, rgba(201,162,39,.22), rgba(201,162,39,.11)) !important;
+  border-color: #a8894a !important;
+  color: #e9d69c !important;
+  box-shadow: inset 0 1px 0 rgba(233,214,156,.16) !important;
+}
+
+/* Iconos de las tarjetas de Conexión: ámbar apagado en vez de verde brillante. */
+#screen-online .online-tile svg { color: #c9a86a; }
+
+/* ===== Dificultad (Setup): control destacado en ámbar ===== */
+#screen-setup .setup-card[data-dev="setup-difficulty"] {
+  border-color: #8a7a52;
+  box-shadow: 0 0 0 1px rgba(201,162,39,.18), 0 6px 18px rgba(0,0,0,.35) !important;
+}
+#screen-setup #difficulty-value {
+  background: rgba(201,162,39,.18);
+  border: 1px solid #a8894a;
+  color: #e9d69c;
+  border-radius: 999px;
+  padding: 1px 9px;
+  margin-left: 6px;
+  font-weight: 800;
+}
+#screen-setup #difficulty {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c9a227 var(--diff-fill, 44%), #2e2c22 var(--diff-fill, 44%));
+}
+#screen-setup #difficulty::-webkit-slider-thumb {
+  width: 22px; height: 22px;
+  background: #e6c65c;
+  border: 2px solid #14161c;
+  box-shadow: 0 0 0 3px rgba(201,162,39,.35), 0 2px 8px rgba(0,0,0,.45);
+}
+#screen-setup #difficulty::-moz-range-thumb {
+  width: 20px; height: 20px;
+  background: #e6c65c;
+  border: 2px solid #14161c;
+  box-shadow: 0 0 0 3px rgba(201,162,39,.35);
+}

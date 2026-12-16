@@ -995,7 +995,10 @@
   // ================= Barra lateral =================
   var RAIL_KEY = 'bchess-v2-rail';
   var RAIL_BROADCAST_SEEN_KEY = 'bchess-v2-rail-broadcast-seen';
-  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'multimedia', 'tournament', 'store', 'settings'];
+  var RAIL_STORE_REMOVED_KEY = 'bchess-v2-rail-store-removed';
+  // La Tienda ya no va en el rail por defecto (sigue accesible desde
+  // Ajustes › Devs y se puede volver a añadir en "Personalizar barra").
+  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'multimedia', 'tournament', 'settings'];
   var RAIL_MEDIA_SEEN_KEY = 'bchess-v2-rail-multimedia-seen';
 
   var RAIL_CATALOG = [
@@ -1056,6 +1059,17 @@
           }
         }
       } catch (eMig) {}
+      // Migración única: retirar la Tienda del rail guardado (sale de la
+      // configuración una sola vez; quien quiera puede volver a añadirla).
+      try {
+        if (localStorage.getItem(RAIL_STORE_REMOVED_KEY) !== '1') {
+          localStorage.setItem(RAIL_STORE_REMOVED_KEY, '1');
+          if (list.indexOf('store') !== -1) {
+            list = list.filter(function (id) { return id !== 'store'; });
+            localStorage.setItem(RAIL_KEY, JSON.stringify(list));
+          }
+        }
+      } catch (eMig3) {}
       var valid = list.filter(function (id) { return id !== 'stats' && RAIL_CATALOG.some(function (c) { return c.id === id; }); });
       if (!valid.length) return def;
       if (valid.indexOf('settings') === -1) valid.push('settings');
@@ -5688,7 +5702,10 @@
   function renderSetupDifficulty() {
     var d = Math.max(1, Math.min(10, parseInt(S.settings.difficulty, 10) || 5));
     var slider = $('#difficulty');
-    if (slider) slider.value = d;
+    if (slider) {
+      slider.value = d;
+      slider.style.setProperty('--diff-fill', ((d - 1) / 9 * 100) + '%');
+    }
     var label = $('#difficulty-value');
     if (label) label.textContent = difficultyLabel(d);
     syncProgressiveToggle();
@@ -11171,8 +11188,10 @@
         badge.textContent = String(unread);
         badge.classList.toggle('hidden', unread === 0 || open);
       }
-      // Solo se muestra el flotante en este modo y cuando hay algo nuevo (o está abierto)
-      var show = inFullBoard() && (open || unread > 0);
+      // El flotante se muestra SIEMPRE en tablero completo: si solo apareciera
+      // con mensajes nuevos, nunca se podría abrir el chat para escribir el
+      // primero (en vs IA no llega ninguno y quedaba inalcanzable).
+      var show = inFullBoard();
       if (widget) widget.classList.toggle('chat-visible', show);
       if (fab) fab.classList.toggle('chat-pulse', unread > 0 && !open);
     }
