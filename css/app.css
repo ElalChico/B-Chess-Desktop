@@ -1958,6 +1958,7 @@ body.fullscreen:not(:has(#screen-game.active)) #screen-stats.active {
 .chart-block[data-chart="chart-flow"] .chart-desc { color: #d9c46a; font-weight: 600; }
 .chart-block[data-chart="chart-openings"] .chart-desc { color: #c8d8e6; font-weight: 600; }
 .chart-block[data-chart="chart-progress"] .chart-desc { color: #a8d4b8; font-weight: 600; }
+.chart-block[data-chart="chart-activity"] .chart-desc { color: #9fd8c9; font-weight: 600; }
 .chart-block[data-chart="chart-colorform"] .chart-desc { color: #e2a89c; font-weight: 600; }
 .chart-expand-btn { flex: 0 0 auto; font-size: 16px; line-height: 1; width: 36px; height: 36px; border-radius: 10px; color: var(--muted); border: 1px solid var(--line); background: rgba(255,255,255,.03); cursor: pointer; transition: color .15s, border-color .15s, transform .15s; }
 .chart-expand-btn:hover { color: var(--accent, #58a6ff); border-color: var(--accent, #58a6ff); transform: scale(1.08); }
@@ -2742,6 +2743,7 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 .chart-block[data-chart="chart-flow"] .chart-desc { color: #d9c46a; font-weight: 600; }
 .chart-block[data-chart="chart-openings"] .chart-desc { color: #c8d8e6; font-weight: 600; }
 .chart-block[data-chart="chart-progress"] .chart-desc { color: #a8d4b8; font-weight: 600; }
+.chart-block[data-chart="chart-activity"] .chart-desc { color: #9fd8c9; font-weight: 600; }
 .chart-block[data-chart="chart-colorform"] .chart-desc { color: #e2a89c; font-weight: 600; }
 
 /* ===== Reset stats button ===== */

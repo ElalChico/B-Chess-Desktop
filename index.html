@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=20261215h">
+  <link rel="stylesheet" href="css/activity-ribbon.css?v=20261215a">
   <link rel="stylesheet" href="css/about.css?v=20261209a">
   <link rel="stylesheet" href="css/update_fix.css?v=20261209a">
   <link rel="stylesheet" href="css/profile_home_fix.css?v=20261209a">
@@ -1627,6 +1628,15 @@
                 </div>
                 <div id="chart-progress" class="chart"></div>
               </div>
+              <div class="chart-block chart-block-wide" data-dev="chart-activity" data-chart="chart-activity">
+                <div class="chart-head">
+                  <div>
+                    <h3 class="chart-title">Tu actividad</h3>
+                    <p class="chart-desc">Partidas jugadas <b>cada día</b> en los últimos 30 días. Arrastra sobre la curva (o usa las flechas del teclado) para ver un día concreto y cuánto varía respecto al anterior.</p>
+                  </div>
+                </div>
+                <div id="chart-activity"></div>
+              </div>
               <div class="chart-block chart-block-wide" data-dev="chart-colorform" data-chart="chart-colorform">
                 <div class="chart-head">
                   <div>
@@ -2283,7 +2293,8 @@
   <script src="js/net.js?v=20261209a"></script>
   <script src="js/lan.js?v=20261209a"></script>
   <script src="js/profile.js?v=20261215a"></script>
-  <script src="js/stats.js?v=20261209a"></script>
+  <script src="js/activity-ribbon.js?v=20261215a"></script>
+  <script src="js/stats.js?v=20261215a"></script>
   <script src="js/inspector.js?v=20261209a"></script>
   <script src="js/rating/rating-engine.js?v=20261209a"></script>
   <script src="js/rating/rating-manager.js?v=20261209a"></script>

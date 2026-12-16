@@ -643,8 +643,51 @@ window.BCHESS_STATS = (function () {
     });
   }
 
+  // ================= Tu actividad (ActivityRibbon): partidas por día =================
+  // Últimos 30 días contando las partidas guardadas por fecha (YYYY-MM-DD).
+  function activityData(games) {
+    var byDay = {};
+    (games || []).forEach(function (g) {
+      if (!g || !g.date) return;
+      var key = String(g.date).slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(key)) byDay[key] = (byDay[key] || 0) + 1;
+    });
+    var months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    var out = [];
+    var now = new Date();
+    for (var i = 29; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      out.push({ label: d.getDate() + ' ' + months[d.getMonth()], value: byDay[key] || 0 });
+    }
+    return out;
+  }
+
+  function renderActivity(games) {
+    var el = document.getElementById('chart-activity');
+    if (!el || !window.BCHESS_RIBBON) return;
+    var data = activityData(games);
+    var total = data.reduce(function (s, p) { return s + p.value; }, 0);
+    if (total > 0) {
+      clearEmpty(el);
+      if (!instances.__ribbon) {
+        instances.__ribbon = window.BCHESS_RIBBON.mount(el, {
+          label: 'Partidas por día', unit: 'partidas', data: data, color: '#2ea043'
+        });
+      } else {
+        instances.__ribbon.setData(data);
+      }
+    } else {
+      if (instances.__ribbon) { instances.__ribbon.destroy(); delete instances.__ribbon; }
+      markEmpty(el, 'Sin partidas en los últimos 30 días: juega alguna y aparecerá tu actividad');
+    }
+  }
+
   // ================= Render =================
   function render(games, profile) {
+    // La cinta de actividad NO depende de ECharts: se pinta ya, aunque el CDN
+    // tarde o falle (sin internet los demás gráficos quedan en blanco).
+    renderActivity(games);
     loadEcharts().then(function () {
       var stats = window.BCHESS_PROFILE.computeStats(games);
       var summary = optionSummary(games, stats);
@@ -654,6 +697,7 @@ window.BCHESS_STATS = (function () {
       var colorForm = optionColorForm(games);
       rendered = true;
       fillSummaryChips(games);
+      renderActivity(games);
 
       // Gráficos síncronos
       var syncSpec = [
