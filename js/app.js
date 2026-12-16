@@ -10911,7 +10911,21 @@
         else { mixCommand('pauseVideo'); mixUserPaused = true; setPlayingUI(false); }
         return;
       }
-      if (audio && currentStation && !audio.paused) stopRadio();
+      if (audio && currentStation && !audio.paused) {
+        // Pausa SUAVE: no se destruye la emisora. Antes se llamaba a stopRadio()
+        // (que anula currentStation) y la minbarra desaparecía tras el primer
+        // clic, dejando sin botones para reanudar/siguiente/volumen/cerrar.
+        try { audio.pause(); } catch (e) {}
+        setSoundDetected(false);
+        setPlayingUI(false);
+        refreshMini();
+      }
+      else if (audio && currentStation && audio.paused) {
+        miniDismissed = false;
+        var pr = audio.play();
+        if (pr && pr.catch) pr.catch(function () { playStation(currentStation); });
+        refreshMini();
+      }
       else playStation(currentStation || (onlineStations && onlineStations[0]) || STATIONS[0]);
     }
 
