@@ -201,6 +201,13 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 #top-bar .media-mini-bar {
   -webkit-app-region: no-drag;
 }
+/* Los hijos (SVG, spans) de los controles tampoco deben arrastrar la ventana:
+   en Electron el hit-test puede caer en el hijo y comerse el clic. */
+#top-bar button *,
+#top-bar input *,
+#top-bar .media-mini-bar * {
+  -webkit-app-region: no-drag;
+}
 
 
 /* Modo compacto PROGRESIVO (la ventana se puede achicar mucho):
