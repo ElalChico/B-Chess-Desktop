@@ -998,7 +998,7 @@
   var RAIL_STORE_REMOVED_KEY = 'bchess-v2-rail-store-removed';
   // La Tienda ya no va en el rail por defecto (sigue accesible desde
   // Ajustes › Devs y se puede volver a añadir en "Personalizar barra").
-  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'multimedia', 'tournament', 'settings'];
+  var RAIL_DEFAULT = ['home', 'profile', 'online', 'board', 'ai', 'broadcast', 'history', 'multimedia', 'tournament', 'mensajes', 'settings'];
   var RAIL_MEDIA_SEEN_KEY = 'bchess-v2-rail-multimedia-seen';
 
   var RAIL_CATALOG = [
@@ -1012,7 +1012,8 @@
     { id: 'stats', label: 'Estadísticas', svg: '<path d="M5 20v-6M10 20V9M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
     { id: 'multimedia', label: 'Multimedia', svg: '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/><path d="M7 5V3M12 5V3M17 5V3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
     { id: 'profile', label: 'Perfil', svg: '<circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' },
-    { id: 'settings', label: 'Ajustes', svg: '<path d="M4 4h16M4 12h16M4 20h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 4v16M16 4v16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>' },
+    { id: 'settings', label: 'Ajustes', svg: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/>' },
+    { id: 'mensajes', label: 'Mensajes', svg: '<path d="m3 11 18-5v12L3 14v-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
     { id: 'store', label: 'Tienda', svg: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' }
   ];
 

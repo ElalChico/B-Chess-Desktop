@@ -54,10 +54,6 @@
         <label class="media-mini-vol-label" for="media-mini-volume"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><input id="media-mini-volume" class="range media-mini-volume" type="range" min="0" max="100" value="80" aria-label="Volumen de la música"></label>
         <button id="btn-media-mini-close" class="media-mini-btn media-mini-close" type="button" title="Cerrar (detener)" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
-      <button id="btn-announcements" class="icon-btn announce-btn" type="button" data-dev="btn-announcements" title="Mensajes" aria-label="Mensajes">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-        <span id="announce-badge" class="announce-badge hidden">0</span>
-      </button>
       <button id="btn-top-profile" class="top-profile" data-dev="btn-top-profile" title="Mi perfil" aria-label="Mi perfil">
         <span class="top-avatar" id="top-avatar" data-dev="top-avatar">J</span>
         <span class="top-profile-handle" id="top-profile-handle" data-dev="top-profile-handle">Jugador</span>
@@ -120,9 +116,14 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
           <span class="rail-tip">Tienda</span>
         </button>
+        <button class="rail-btn" type="button" data-rail="mensajes" id="btn-announcements" title="Mensajes" aria-label="Mensajes">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+          <span id="announce-badge" class="announce-badge hidden">0</span>
+          <span class="rail-tip">Mensajes</span>
+        </button>
         <div class="rail-spacer" aria-hidden="true"></div>
         <button class="rail-btn" type="button" data-rail="settings" title="Ajustes" aria-label="Ajustes">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16M4 12h16M4 20h16"/><path d="M8 4v16M16 4v16" stroke-width="1.2"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
           <span class="rail-tip">Ajustes</span>
         </button>
       </nav>
@@ -2293,7 +2294,7 @@
   <script src="js/broadcast-ui.js?v=20261207e"></script>
   <script src="js/splash.js?v=20261215a"></script>
   <script src="js/announcements.js?v=20261216a"></script>
-  <script src="js/app.js?v=20261215d"></script>
+  <script src="js/app.js?v=20261215e"></script>
   <script src="js/update.js?v=20261209a"></script>
   <script>
     // ── Bloqueador tipo Brave ──
