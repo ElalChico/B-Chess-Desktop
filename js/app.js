@@ -4232,6 +4232,7 @@
       if (color === 'r') color = Math.random() < 0.5 ? 'w' : 'b';
       S.settings.colorAI = color;
       saveSettings();
+      setScreen('game');
       startAIGame();
     };
     modal.classList.add('show');
@@ -7650,6 +7651,7 @@
 
     $('#btn-start-ai').addEventListener('click', function () {
       if (hasLiveGame()) { setScreen('game'); return; }
+      setScreen('game');
       startAIGame();
     });
     var abortBtn = $('#btn-abort-game');

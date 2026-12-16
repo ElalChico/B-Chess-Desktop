@@ -46,8 +46,9 @@ window.BCHESS_ENGINE = (function () {
   var LOW_POWER = (function () {
     try { return (navigator.hardwareConcurrency || 4) <= 2; } catch (e) { return false; }
   })();
-  var HASH_MB = LOW_POWER ? 24 : 64;
-  var MAX_DEPTH = LOW_POWER ? 14 : 22;
+  var HASH_MB = LOW_POWER ? 24 : 512;  // 512MB en desktop, 24MB en low-power
+  var MAX_DEPTH = LOW_POWER ? 14 : 30;  // Profundidad máxima más alta en desktop
+  var THREADS = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, LOW_POWER ? 1 : 4));
   function log() { if (DEBUG) { try { console.log('[engine]', ...arguments); } catch (e) {} } }
 
   // ---------- Base + Complementos (alias legacy: 'lite' = solo base) ----------
@@ -265,19 +266,43 @@ window.BCHESS_ENGINE = (function () {
           }, Math.max(6000, thinkMs + 8000))
         };
         try {
-          worker.postMessage('setoption name Threads value 1');
+          // Configuración UCI óptima por nivel
+          worker.postMessage('setoption name Threads value ' + THREADS);
           worker.postMessage('setoption name Hash value ' + HASH_MB);
-          worker.postMessage('setoption name MultiPV value 1');
-          worker.postMessage('setoption name UCI_LimitStrength value ' + (level.limit ? 'true' : 'false'));
-          if (level.limit && level.eloOpt) worker.postMessage('setoption name UCI_Elo value ' + level.eloOpt);
-          worker.postMessage('setoption name Skill Level value ' + level.skill);
+          worker.postMessage('setoption name MultiPV value 3');
+          worker.postMessage('setoption name Contempt value 20');
+          
+          var limitStrength = level.limit ? 'true' : 'false';
+          worker.postMessage('setoption name UCI_LimitStrength value ' + limitStrength);
+          
+          if (level.limit && level.eloOpt) {
+            worker.postMessage('setoption name UCI_Elo value ' + level.eloOpt);
+          }
+          
+          // Skill Level: para niveles sin límite (8-10), usar 20 (máximo)
+          // Para niveles con límite, usar el skill definido en la escalera
+          var skillLevel = level.limit ? level.skill : 20;
+          worker.postMessage('setoption name Skill Level value ' + skillLevel);
+          
+          // Configuración de tiempo y profundidad
+          worker.postMessage('setoption name Minimum Thinking Time value 20');
+          worker.postMessage('setoption name Slow Mover value 100');
+          
           worker.postMessage('position fen ' + fen);
+          
+          // Gestión de tiempo inteligente
+          var goCmd = 'go ';
           if (opts && opts.timeOn && isFinite(opts.turnMs) && opts.turnMs < 3000) {
+            // Poco tiempo: usar movetime estricto
             worker.postMessage('go movetime ' + thinkMs);
+          } else if (difficulty >= 8 && !level.limit) {
+            // Niveles altos sin límite: usar tiempo + profundidad máxima
+            worker.postMessage('go movetime ' + thinkMs + ' depth ' + MAX_DEPTH);
           } else if (difficulty >= 8) {
-            if (LOW_POWER) worker.postMessage('go depth ' + Math.min(level.depth, MAX_DEPTH) + ' movetime ' + thinkMs);
-            else worker.postMessage('go movetime ' + thinkMs);
+            // Niveles altos con límite: tiempo + profundidad limitada
+            worker.postMessage('go movetime ' + thinkMs + ' depth ' + Math.min(level.depth, MAX_DEPTH));
           } else {
+            // Niveles bajos/medios: profundidad limitada + tiempo
             worker.postMessage('go depth ' + Math.min(level.depth, MAX_DEPTH) + ' movetime ' + thinkMs);
           }
         } catch (e) {
@@ -326,13 +351,13 @@ window.BCHESS_ENGINE = (function () {
   // (ni esperar 2.5s otra vez). Caché sólo en sesión.
   var cloudMissCache = {};
 
-  // Cloud eval protegido por modo. timeoutMs corto para la partida en curso:
+  // Cloud eval protegido por modo. timeoutMs más largo para evitar fallos de red:
   // un 404 o un timeout no debe comerse el reloj del jugador; análisis fuera de
   // partida puede pasar su propio timeout mayor.
   var cloudEval = lichessOnly(function (fen, depth, timeoutMs) {
     if (cloudMissCache[fen]) return Promise.resolve(null);
-    var url = LICHESS + '/cloud-eval?' + new URLSearchParams({ fen: fen, multiPv: '1' });
-    return fetchJson(url, null, timeoutMs || 2500).then(function (data) {
+    var url = LICHESS + '/cloud-eval?' + new URLSearchParams({ fen: fen, multiPv: '3' });
+    return fetchJson(url, null, timeoutMs || 5000).then(function (data) {
       if (!data) cloudMissCache[fen] = 1;
       if (!data || !data.pvs || !data.pvs.length) return null;
       var pv = data.pvs[0];
@@ -349,7 +374,7 @@ window.BCHESS_ENGINE = (function () {
   }, 'cloud');
 
   var cloudBestMove = lichessOnly(function (fen, timeoutMs) {
-    return cloudEval(fen, null, timeoutMs || 2500).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
+    return cloudEval(fen, null, timeoutMs || 5000).then(function (d) { return d && d.bestmove ? d.bestmove : null; });
   });
 
   // Aperturas: SOLO bases de datos reales (nada de nombres inventados)
@@ -437,13 +462,13 @@ window.BCHESS_ENGINE = (function () {
     // En los niveles más altos, si hay red se intenta primero la nube (≈3000+);
     // si no responde o no conoce la posición, cae al motor local sin interrumpir.
     if (source === 'local' && difficultyClamped(opts) >= 9) {
-      return cloudBestMove(fen, 2500).then(function (m) {
+      return cloudBestMove(fen, 5000).then(function (m) {
         if (m) { log('cloud move (nivel alto)', m); return m; }
         return localBestMove(fen, opts);
       }).catch(function () { return localBestMove(fen, opts); });
     }
     if (source === 'cloud') {
-      return cloudBestMove(fen, 2500).then(function (m) {
+      return cloudBestMove(fen, 5000).then(function (m) {
         if (m) { log('cloud move', m); return m; }
         log('cloud sin datos → fallback local');
         return localBestMove(fen, opts);
