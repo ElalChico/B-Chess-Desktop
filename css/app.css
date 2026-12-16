@@ -224,7 +224,7 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
   }
   body:has(#screen-game.active) #screens { margin-left: 0 !important; padding: 6px !important; }
   body:has(#screen-game.active) .game-wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) !important;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 298px) !important;
     gap: 6px;
   }
   body:has(#screen-game.active) .game-panel {
@@ -6436,7 +6436,7 @@ body.fullscreen.full-board .player-bar .player-role { display: none; }
 @media (min-width: 561px) and (max-width: 1180px) and (orientation: landscape) {
   body:has(#screen-game.active) .game-wrap,
   .game-wrap {
-    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-columns: minmax(0, 1fr) 298px;
     gap: 10px;
   }
   .game-panel { width: 100%; min-width: 0; max-width: none; flex: none; max-height: 100%; }
@@ -7780,7 +7780,7 @@ body.ai-notes-open .move-list { flex: 0 1 76px !important; min-height: 44px; }
    el inferior; el tablero ocupa todo el hueco que queda entre ambas. */
 body:has(#screen-game.active) #screens { padding: 0 10px 0 10px !important; }
 #screen-game.active { padding: 0 6px 0 !important; }
-.game-wrap { grid-template-columns: minmax(0, 1fr) 344px; }
+.game-wrap { grid-template-columns: minmax(0, 1fr) 298px; }
 .game-main { gap: 4px; }
 body.fullscreen.full-board .player-bar#card-them { top: 0; }
 body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
@@ -7790,7 +7790,7 @@ body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
    más estrecho: el hueco del tablero crece en ancho y en alto toca
    arriba y abajo de la pantalla. */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
-  #screen-game.active .game-wrap { grid-template-columns: minmax(0, 1fr) 262px !important; gap: 10px; }
+  #screen-game.active .game-wrap { grid-template-columns: minmax(0, 1fr) 298px !important; gap: 10px; }
   #screen-game.active .game-main { grid-template-columns: 132px minmax(0, 1fr) !important; column-gap: 8px; }
   #screen-game.active .player-bar { width: 132px !important; max-width: 132px !important; padding: 10px 6px; }
   #screen-game.active .player-bar .avatar { width: 42px; height: 42px; }
@@ -7829,17 +7829,17 @@ body.fullscreen.full-board .player-bar#card-us { bottom: 0; }
 
 /* ===== Landscape estrecho (561–1180): panel ancho pero sin desbordar ===== */
 @media (min-width: 561px) and (max-width: 1180px) and (orientation: landscape) {
-  .game-wrap { grid-template-columns: minmax(0, 1fr) clamp(240px, 25vw, 344px) !important; }
+  .game-wrap { grid-template-columns: minmax(0, 1fr) 298px !important; }
   .game-panel { width: 100% !important; min-width: 0 !important; max-width: none !important; flex-basis: auto !important; }
 }
 
 /* ===== Tablet horizontal (v2): historial ancho sin robar tablero ===== */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 700px) {
-  #screen-game.active .game-wrap { grid-template-columns: minmax(0, 1fr) 272px !important; }
+  #screen-game.active .game-wrap { grid-template-columns: minmax(0, 1fr) 298px !important; }
   #screen-game.active .game-main { grid-template-columns: 124px minmax(0, 1fr) !important; }
   #screen-game.active .player-bar { width: 124px !important; max-width: 124px !important; }
   #screen-game.active .player-bar .clock { font-size: 19px !important; }
-  .game-panel { width: 272px; min-width: 272px; max-width: 272px; flex-basis: 272px; }
+  .game-panel { width: 298px; min-width: 298px; max-width: 298px; flex-basis: 298px; }
   .move-list .mv-num { font-size: 15px; min-height: 38px; }
   .move-list .mv-cell { min-height: 38px; font-size: 15px; }
 }
@@ -8123,7 +8123,7 @@ body.clock-stacked:not(.full-board) #screen-game.active #card-us {
 }
 body.clock-stacked:not(.full-board) #screen-game.active .player-bar .avatar { width: 30px !important; height: 30px !important; }
 body.clock-stacked:not(.full-board) #screen-game.active .player-bar .clock { font-size: 20px !important; padding: 4px 10px 4px 22px !important; margin-left: auto !important; width: auto !important; }
-body.clock-stacked:not(.full-board) .game-wrap { grid-template-columns: minmax(0, 1fr) 280px !important; }
+body.clock-stacked:not(.full-board) .game-wrap { grid-template-columns: minmax(0, 1fr) 298px !important; }
 body.clock-stacked:not(.full-board) #screen-game.active #card-them { order: 0 !important; }
 body.clock-stacked:not(.full-board) #screen-game.active #card-us { order: 2 !important; }
 body.clock-stacked:not(.full-board) #screen-game.active .board-column {
@@ -8142,13 +8142,13 @@ body.clock-stacked:not(.full-board) #screen-game.active .player-bar .player-info
 
 /* Ajuste del panel de historial en modo reloj arriba/abajo */
 body.clock-stacked:not(.full-board) #screen-game.active .game-panel {
-  width: 260px !important;
-  min-width: 260px !important;
-  max-width: 260px !important;
-  flex-basis: 260px !important;
+  width: 298px !important;
+  min-width: 298px !important;
+  max-width: 298px !important;
+  flex-basis: 298px !important;
 }
 body.clock-stacked:not(.full-board) #screen-game.active .game-wrap {
-  grid-template-columns: minmax(0, 1fr) 260px !important;
+  grid-template-columns: minmax(0, 1fr) 298px !important;
 }
 
 /* ===== Terminal de la Tienda: fondo negro puro y fuentes fuertes ===== */
