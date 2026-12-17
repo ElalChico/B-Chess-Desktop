@@ -1,0 +1,4 @@
+allprojects {
+    project.ext.set("android.useAndroidX", true)
+    project.ext.set("android.enableJetifier", true)
+}

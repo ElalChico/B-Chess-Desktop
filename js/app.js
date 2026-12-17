@@ -10501,6 +10501,11 @@
         setSoundDetected(true);
         setPlayingUI(true);
         refreshMixData();
+        // Re-aplicar el volumen guardado al iniciar una nueva pista
+        try {
+          var vol = S.settings.volume;
+          if (isFinite(vol)) mixCommand('setVolume', [vol]);
+        } catch (e) {}
       } else if (state === 3) {
         setSoundDetected(false);
         setPlayingUI(!!mixPlaying);
