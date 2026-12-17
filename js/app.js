@@ -11052,6 +11052,9 @@
       if (mode === 'mix' && mixPlaying) mixCommand('setVolume', [n]);
       var a = $('media-volume'); if (a) a.value = String(n);
       var b = $('media-mini-volume'); if (b) b.value = String(n);
+      // Persistir volumen en settings
+      S.settings.volume = n;
+      saveSettings();
     }
 
     // Minirreproductor movible: arrastrar desde su agarre; posición recordada

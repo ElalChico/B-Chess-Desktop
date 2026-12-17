@@ -1665,14 +1665,6 @@
             <div id="trophy-grid" class="trophy-grid" data-dev="trophy-grid"></div>
           </section>
         </section>
-        <!-- ============ MENSAJES (avisos del desarrollador) ============ -->
-        <section id="screen-announcements" class="screen" data-dev="screen-announcements">
-          <div class="announce-screen">
-            <h2 class="screen-title" data-dev="announcements-title">Mensajes</h2>
-            <p class="muted announce-screen-sub">Avisos de B-Chess: torneos, novedades y actualizaciones.</p>
-            <div id="announcements-list" class="announce-list"></div>
-          </div>
-        </section>
         <!-- ============ HISTORY ============ -->
         <section id="screen-history" class="screen" data-dev="screen-history">
           <div class="history-header">
@@ -1816,6 +1808,47 @@
               </div>
             </div>
             <button id="btn-multimedia-back" class="btn btn-ghost" data-dev="btn-multimedia-back">Volver al inicio</button>
+          </div>
+        </section>
+        <!-- ============ MENSAJES (app profesional de avisos) ============ -->
+        <section id="screen-announcements" class="screen" data-dev="screen-announcements">
+          <div class="msg-app">
+            <header class="msg-app-header">
+              <div class="msg-app-header-left">
+                <div class="msg-app-avatar">
+                  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div class="msg-app-header-text">
+                  <h2 class="msg-app-title" data-dev="announcements-title">B-Chess</h2>
+                  <p class="msg-app-subtitle">Avisos oficiales</p>
+                </div>
+              </div>
+              <div class="msg-app-header-right">
+                <span id="msg-unread-count" class="msg-unread-count hidden" data-dev="msg-unread-count">0</span>
+                <button id="btn-msg-refresh" class="msg-btn-refresh" title="Actualizar mensajes" aria-label="Actualizar mensajes" data-dev="btn-msg-refresh">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"/>
+                  </svg>
+                </button>
+              </div>
+            </header>
+            <div class="msg-app-status" id="msg-status" data-dev="msg-status">
+              <span class="msg-status-dot"></span>
+              <span id="msg-status-text">Cargando mensajes...</span>
+            </div>
+            <div class="msg-app-content">
+              <div id="announcements-list" class="msg-thread" data-dev="msg-thread"></div>
+            </div>
+            <footer class="msg-app-footer">
+              <div class="msg-app-footer-note">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/>
+                </svg>
+                <span>Los mensajes se actualizan automáticamente al abrir la app</span>
+              </div>
+            </footer>
           </div>
         </section>
         <!-- ============ TIENDA B-CHESS (skins y extensiones oficiales) ============ -->
