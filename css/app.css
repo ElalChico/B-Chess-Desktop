@@ -3155,23 +3155,23 @@ body.fullscreen.full-board .game-actions { display: none !important; }
 body.fullscreen.full-board .game-main {
   display: grid;
   /* Relojes a izquierda, tablero a derecha con separación */
-  grid-template-columns: minmax(96px, 140px) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   grid-template-rows: auto 1fr auto;
-  gap: 14px;
+  gap: 8px;
   height: 100%;
   padding: 0;
-  align-items: center; /* center vertically so clocks don't stretch rows */
-  justify-content: center;
+  align-items: center;
+  justify-items: center;
 }
-body.fullscreen.full-board .player-bar { flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 96px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); justify-self: stretch; position: relative; z-index: 10; }
+body.fullscreen.full-board .player-bar { flex-direction: column; align-items: center; gap: 6px; width: 100%; min-width: 96px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); justify-self: center; position: relative; z-index: 10; }
 body.fullscreen.full-board .player-bar .player-info { display: none; }
 body.fullscreen.full-board .player-bar .icon-small { display: none; }
 body.fullscreen.full-board .player-bar .clock-stack { margin-left: 0; align-items: center; width: 100%; }
-body.fullscreen.full-board .player-bar .clock { margin-left: 0; width: 100%; min-width: 100px; max-width: 100%; font-size: 28px; padding: 8px 10px 8px 26px; position: relative; z-index: 11; }
-body.fullscreen.full-board .board-column { grid-column: 2; grid-row: 1 / span 3; display: flex; justify-content: center; align-items: center; height: 100%; min-width: 0; container-type: size; z-index: 1; }
+body.fullscreen.full-board .player-bar .clock { margin: 0; width: 100%; min-width: 100px; max-width: 100%; font-size: 28px; padding: 8px 12px 8px 26px; position: relative; z-index: 11; }
+body.fullscreen.full-board .board-column { grid-column: 2 !important; grid-row: 1 / span 3; display: flex; justify-content: center; align-items: center; height: 100%; min-width: 0; container-type: size; z-index: 1; }
 /* Relojes por ENCIMA del tablero en full-board */
-body.fullscreen.full-board .player-bar#card-them { grid-column: 1; grid-row: 1; z-index: 10; position: relative; }
-body.fullscreen.full-board .player-bar#card-us { grid-column: 1; grid-row: 3; z-index: 10; position: relative; }
+body.fullscreen.full-board .player-bar#card-them { grid-column: 1; grid-row: 1; z-index: 10; position: relative; justify-self: start; margin-left: 8px; }
+body.fullscreen.full-board .player-bar#card-us { grid-column: 1; grid-row: 3; z-index: 10; position: relative; justify-self: start; margin-left: 8px; }
 /* Tablero SIEMPRE cuadrado: lado menor del contenedor (nunca se ensancha ni vertical) */
 body.fullscreen.full-board .board-frame {
   aspect-ratio: 1 / 1;
@@ -7948,7 +7948,9 @@ body.fullscreen.full-board .player-bar#card-us {
   grid-column: 1 !important; grid-row: 2 !important; align-self: end !important; width: 150px !important;
 }
 body.fullscreen.full-board .board-column {
-  grid-column: 2 !important; grid-row: 1 / span 2 !important;
+  grid-column: 1 !important; grid-row: 1 / span 2 !important;
+  display: flex; justify-content: center; align-items: center;
+  height: 100%; min-width: 0; container-type: size; z-index: 1;
 }
 
 /* ===== Cuadro de resultado (revisión): MISMO aspecto que el modal final =====
@@ -8055,7 +8057,7 @@ body:has(#screen-game.active) .board-column { touch-action: none; }
   }
   #screen-game.active #card-them { grid-row: 1 !important; align-self: stretch !important; }
   #screen-game.active #card-us { grid-row: 3 !important; align-self: stretch !important; }
-  #screen-game.active .board-column { grid-column: 1 !important; grid-row: 2 !important; }
+  #screen-game.active .board-column { grid-column: 2 !important; grid-row: 2 !important; }
   #screen-game.active .player-bar .avatar { width: 34px !important; height: 34px !important; }
   #screen-game.active .player-bar .player-info { text-align: left !important; }
   #screen-game.active .player-bar .player-name-line { justify-content: flex-start !important; }
