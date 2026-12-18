@@ -1117,7 +1117,6 @@
       case 'board': if (S.hasBoard) setScreen('game'); break;
       case 'tournament': setScreen('tournament'); BCHESS_TOURNAMENT.init(); break;
       case 'mensajes': setScreen('announcements'); if (window.BCHESS_ANNOUNCE) window.BCHESS_ANNOUNCE.onScreenShown(); break;
-      case 'store': setScreen('store'); renderStore(); break;
       case 'profile': setScreen('profile'); BCHESS_PROFILE.refreshProfile(); break;
       case 'history': BCHESS_PROFILE.refreshHistory(); setScreen('history'); break;
       case 'stats':
@@ -5381,7 +5380,10 @@
     return _remoteCatalogPromise;
   }
 
-  function renderStore() {
+  // La Tienda fue retirada de la app: esta funcion queda como no-op para que
+  // las llamadas historicas no rompan (el boton y la pantalla ya no existen).
+  function renderStore() { return; }
+  function renderStoreOriginal() {
     var notices = $('#store-notices');
     if (notices) {
       notices.innerHTML = STORE_NOTICES.map(function (n) {

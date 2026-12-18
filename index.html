@@ -112,10 +112,6 @@
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-6M12 14C12 10 9 9 6 9M12 14c0-4 3-5 6-5M6 9V5m0 0h4M6 5H3a3 3 0 0 0 3 4zM18 9V5m0 0h-4m4 0h3a3 3 0 0 1-3 4zM9 20h6"/></svg>
           <span class="rail-tip">Torneo</span>
         </button>
-        <button class="rail-btn" type="button" data-rail="store" title="Tienda" aria-label="Tienda">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
-          <span class="rail-tip">Tienda</span>
-        </button>
         <button class="rail-btn" type="button" data-rail="mensajes" id="btn-announcements" title="Mensajes" aria-label="Mensajes">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
           <span id="announce-badge" class="announce-badge hidden">0</span>
@@ -1027,7 +1023,6 @@
                     <label class="addon-row"><input type="checkbox" data-addon="cloud" checked> <span><strong>Lichess Cloud</strong> — evaluación en la nube del mejor movimiento</span></label>
                     <label class="addon-row"><input type="checkbox" data-addon="tablebase" checked> <span><strong>Tablebase</strong> — finales perfectos de hasta 7 piezas</span></label>
                     <label class="addon-row"><input type="checkbox" data-addon="openings" checked> <span><strong>Aperturas</strong> — nombres y estadísticas de apertura (ECO)</span></label>
-                    <label class="addon-row"><input type="checkbox" data-feature-check="tienda" checked> <span><strong>Tienda B-Chess</strong> — skins y extensiones oficiales</span></label>
                     <label class="addon-row"><input type="checkbox" data-feature-check="multimedia" checked> <span><strong>Multimedia</strong> — radio y playlist de música</span></label>
                     <label class="addon-row"><input type="checkbox" data-feature-check="transmitir" checked> <span><strong>Transmitir partida</strong> — emitir y seguir partidas en vivo</span></label>
                   </div>
@@ -1059,23 +1054,11 @@
 
                   <div id="modules-list" class="modules-list"></div>
                   <div class="modules-actions">
-                    <button id="btn-open-store" class="btn btn-small btn-primary" type="button">Abrir Tienda B-Chess</button>
                     <button id="btn-module-install" class="btn btn-small btn-primary" type="button">Instalar módulo (.bmod.json)</button>
                     <button id="btn-module-reload" class="btn btn-small btn-ghost" type="button">Recargar app</button>
                     <input id="module-install-file" type="file" accept=".json,.bmod,application/json" class="hidden">
                   </div>
                   <p id="modules-status" class="modules-status" role="status"></p>
-
-                  <div id="store-reinstall-box" class="store-reinstall-box hidden">
-                    <div>
-                      <strong>Tienda desinstalada</strong>
-                      <span>Descarga <code>tienda-bchess.bmod.json</code> desde la carpeta <code>packages/</code> del repositorio en GitHub y cárgala aquí, o reinstálala directamente.</span>
-                    </div>
-                    <div class="store-reinstall-actions">
-                      <button id="btn-load-store-pkg" class="btn btn-small btn-primary" type="button">Cargar Tienda (.bmod.json)</button>
-                      <button id="btn-reinstall-store" class="btn btn-small btn-ghost" type="button">Reinstalar Tienda</button>
-                    </div>
-                  </div>
 
                   <h3 class="settings-card-title" style="margin-top:14px;">Biblioteca B-Chess</h3>
                   <div id="skills-library-list" class="modules-list skills-library-list"></div>
@@ -1851,61 +1834,6 @@
             </footer>
           </div>
         </section>
-        <!-- ============ TIENDA B-CHESS (skins y extensiones oficiales) ============ -->
-        <section id="screen-store" class="screen" data-dev="screen-store">
-          <div class="store-shell">
-            <header class="store-head">
-              <div>
-                <h2 class="screen-title" data-dev="store-title">Tienda</h2>
-                <p class="store-subtitle">Skins, funciones y complementos oficiales para B-Chess</p>
-              </div>
-              <div id="store-featured" class="store-featured" data-dev="store-featured"></div>
-            </header>
-
-            <div id="store-notices" class="store-notices" data-dev="store-notices" aria-live="polite"></div>
-
-            <div class="store-search-row">
-              <input id="store-search" class="store-search" type="search" placeholder="Buscar…" aria-label="Buscar en la tienda" autocomplete="off">
-              <div class="store-filters" role="group" aria-label="Categorías de la tienda">
-                <button type="button" class="store-chip selected" data-store-filter="all">Todo</button>
-                <button type="button" class="store-chip" data-store-filter="skin">Skins</button>
-                <button type="button" class="store-chip" data-store-filter="feature">Funciones</button>
-                <button type="button" class="store-chip" data-store-filter="theme">Temas</button>
-                <button type="button" class="store-chip" data-store-filter="font">Fuentes</button>
-                <button type="button" class="store-chip" data-store-filter="pack">Packs</button>
-              </div>
-            </div>
-
-            <div class="store-section-head">
-              <h3>Disponibles</h3>
-            </div>
-            <div id="store-available-list" class="modules-list" data-dev="store-available-list"></div>
-
-            <div class="store-section-head">
-              <h3>Instalados</h3>
-              <span id="store-installed-count" class="muted"></span>
-            </div>
-            <div id="store-installed-list" class="modules-list" data-dev="store-installed-list"></div>
-
-            <div class="store-section-head">
-              <h3>Complementos del motor</h3>
-            </div>
-            <div id="store-addons-list" class="modules-list" data-dev="store-addons-list"></div>
-
-            <!-- Terminal propia de B-Chess: simula la instalación paquete a paquete -->
-            <div id="store-terminal" class="store-terminal" hidden role="dialog" aria-label="Terminal de instalación de B-Chess">
-              <div class="store-term-head">
-                <span class="store-term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="store-term-title">B-Chess · Terminal de paquetes</span>
-                <button type="button" id="store-term-close" class="store-term-close" aria-label="Cerrar terminal">×</button>
-              </div>
-              <pre id="store-term-out" class="store-term-out"></pre>
-              <div class="store-term-foot">
-                <button type="button" id="store-term-done" class="store-install-btn" hidden>Listo</button>
-              </div>
-            </div>
-          </div>
-        </section>
         <!-- ============ TORNEO ============ -->
         <section id="screen-tournament" class="screen" data-dev="screen-tournament">
           <div class="tournament-container">
@@ -2277,7 +2205,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/><path d="M21 8a9 9 0 0 0-15-3.2L3 8"/><path d="M3 3v5h5"/></svg>
       </div>
       <h2>Gira la tablet a horizontal</h2>
-      <p>Se recomienda horizontal y es obligatorio en Inicio, Tienda, Perfil, Ajustes y el resto de ventanas. El vertical solo está permitido dentro de la partida.</p>
+      <p>Se recomienda horizontal y es obligatorio en Inicio, Perfil, Ajustes y el resto de ventanas. El vertical solo está permitido dentro de la partida.</p>
       <span class="tablet-rotate-chip">Horizontal sí o sí · Vertical solo en el tablero</span>
     </div>
   </div>

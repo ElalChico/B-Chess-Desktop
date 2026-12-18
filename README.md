@@ -1,8 +1,8 @@
-# B-Chess Desktop
+| — | — | — | — |# B-Chess Desktop
 
 [![Versión](https://img.shields.io/github/v/release/ElalChico/B-Chess-Desktop)](https://github.com/ElalChico/B-Chess-Desktop/releases/latest)
 
-**B-Chess Desktop v2.5.9** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, multimedia y actualizaciones automáticas.
+**B-Chess Desktop v2.5.9-stable** — ajedrez para escritorio (Electron): partidas contra la IA (Stockfish), P2P en línea, LAN, torneos (Round Robin, Single/Double Elimination, Suizo), espectador multi-tablón, perfil con trofeos reales, historial, PGN, **mensajes oficiales estilo app profesional**, multimedia y actualizaciones automáticas.
 
 Versión web (GitHub Pages): https://elalchico.github.io/B-Chess-Desktop/
 
@@ -14,10 +14,10 @@ B-Chess existe en **cuatro formatos**. No son lo mismo: la **web y la web para t
 
 | Formato | Dónde | Qué es |
 |---------|-------|--------|
-| **`.EXE` completo** | Windows (este repo) | La versión **completa**: IA Stockfish, P2P, LAN, torneos, Tienda/skins, multimedia, relay local de transmisión y actualizaciones automáticas. Al instalar eliges **Base** o **Base + complementos**. |
+| **`.EXE` completo** | Windows (este repo) | La versión **completa**: IA Stockfish, P2P, LAN, torneos, multimedia, relay local de transmisión y actualizaciones automáticas. Al instalar eliges **Base** o **Base + complementos**. |
 | **APK real** | Android (repo [`ElalChico/B-Chess`](https://github.com/ElalChico/B-Chess)) | La app **nativa de Android**, hecha para móvil: Bluetooth presencial, P2P a distancia, Stockfish, torneos, perfil e historial. Es *la* APK de verdad; se actualiza sola desde sus releases. |
 | **Web** | Navegador (PC, tablet o móvil) | **Demo** en el navegador: misma interfaz y juego (IA, P2P, torneos, perfil), pero sin instalar nada y sin las funciones de PC (sin LAN de escritorio ni relay local). Tus datos quedan en el navegador. |
-| **Web para tablet (demo)** | Tablet Android, como PWA instalada o APK empaquetada de esta web | La **demo web adaptada a tablet**: pantalla completa sin barra del navegador, tablero ajustado en vertical/horizontal, táctil/premove natural y Tienda. **No es la APK real** (sin Bluetooth nativo) ni el `.exe` (sin LAN/relay de PC): es la web, pensada para probar en tablet. |
+| **Web para tablet (demo)** | Tablet Android, como PWA instalada o APK empaquetada de esta web | La **demo web adaptada a tablet**: pantalla completa sin barra del navegador, tablero ajustado en vertical/horizontal, táctil/premove natural. **No es la APK real** (sin Bluetooth nativo) ni el `.exe` (sin LAN/relay de PC): es la web, pensada para probar en tablet. |
 
 > **En una frase:** para jugar en serio en PC → **`.EXE` completo** · en Android → **APK real** · para probar en el navegador o en tablet sin instalar el programa → **web / web-tablet (demo)**. Las tres hablan el mismo protocolo P2P y comparten PGN, historial y ELO.
 
@@ -87,11 +87,17 @@ Requisitos: Windows 10/11 x64 (instalador) · Android 8+ (APK tablet) · cualqui
 ### Perfil
 - Estadísticas, ELO B-Chess (Glicko-2), historial con PGN y anotaciones, importación/exportación, favoritos, gráficas.
 - **Trofeos reales**: 15 trofeos con rareza (algunos con escudo clásico); se evalúan contra estadísticas y partidas reales (`localStorage.bchess-v2-trophies`), sin simulación. Completarlos todos desbloquea el **distintivo Miembro fiel de B-Chess** (reconocimiento, no trofeo): ultra-pequeño junto al nombre en partida y en verde en la biografía del perfil.
-- **Tienda B-Chess**: ventana propia con skins/extensiones oficiales instalables en caliente, cada uno con su captura de cómo queda aplicado, más los complementos del motor (Lichess).
-- Carpetas por género en la playlist musical; progreso, portada, auto-skip, minirreproductor arrastrable, radio en vivo (solo emisoras activas), mix por género.
+- Temas (22) y sets de piezas (16) desde Ajustes; extensiones se instalan desde la terminal de Ajustes › Devs.
 
 ### Multimedia
-- Radio, playlist YouTube, minirreproductor con memoria de posición, volumen, controles, barras de progreso/tiempo.
+- Radio, playlist YouTube, minirreproductor con memoria de posición, volumen persistente, controles, barras de progreso/tiempo.
+
+### Mensajes
+- **App profesional de avisos** estilo WhatsApp/Telegram: cabecera con avatar B-Chess, contador de no leídos, burbujas de mensaje animadas.
+- Avisos oficiales del equipo: torneos, novedades y actualizaciones.
+- Foquito verde en el rail cuando hay mensajes nuevos.
+- Actualización automática al abrir la app + botón de refrescar manual.
+- Los mensajes se cargan desde `announcements.json` en GitHub Pages.
 
 ### Actualización
 - El `.EXE` se actualiza solo (electron-updater). La web/PWA se actualiza al abrirla, y el APK de tablet carga siempre la web más reciente al abrirse.
@@ -144,21 +150,31 @@ Tablero a los bordes con foto, nombre y reloj de cada jugador siempre visibles: 
 
 ![Partida con relojes arriba y abajo](docs/screenshots/07b-partida-arriba-abajo.jpg)
 
-Modo clásico «arriba y abajo»: reloj y perfil del rival arriba y el tuyo abajo, a lo ancho del tablero e historial a la derecha. Es el skin **«Relojes arriba y abajo»** de la Tienda, activable también en Ajustes › Relojes y perfiles.
+Modo clásico «arriba y abajo»: reloj y perfil del rival arriba y el tuyo abajo, a lo ancho del tablero e historial a la derecha. Se activa en Ajustes › Relojes y perfiles.
 
-### 8. Tienda B-Chess
-
-![Tienda](docs/screenshots/08-tienda.jpg)
-
-Estilo app de tienda: buscador, categorías y cuadros con **Instalar**. Cada skin muestra su **captura real de cómo queda aplicado** en una partida antes de instalarlo.
-
-![Terminal de instalación](docs/screenshots/09-tienda-terminal.png)
-
-Al instalar, la **terminal propia de B-Chess** hace la instalación de verdad con estilo de gestor de paquetes: comando `bchess install …`, descompresión, suma de verificación y barra de progreso. La misma terminal sirve para activar los complementos del motor.
+### 8. Fin de partida y revisión
 
 ![Revisión de una partida terminada](docs/screenshots/10-revision-mate.jpg)
 
 La caja de resultado al revisar una partida recuperada es la misma del final de partida en directo: degradado según el resultado y la pieza animada (rey que cae en la derrota, trofeo en la victoria), con Copiar/Descargar PGN, notas por jugada y Salir de la revisión.
+
+### 9. Mensajes (app profesional de avisos)
+
+![Mensajes B-Chess](docs/screenshots/11-mensajes.png)
+
+App profesional de avisos estilo WhatsApp/Telegram: cabecera con avatar B-Chess, contador de no leídos, burbujas de mensaje animadas y foquito verde en el rail cuando hay mensajes nuevos. Los avisos se cargan automáticamente al abrir la app.
+
+### 10. Tablero completo: tablero centrado
+
+![Tablero completo centrado](docs/screenshots/12-tablero-completo.png)
+
+En pantalla completa + tablero completo el tablero queda **centrado en la pantalla**: los relojes flotan a la izquierda sin robar ancho, así que no se desplaza ni en escritorio ni en tablet.
+
+### 11. Multimedia
+
+![Multimedia](docs/screenshots/13-multimedia.png)
+
+Radio en vivo y playlist de YouTube con minirreproductor arrastrable, volumen persistente, carpetas por género y barra de progreso.
 
 ---
 
@@ -174,10 +190,10 @@ La **web para tablet** es una **demo**: la misma web adaptada e instalable como 
 
 - **Instalación**: En la tablet abre la web → Chrome sugiere instalarla («Instalar aplicación»); una vez instalada se abre a pantalla completa, sin barra de direcciones.
 - **Actualización**: Al **abrir** la app se baja la versión actual (service worker sin caché); no se actualiza "al bajar" la página como una web normal.
-- **Orientación**: se recomienda **horizontal** y es obligatoria fuera de la partida: si la tablet está en vertical en Inicio, Tienda, Perfil, Ajustes…, aparece un aviso a pantalla completa para girarla. **Dentro de la partida el vertical está permitido** (con un aviso breve al entrar).
+- **Orientación**: se recomienda **horizontal** y es obligatoria fuera de la partida: si la tablet está en vertical en Inicio, Perfil, Ajustes…, aparece un aviso a pantalla completa para girarla. **Dentro de la partida el vertical está permitido** (con un aviso breve al entrar).
 - **Tablero**: Ajustado en vertical y horizontal; en horizontal ocupa el ancho útil y en pantalla completa + tablero completo queda **centrado**.
 - **Táctil**: Arrastrar piezas con el dedo (también en tablets menos sensibles), premove, casillas y botones grandes (≥48px), sin zoom accidental al tocar.
-- **Qué incluye (demo)**: IA (Stockfish), P2P, torneos, trofeos, ELO, historial, multimedia y Tienda.
+- **Qué incluye (demo)**: IA (Stockfish), P2P, torneos, trofeos, ELO, historial, multimedia.
 - **Qué NO incluye**: Bluetooth nativo (eso es la APK real), LAN/relay local de PC y el instalador del `.exe` (eso es la versión completa de Windows).
 - **Compatible**: Mismo protocolo P2P (WebRTC/Firebase), mismo PGN/historial/ELO que el `.EXE` y la APK real. Partidas cruzadas Desktop ↔ Tablet ↔ APK Android.
 
