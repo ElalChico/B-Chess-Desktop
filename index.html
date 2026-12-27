@@ -1380,13 +1380,14 @@
                     <svg class="end-option-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2.3 5.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <span class="end-option-text">
                       <span class="end-option-title">Repetir partida</span>
-                      <span class="end-option-sub">Mismo color · misma cuenta</span>
+                      <span class="end-option-sub" id="rematch-color-label">Color: Mismo color</span>
                     </span>
+                    <svg class="end-option-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   </button>
-                  <div class="rematch-color-switch" role="group" aria-label="Color de la revancha">
-                    <button type="button" data-rematch-color="same" class="selected">Mismo color</button>
-                    <button type="button" data-rematch-color="opposite">Opuesto</button>
-                    <button type="button" data-rematch-color="random">Aleatorio</button>
+                  <div class="rematch-color-dropdown hidden" id="rematch-color-dropdown" role="menu" aria-label="Color de la revancha">
+                    <button type="button" data-rematch-color="same" role="menuitem" class="selected">Mismo color</button>
+                    <button type="button" data-rematch-color="opposite" role="menuitem">Opuesto</button>
+                    <button type="button" data-rematch-color="random" role="menuitem">Aleatorio</button>
                   </div>
                 </div>
                 <button class="end-option" id="btn-random-game" data-dev="btn-random-game">

@@ -3739,15 +3739,22 @@
       if (reason === 'Jaque mate') {
         mateAlert.classList.remove('hidden');
         var isWin = winner === S.localColor;
-        mateAlert.innerHTML = ''; // reiniciar
         var loserColor = isWin ? (S.localColor === 'w' ? 'b' : 'w') : S.localColor;
-        var kingUrl = pieceUrl(loserColor, 'k');
+        var winnerColor = isWin ? S.localColor : (S.localColor === 'w' ? 'b' : 'w');
+        mateAlert.innerHTML = ''; // reiniciar
         var trophySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>';
+        // Obtener foto del ganador (avatar real)
+        var winnerAvatarEl = isWin ? $('#end-avatar-me') : $('#end-avatar-opp');
+        var winnerAvatarUrl = winnerAvatarEl && winnerAvatarEl.style.backgroundImage && winnerAvatarEl.style.backgroundImage !== 'none'
+          ? winnerAvatarEl.style.backgroundImage.replace(/^url\(['"]?/, '').replace(/['"]?\)$/, '')
+          : (isWin ? pieceUrl(winnerColor, 'k') : pieceUrl(loserColor, 'k'));
+        var loserAvatarUrl = pieceUrl(loserColor, 'k');
+        var trophySvgHtml = isWin ? '<span class="mt-trophy">' + trophySvg + '</span>' : '';
         mateAlert.innerHTML =
           '<div class="mt-root">' +
             '<div class="mt-left"><div class="mt-scene">' +
-              (isWin ? '<span class="mt-trophy">' + trophySvg + '</span>' : '') +
-              '<img class="mt-k' + (isWin ? ' win' : '') + '" src="' + kingUrl + '" alt="Rey ' + (isWin ? 'celebrando' : 'caído') + '">' +
+              trophySvgHtml +
+              '<img class="mt-k' + (isWin ? ' win' : '') + '" src="' + winnerAvatarUrl + '" alt="' + (isWin ? 'Ganador' : 'Perdedor') + '">' +
               '<span class="mt-ring' + (isWin ? ' win' : '') + '"></span>' +
             '</div><div class="mt-floor"></div></div>' +
             '<div class="mt-t">' +
@@ -3821,11 +3828,48 @@
     backTitle.textContent = isOnline ? 'Volver a la sala' : 'Volver al menu';
     backSub.textContent = isOnline ? 'Continuar en el lobby del rival' : 'Salir y volver al inicio';
     var rematchMode = S.settings.rematchColorMode || 'same';
+    // Actualizar botones del dropdown (nuevo) y selector inline (compatibilidad)
     document.querySelectorAll('[data-rematch-color]').forEach(function (x) {
       x.classList.toggle('selected', x.getAttribute('data-rematch-color') === rematchMode);
     });
     var rematchLbl = rematchMode === 'opposite' ? 'Color opuesto' : (rematchMode === 'random' ? 'Color aleatorio' : 'Mismo color');
-    sameBtn.querySelector('.end-option-sub').textContent = (isOnline ? 'Revancha — ' : 'Revancha vs IA — ') + rematchLbl;
+    var lbl = document.getElementById('rematch-color-label');
+    if (lbl) lbl.textContent = (isOnline ? 'Revancha — ' : 'Revancha vs IA — ') + rematchLbl;
+    // Dropdown toggle
+    var dropdown = document.getElementById('rematch-color-dropdown');
+    if (sameBtn && dropdown) {
+      sameBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = dropdown.classList.toggle('hidden');
+        sameBtn.setAttribute('data-dropdown-open', isOpen ? 'false' : 'true');
+      });
+    }
+    // Click en opciones del dropdown
+    dropdown && dropdown.querySelectorAll('[data-rematch-color]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mode = this.getAttribute('data-rematch-color');
+        if (mode !== rematchMode) {
+          S.settings.rematchColorMode = mode;
+          saveSettings();
+          rematchMode = mode;
+          var lbl2 = document.getElementById('rematch-color-label');
+          var newLbl = mode === 'opposite' ? 'Color opuesto' : (mode === 'random' ? 'Color aleatorio' : 'Mismo color');
+          if (lbl2) lbl2.textContent = (isOnline ? 'Revancha — ' : 'Revancha vs IA — ') + newLbl;
+          dropdown.classList.add('hidden');
+          sameBtn.setAttribute('data-dropdown-open', 'false');
+          document.querySelectorAll('[data-rematch-color]').forEach(function (x) {
+            x.classList.toggle('selected', x.getAttribute('data-rematch-color') === mode);
+          });
+        }
+      });
+    // Cerrar dropdown al hacer click fuera
+    document.addEventListener('click', function () {
+      var dd = document.getElementById('rematch-color-dropdown');
+      if (dd) {
+        dd.classList.add('hidden');
+        if (sameBtn) sameBtn.setAttribute('data-dropdown-open', 'false');
+      }
+    }, true);
     randomBtn.querySelector('.end-option-title').textContent = isOnline ? 'Nuevo color' : 'Configurar partida';
     var randomSub = document.getElementById('btn-random-game-sub') || randomBtn.querySelector('.end-option-sub');
     randomSub.textContent = isOnline ? 'Aleatorio — siguiente partida' : 'Color, reloj y dificultad';

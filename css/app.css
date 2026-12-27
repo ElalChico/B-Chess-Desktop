@@ -366,6 +366,13 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 #screens::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 .screen { display: none; width: 100%; max-width: 100%; margin: 0 auto; min-width: 0; }
 .screen.active { display: block; height: 100%; overflow-y: auto; overflow-x: hidden; }
+
+/* Mensajes: forzar altura completa para layout flex */
+#screen-announcements.active {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 /* Sin barras de desplazamiento visibles: en la app nunca debe aparecer una
    barra vertical ni horizontal. El contenido sigue siendo desplazable con
    rueda o gesto t├íctil, simplemente no se dibuja la barra. */
@@ -378,11 +385,11 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 .accent { color: var(--accent); }
 .hidden { display: none !important; }
 
-/* ===== Buttons - Classic Club Style ===== */
+/* ===== Buttons - Classic Club Style (border = background color) ===== */
 .btn {
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; 
   font-weight: 700; 
-  border: 1px solid #1d1e21;
+  border: 1px solid currentColor;
   background: #000000; 
   color: #e6e6e6; 
   border-radius: 6px;
@@ -401,17 +408,15 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 }
 .btn:hover { 
   background: #0a0a0b; 
-  border-color: #cfa64f; 
   color: #cfa64f;
   box-shadow: 0 2px 8px rgba(0,0,0,.35);
 }
 .btn:active { transform: scale(0.98); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: #000000; color: #666; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; color: #666; }
 
 .btn-primary {
   background: #101012;
   color: #cfa64f; 
-  border-color: #cfa64f;
   font-weight: 800;
   box-shadow: 0 2px 8px rgba(0,0,0,.35);
 }
@@ -424,18 +429,15 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 
 .btn-secondary { 
   background: #000000; 
-  border-color: #1d1e21;
   color: #e6e6e6;
 }
 
 .btn-ghost { 
   background: transparent; 
-  border-color: #1d1e21; 
   color: #8f8779; 
 }
 .btn-ghost:hover { 
   background: #0a0a0b; 
-  border-color: #cfa64f; 
   color: #cfa64f; 
 }
 
@@ -470,24 +472,22 @@ html.low-power .app-splash-name { animation-duration: .3s !important; animation-
 /* El bot├│n de QR ya no es violeta: verde oscuro, acorde con la app. */
 #btn-create-with-qr.btn-qr {
   background: linear-gradient(180deg, #245c43, #163b2c);
-  border-color: #2f7a52; color: #d8f0e2;
+  color: #d8f0e2;
 }
 #btn-create-with-qr.btn-qr:hover {
   background: linear-gradient(180deg, #2f7a52, #1d4d37);
-  border-color: #3d9163; color: #eafff4;
+  color: #eafff4;
 }
 
 .btn-small { padding: 8px 14px; font-size: 12px; }
 
 .btn-danger { 
-  border-color: #330000; 
   color: #ff6666; 
   background: #1a0000; 
 }
 .btn-danger:hover { 
   background: #2a0000; 
   color: #ff8888; 
-  border-color: #ff4444; 
   box-shadow: none; 
 }
 
@@ -2943,6 +2943,64 @@ body.fullscreen .game-panel .move-list { max-width: 100%; overflow-x: hidden; }
 }
 .rematch-color-switch button:hover { color: var(--text); border-color: var(--accent); }
 .rematch-color-switch button.selected { border-color: var(--ok); color: var(--ok-strong); background: var(--ok-dim); }
+
+/* Dropdown para selección de color en revancha */
+.rematch-color-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin-top: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 4px;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.rematch-color-dropdown.hidden { display: none !important; }
+.rematch-color-dropdown button[role="menuitem"] {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font-body);
+  text-align: left;
+}
+.rematch-color-dropdown button[role="menuitem"]:hover {
+  background: var(--panel-3);
+  border-radius: 4px;
+}
+.rematch-color-dropdown button[role="menuitem"].selected {
+  color: var(--ok-strong);
+}
+.rematch-color-dropdown button[role="menuitem"].selected::after {
+  content: '✓';
+  color: var(--ok-strong);
+  font-size: 14px;
+  font-weight: 900;
+}
+.end-option { position: relative; }
+.end-option-chevron {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: transform .15s ease;
+}
+.end-option:hover .end-option-chevron { color: var(--accent); }
+.end-option[data-dropdown-open="true"] .end-option-chevron {
+  transform: rotate(180deg);
+}
 .end-option .end-option-title { color: #e8e5df !important; font-weight: 700 !important; }
 .end-option .end-option-sub { color: #7e838c !important; font-weight: 500 !important; }
 
